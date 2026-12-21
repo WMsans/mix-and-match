@@ -1,245 +1,164 @@
-# 03 — Region Design: NW Water (v4)
+# 03 — Region Design: NW Water (v12)
 
-Gameplay design only (no worldbuilding, story, names, or tone). Follows [01-gdd.md](01-gdd.md), [02-world.md](02-world.md) and the world anchor in [03-region-centre.md](03-region-centre.md).
-Marking: **(decided)** = locked by earlier docs; **(proposal)** = designer call open to director revision.
+Gameplay design only (no worldbuilding, story, names, or tone). Follows [01-gdd.md](https://www.google.com/search?q=01-gdd.md), [02-world.md](https://www.google.com/search?q=02-world.md), and the shared contract in [03-region-centre.md](03-region-centre.md) §0. Marking: **(decided)** = locked by earlier docs; **(proposal)** = designer call open to director revision.
 
-**v4 revision** (after the v3 walkthrough review; director chose **rule A**: keep the GDD's vector math):
-1. **Rule A applied everywhere.** `X IS UP` + `GRAVITY IS DOWN` = weightless (hovers in place). Icebergs are pinned to ceilings only because the hidden engine is a *crossroads* worth two `UP`s (`WL-1a★`). The lake is never "lifted"; weightless water instead stops holding you up (§0).
-2. **`SOLID` lifecycle fixed.** Region idiom: *build below, pull above*. Every `WATER IS SOLID` you need is pulled at the far end of the path it built, so water is never left frozen behind you.
-3. **Home Puzzle #1 rebuilt** (`NW-03 → NW-04`): no first-visit bypass, no spare `LEFT` before it, and death is the only way back (the same `DOOR IS LEFT` that opens the gate shuts the hatch behind you).
-4. **Home Puzzle #2 works under rule A** (`WL-1a★` crossroads `UP*`: pull = ice falls, home = ice rises again).
-5. **No word chutes.** The player (8×16) fits through any chute a word (16×8) fits through. `NW-07` now uses two sockets on the far wall, reached by throwing.
-6. **Water directions corrected.** `WATER IS LEFT` with gravity = a 45° pour (`NW-07` builds a frozen *ramp*). `NW-08` forces you to pull it again.
-7. **Lower arc floods locally.** Each room melts its own ice into its own bedrock basin with a spillway; `NW-15`/`NW-16` run on a renewable spring. Nothing depends on water crossing into paused rooms.
-8. **One `DOOR IS LEFT` lock left** (`NW-04`) plus the `NW-06` valve. `WL-3c` removed (region is now **25 screens**). Doors move only along their track (§0).
-9. **Trial Loop grid fixed** (`WL-4a` ↑ `WL-4c`, `WL-4b` east). Portable `NEEDS` is now the key that opens it.
-10. Removed: both crossroads side effects on `LIFT`, the dead `WATER IS WATER` shield on the critical path, the redundant portable `WATER`, and the fake `WL-1b` "Hera crossing".
+## 0. Rules This Region Relies On
 
----
-
-## 0. Rules this region relies on
+Shared contract (from Centre §0, with NW-specific consequences):
 
 | Rule | Status | Used by |
-|---|---|---|
-| Matter directions add to gravity: `X IS UP` alone = weightless; two `UP`s = rises; `X IS LEFT` alone = 45° down-left; `UP` + `LEFT` = horizontal | (decided, GDD §3.4/3.6) | everything |
-| A word at a crossroads completes **both** sentences (one `UP*` there = two `ICE IS UP`) | (decided, GDD §3.1; Centre `CL-1a★`) | `WL-1a★` engine |
-| **Buoyancy follows the water's own pull.** Normal water floats the player up (no swim-down). Weightless water does not: the player sinks and walks the bed with drag | **(proposal, GDD addition)** | `NW-09★`/`NW-10`, Centre→S crossing |
-| `FLOAT`: gravity doesn't apply to X; its own directions still do | (decided) | `WL-2b` |
-| Doors and lifts move **only along their track axis** (Centre's vertical doors ignore `LEFT`; NW's horizontal-track gates ignore Centre's `DOOR = −1`) | **(proposal)** | §5.3 audit |
-| Frozen water / ice counts as `GROUND` for jump refills | (follows from `SOLID`) | `NW-02` |
-| "Near" = the player's current screen. Rooms the player isn't on are paused | **(proposal, pins GDD §5)** | home puzzles, floods |
-| `ICE IS WATER` converts paused ice only if the sentence still stands when the player arrives | (follows from no catch-up) | Core seal, §5.3 |
+| --- | --- | --- |
+| **Vector Math:** directions add to gravity (`UP` + gravity = weightless; `UP`×2 + gravity = rises; `LEFT` + gravity = 45° down-left; `UP` + `DOWN` = normal; `UP`×2 + `LEFT` + gravity = 45° up-left). A word at a crossroads completes both sentences. | (decided) | everything, `WL-1a★` engine |
+| **Buoyancy:** normal water floats the player; weightless water (`WATER IS UP`) does not (you sink with drag and walk the bed). A weightless *player* (no `GRAVITY IS …`) drifts freely at walk speed. | (decided) | `NW-02`, `NW-09★`, `NW-10`, Centre→S |
+| **`FLOAT`:** gravity does not apply to X; its own direction sentences still do. | (decided) | `WL-2b` |
+| **Doors & Lifts:** move only along their installed track axis (NW gates and `NW-05`'s lift are horizontal and ignore `UP`/`DOWN`). Rest at home at net `0` (`NW-04` Gate A closed / Hatch B open; `NW-06` valve shut; `NW-05` lift dock = E-end stop). `DOOR IS LIFT` / `LIFT IS DOOR` are room-scoped reversible switches. | (decided) | `NW-04`, `NW-05`, `NW-06` |
+| **Snapping & Grammar:** any word snaps into any open slot; invalid subject-value combinations are inert (no glow, no effect). | (decided) | all frames |
+| **Homing & Restart:** word homing and rule re-evaluation are instant and global; lost words (in lava, buried, or sunk under ≥32c of water) fade home; words snapped into a sentence or resting at their own home never count as lost. Death respawns at the room's safe entrance marker after homing. **Restart** rewinds the room's matter, room words, and room sentences to entry state and returns you to your entry point (for a drop-in shaft like `WL-1b`, the entry lip above); carried-in words stay in hand if still in the room. | (decided) | all Home Puzzles, `NW-01`, `NW-02`, `NW-14`, `NW-16`, `WL-1b` |
+| **Movement:** player `8×16`, word `16×8` (carried words pass through any opening you fit), throw-slits `10–12c`, comfortable throw `~140c`. `JUMP IS n` = `n × 72c` charges; non-zero net `JUMP IS <dir>` = single `108c` impulse per refill. `COYOTE IS n` = `48c × n` level air-walk. `JUMP IS GLIDE` rebinds the jump button to a steady 3:1 downward glide whenever held in air (no charges; ignores `JUMP` numbers/directions). `JUMP NEEDS WATER` refills while touching water (submerged included). No jump fires in a 16c crawlway. | (decided / proposal) | every barrier, `NW-08`, `NW-10`, `WL-4` |
+| **Water, Ice & `X IS X`:** `WATER IS SOLID` turns water solid (stays `WATER`). `WATER IS COLD` freezes still water into `ICE` (moving water—falls, springs, visibly flowing currents—does not freeze). Frozen water counts as `GROUND` and never encases bodies. `ICE IS WATER` melts `ICE` into `WATER` while standing (so `COLD` cannot hold ice while it is active). `X IS X` blocks direct same-subject `X IS Y` transforms/rebinds (`ICE IS ICE` blocks `ICE IS WATER` so it has no effect; `JUMP IS JUMP` blocks `JUMP IS GLIDE`), not properties or chemistry. | (decided) | `NW-01`, `NW-02`, `NW-07`, `NW-08`, `NW-12★`, `WL-2a/2b`, `WL-3a`, `WL-4c` |
 
-**Engine state at game start** (`WL-1a★`): `ICE` = +2 `UP` (crossroads) − 1 gravity = **+1: all ice rises and pins under ceilings**. Plus `ICE IS LEFT*` (`NW-03`): ice also slides west along ceilings.
+**Engine state at game start** (`WL-1a★` + `NW-03`): `ICE` = `+2 UP` (crossroads) `− 1` gravity + `LEFT*` = **45° up-left**. Pull `UP*` → **45° down-left**. Home `UP*` → 45° up-left again.
 
 ## 1. Grid Footprint & Screen-Grid Map
 
 `x = 0..3, y = 0..5` plus `(4,1)`, `(5,1)`: **25 screens** (16 Main + 9 Side). `(2,1)` and `(4,0)` are solid. Screen = 480×270 cells.
 
-- **Centre:** `NW-01 (3,3)` ↔ `C-14 (4,3)` (Hera drop in, stopper step back).
-- **Apex:** `WL-3b (5,1)` → `APEX-1 (6,1)` (finale, `GRAVITY IS RIGHT`).
+- **Centre:** `C-13`'s Hera hole drops onto `C-14`'s NW ledge (`y=90`); walk W into `NW-01 (3,3)`. Two-way once `C-14`'s tunnel stopper is pushed out.
+- **Apex:** `WL-3b (5,1)` → `APEX-1 (6,1)`: finale entry under `GRAVITY* IS RIGHT` (or weightless drift); returns by weightless drift.
 
 ```
         x=0        x=1        x=2        x=3        x=4        x=5        x=6
 y=0   [NW-07]───[NW-06]───[NW-05]───[NW-04]    (solid)    (solid)   [APEX-2]
-        │▼                              ▲B hatch
-y=1   [NW-08]◀──[WL-4c]    (solid)    [NW-03]───[WL-3a]───[WL-3b]═▶[APEX-1]
-        │▼         ▲                    │           ┆grate (into C-13)
-y=2   [NW-09★]──[WL-4a]───[WL-4b]──▶[NW-02]
-        │▼well     │▼sink    │▼drop     │▲float
-y=3   [NW-10]   [WL-1a★]──[WL-1b]    [NW-01]◀═(C-14)
-        │▼                               ▲float (post-melt)
+        │                             │B hatch                       │ (GRAVITY* IS UP)
+y=1   [NW-08]═══[WL-4c]    (solid)   [NW-03]───[WL-3a]───[WL-3b]═▶[APEX-1]
+        ▼         │                    │           ┆grate (C-13)   (returns: drift)
+y=2   [NW-09★]──[WL-4a]───[WL-4b]═══[NW-02]
+        │         │         ▼          │
+y=3   [NW-10]   [WL-1a★]──[WL-1b]    [NW-01]◀═▶(C-14)
+        │                             │float/sink (post-melt)
 y=4   [NW-11]═══[WL-2a]───[WL-2b]──▶[NW-16]
-        │▼         ▲                    ▲spring falls
-y=5   [NW-12★]──[NW-13]───[NW-14]───[NW-15]
+        │         │                    │
+y=5   [NW-12★]══[NW-13]───[NW-14]───[NW-15]
 ```
+
+Map key: `─`/`│` two-way; `▶ ◀ ▲ ▼` one-way (`│B hatch` `NW-03↔NW-04` closes for good once HP#1 latches Hatch B); `═` gated (`NW-11↔WL-2a`, `NW-12★↔NW-13`, `WL-4b↔NW-02`, `NW-08↔WL-4c` are ice-plugged until the melt; `NW-01↔C-14` after tunnel stopper); `═▶` finale entry; `┆` viewing grate. Water-dependent edges (`NW-01↔NW-02`, `NW-09★↔NW-10` well, `WL-2a↔NW-13`, `NW-16↔NW-15`, `NW-16↔NW-01`): float up while buoyant, sink down while weightless or rising. Inside rooms: `NW-09★ ↔ NW-10` also has a dry enclosed stairwell beside the well, and `NW-10`'s wall has a melt door.
 
 - Main Loop `NW-01..16`, counter-clockwise from `NW-01`.
 - `NW-09★` (0,2): **far-side switch** `WATER IS UP` (weightless).
 - `NW-12★` (0,5): **seal altar** `ICE IS WATER` (+ `WATER IS DOWN` to restore buoyancy).
 - `WL-1a★` (1,3): **hidden ice engine** on the lakebed.
-- Side loops: **WL-1** key loop `JUMP` (2) · **WL-2** key loop `COLD` + `FLOAT` (2) · **WL-3** window loop (2) · **WL-4** trial loop (3).
-- `═` = 1-way or gated: `NW-11 ═ WL-2a` ice wall (melts at `NW-12★`); `WL-3b ═▶ APEX-1` finale only.
+- Side loops: **WL-1** key loop (`WATER` + `JUMP`) · **WL-2** key loop (`COLD` + `FLOAT`) · **WL-3** window loop + Ice Lock · **WL-4** trial loop.
 
 ## 2. Multi-Room Contraptions
 
-1. **The Hidden Ice Engine (`WL-1a★` → every ice room). Obstacle → tool reveal #1.**
-   - From frame 1, icebergs hang pinned under ceilings (`NW-03`, `NW-04`, `WL-1b`) and slide west. They read as strange terrain.
-   - On the lakebed you find `[ICE] [IS] UP*` crossing `[ICE] [IS] UP*`: **one `UP*`, two sentences**. That's +2 against gravity's −1, so ice rises. It echoes Centre's `CL-1a★` counterweight, which the player already knows.
-   - Pull `UP*`: ice gets gravity back and every berg near you falls. Home `UP*`: they rise to the ceilings again. This is Home Puzzle #2.
-2. **Gate-and-Hatch (`NW-03` + `NW-04`). Home Puzzle #1.** `NW-03` holds the only `LEFT` reachable in early Act II (`LEFT*`). In `NW-04` one `DOOR IS LEFT` opens the west gate *and* slides a floor hatch over the hole you came up through. The berg that must clear the tunnel needs `ICE IS LEFT*` back home in `NW-03`, below the now-closed hatch. Only death gets it there.
-3. **Reservoir → Frozen Ramp → Cleanup (`NW-06` + `NW-07` + `NW-08`).**
-   - `NW-06` opens a valve gate, so reservoir water spills into `NW-07`.
-   - In `NW-07` you throw `LEFT` into a far-wall socket, and the falling sheet bends 45° down-left across the chasm. Throw `SOLID` into the second socket and the sheet freezes into a ramp. Walk down it, then pull both words.
-   - `NW-08` checks the cleanup: while `WATER IS LEFT` stands, its drain water piles over the drop hole and floats you away from it.
-4. **The Weightless Flip (`NW-09★` + `NW-10` + `NW-02` + Centre `C-02`).**
-   - `WATER IS UP` doesn't move the lake; it stops the lake *holding you*. You sink into `NW-09★`'s well and walk the lakebed (`WL-1`).
-   - The far-side rule closes the way you came: `NW-02`'s float shaft no longer lifts you.
-   - It also opens Centre's S crossing, because you now sink through `C-02`'s water shaft.
-5. **Seal and Re-flood (`NW-11` → `NW-12★` → `NW-13..16`, Act IV).**
-   - Carry `DOWN` from `NW-11`; at `NW-12★` build `WATER IS DOWN` (weightless cancelled, buoyancy back) and `ICE IS WATER` (melts Core seal 2/3, the glacier and every iceberg).
-   - Each lower-arc room then melts its own ice into its own spillway basin when you arrive.
-   - Buoyancy carries you up `NW-14`'s pit, through the `NW-16` spring column and out through `NW-01`'s basin floor. The ring closes where it began.
-6. **Obstacle → tool reveal #2 (water).** In Act I water is a thing you freeze. In Act III, portable `NEEDS` (`NW-10`) turns hovering water blobs and later falling water into jump refills.
+1. **The Hidden Ice Engine (`WL-1a★` → every ice room):** From frame 1, bergs hug ceiling corners (`NW-03`, `NW-04`, `WL-1b`) under `ICE` = 45° up-left. On the lakebed you find `[ICE] [IS] UP*` × `[ICE] [IS] UP*`. Pulling `UP*` flips bergs to 45° down-left; homing it restores 45° up-left. Drives Home Puzzle #2 and `WL-2b`'s plate ride.
+2. **Gate-and-Hatch (`NW-03` + `NW-04`, Home Puzzle #1):** `LEFT*` is the only `LEFT` before `NW-05`. In `NW-04`, `DOOR IS LEFT` slides one rod 40c W, opening Gate A and closing Hatch B over your entry hole—where a mechanical pawl latches the rod shut. The berg blocking the tunnel needs `ICE IS LEFT*` back in `NW-03` below the shut hatch; dying with `LEFT*` homes it and clears the tunnel.
+3. **Reservoir → Frozen Ramp → Cleanup (`NW-05`..`NW-08`):** `NW-05`'s `LIFT IS LEFT` crosses the trench; `NW-06`'s `DOOR IS LEFT` opens the reservoir valve; `NW-07` bends the sheet with `LEFT` then freezes it with `SOLID` into a ramp over the crusher; `NW-08` opens the return shaft to pull both words (required because `SOLID` freezes the curtain over `GLIDE`'s feed slit), mails `GLIDE` down the chute into the landing nook, glides down, and pulls `GLIDE` out of the trapdoor slot to drop to `NW-09★`.
+4. **The Weightless Flip (`NW-09★` + `NW-10` + `NW-02`):** `WATER IS UP` drops buoyancy so you sink to the lakebed and stops `NW-02`'s float. The lake half has no way east until the seal melts `WL-4b ↔ NW-02` and `WL-4c ↔ NW-08`. A dry enclosed stairwell links `NW-09★ ↔ NW-10` in all water states, and `NW-10`'s wall has blob chains on both faces.
+5. **Seal and Re-flood (`NW-11` → `NW-12★` → `NW-13..16`, Act IV):** Carry `WL-1b`'s `WATER` and `NW-11`'s `DOWN` to `NW-12★` to build `WATER IS DOWN` and `ICE IS WATER`. While `ICE IS WATER` is active, `WATER IS COLD` cannot hold ice for `WL-2b`—either pull `WATER` temporarily at `NW-12★` or pause it with `WL-4c`'s `ICE IS ICE`. Buoyancy lifts you up `NW-14` and `NW-16` back to `NW-01`, where `NW-14`'s `UP` sets weightless water to sink `C-02` → S.
+6. **Obstacle → Tool Reveal #2 (water):** Portable `NEEDS` (`NW-10`) turns jet-held blobs and falls into jump refills.
+7. **Window/Protection Room (`WL-3a`):** Fully anchored `[WATER] [IS] [WATER]` teaches `X IS X`.
+8. **The Ice Lock (`WL-3a`, hard optional loop):** At `NW-12★` pull `WATER` out of `[ICE] [IS] WATER`, move `DOWN` into `[ICE] [IS] _` (`ICE IS DOWN`), and snap `COLD` into `[WATER] [IS] _`. Water reverts to Act III weightless; cross the ring to `WL-3a`, where `ICE`'s net vector (`UP×2 − gravity − DOWN + LEFT*`) is **pure left**, sliding the frozen slab past the ceiling notch and floor sump to park under the 168c reward shaft (alternates: `ICE IS ICE` + `DOWN` in `WL-2b`, or `ICE IS FLOAT` with `UP*` pulled).
 
 ## 3. Room-by-Room Specification (25 Screens)
 
-Notation: `[WORD]` anchored; `WORD*` loose, home inside that slot (starts snapped); plain `WORD` loose on a ledge or pedestal.
+Notation: `[WORD]` anchored; `WORD*` loose with home in that slot (starts snapped); plain `WORD` loose on a ledge or pedestal.
 
 ### 3.1 Main Loop (`NW-01..16`)
 
 | ID | Grid | Act · Role | Sentence(s) | Words (homes) | Matter & objects | Exits | Solution · rule states |
-|---|---|---|---|---|---|---|---|
-| **NW-01** | (3,3) | I · Entry Basin: *build below, pull above* | Completable: `[WATER] [IS] _` socket on the **W upper ledge** beside the U exit | `SOLID` (E entry ledge) | 200c basin; waterfall from `NW-02` pours down the W wall; its frozen column plugs the U exit while `SOLID` stands; floor **ice plug** over `NW-16` | **E**↔`C-14`; **U**→`NW-02`; **D**←`NW-16` (float up, post-melt) | Throw `SOLID` across into the socket → basin and falls freeze → walk over, climb the frozen falls → pull `SOLID` at the socket → falls melt, U exit opens. `WATER IS SOLID` anywhere also opens Centre→NE |
-| **NW-02** | (3,2) | I · Float Shaft: ice is ground | Completable: `[WATER] [IS] _` socket on the **exit lip** | `SOLID` (surface ledge) | Flooded shaft, spillway 60c below the lip; you float to the surface but can't jump from water (`JUMP NEEDS GROUND`) | **D**→`NW-01`; **U**→`NW-03`; **E**←`WL-4b` (1-way) | Throw `SOLID` up into the lip socket → surface freezes → stand on it (ground) → jump to the lip → pull `SOLID`. Under `WATER IS UP` the shaft stops floating you (the far-side flip closes this way) |
-| **NW-03** | (3,1) | II · Drifting Ice: engine preview, HP#1 key | Standing: `[ICE] [IS] LEFT*` | `LEFT*` (slot) | Ceiling-pinned berg sliding W along a ceiling channel; bedrock steps up; floor hole above leads to `NW-04` | **D**→`NW-02`; **U**→`NW-04` (closable by hatch B); **E**→`WL-3a` | Pull `LEFT*` (the only `LEFT` before `NW-05`): the berg stops where it is. Shows that ice here rises and drifts |
-| **NW-04** | (3,0) | II · Gate & Hatch: **Home Puzzle #1** | Completable: `[DOOR] [IS] _` (uses `LEFT*`) | none (`LEFT*` carried in, intended) | Low W tunnel to `NW-05`, filled by a ceiling-pinned **berg** pressed W against **gate A** (horizontal-track gate at the tunnel's W end); **hatch B** (horizontal-track slab beside the D hole); tall chimney cavity above the tunnel's W end; crusher pocket | **D**→`NW-03` (until B closes); **W**→`NW-05` | §5.1 #1 |
-| **NW-05** | (2,0) | II · Lift Canal | Completable: `[LIFT] [IS] _` | `LEFT` (N pedestal) | 200c liquid canal; lift on a track with end stops (Centre `LIFT = +1` keeps it at the top stop) | **E**→`NW-04`; **W**→`NW-06` | `LIFT IS LEFT` → lift moves up-left and runs W along its track → ride over the canal. Every lift in the world also gains `LEFT` (Centre `C-04` slides W, anticipated by Centre) |
-| **NW-06** | (1,0) | II · Reservoir Valve | Completable: `[DOOR] [IS] _` | `LEFT` (floor) | Reservoir held by a horizontal-track **valve gate**; spill lip into `NW-07`'s ceiling | **E**→`NW-05`; **W**→`NW-07` | `DOOR IS LEFT` → valve opens, water spills into `NW-07`. `NW-04`'s A/B are already fully left; no other door in NW |
-| **NW-07** | (0,0) | II · Frozen Ramp: contraption payoff | Completable ×2: two `[WATER] [IS] _` sockets on the **far W wall** above the W ledge | `LEFT` (E ledge), `SOLID` (E ledge) | 320c chasm; spill from `NW-06` falls straight down the E side into a drain; W ledge 150c lower than E | **E**→`NW-06`; **D**→`NW-08` (hole in W ledge) | Throw `LEFT` into socket 1 → sheet pours 45° down-left, landing on the W ledge. Throw `SOLID` into socket 2 → sheet freezes into a ramp. Walk down, pull both (carry one, leave one). Light aimed throws at fixed sockets; no timing |
-| **NW-08** | (0,1) | II · Glide Drop: cleanup check | Completable: `[JUMP] [IS] _` | `GLIDE` (shaft-top ledge) | 270c shaft; a straight drop lands in a drain pool with no exit but back up; the hole to `NW-09★` is on a W side ledge; drain spill piles over that hole if `WATER IS LEFT` stands | **U**→`NW-07`; **D**→`NW-09★`; **E**←`WL-4c` (1-way) | `JUMP IS GLIDE` (+ Centre `JUMP IS JUMP`) → glide W onto the ledge, drop through. If `WATER IS LEFT` was left standing, the hole floats you off: go back up and pull it |
-| **NW-09★** | (0,2) | III · **Far-Side Switch** | Completable: `[WATER] [IS] _` | `UP` (W shelf) | Overlook E across the lake (`WL-4a`); floor **well** full of water leading to `NW-10` | **U**←`NW-08` (1-way); **D**→`NW-10` (well); **E**→`WL-4a` | `WATER IS UP` → weightless water: you sink down the well and into the lake. Closes `NW-02`'s float. Opens Centre→S |
-| **NW-10** | (0,3) | III · Blob Ladder: `NEEDS` key | Completable: `[JUMP] _ [WATER]` (gap for `NEEDS`) | **`NEEDS`** (pedestal, **portable**) | Entered sinking from the well; 160c bedrock wall mid-room; hovering water blobs beside it; exit hole W, beyond the wall | **U**→`NW-09★`; **D**→`NW-11` | `JUMP NEEDS WATER` → touching a blob refills your jump → hop the blob chain over the wall. Carry `NEEDS` on: it's the Trial Loop key (`WL-4a`) |
-| **NW-11** | (0,4) | III · Ice Wall Gallery | Completable: `[JUMP] _ [WATER]`; `[WATER] [IS] _` | `DOWN` (high W ledge) | Thick **ice wall** E (to `WL-2a`); blob column up to the `DOWN` ledge; floor hole to `NW-12★` | **U**→`NW-10`; **D**→`NW-12★`; **E**→`WL-2a` (after melt) | Snap the carried `NEEDS` → climb blobs → take `DOWN` to `NW-12★` (or build `WATER IS DOWN` here: same effect) |
-| **NW-12★** | (0,5) | III · **Seal Altar** | Completable: `[ICE] [IS] _`; `[WATER] [IS] _` | `WATER` (S pedestal); `DOWN` carried in | **Glacier** filling the E tunnel to `NW-13`; catch basin with spillway | **U**→`NW-11`; **E**→`NW-13` (after melt) | `ICE IS WATER` → glacier melts (Core seal 2/3 when you reach the Core while it still stands). `WATER IS DOWN` → buoyancy back. Without `DOWN` the tunnel still opens (you walk through weightless meltwater), but `NW-14`/`NW-16` need buoyancy |
-| **NW-13** | (1,5) | IV · Melt Canal | Completable: `[WATER] [IS] _` | `SOLID` (N outcrop) | Glacier-choked before; after, its own ice melts into a canal to a spillway; ceiling hole up to `WL-2a` | **W**→`NW-12★`; **E**→`NW-14`; **U**→`WL-2a` (float up) | Float up into `WL-2a` (melt + buoyancy), or freeze the canal (`SOLID`) to walk E. Socket on the E bank: pull it as you leave |
-| **NW-14** | (2,5) | IV · Float Pit | Completable: `[WATER] [IS] _` | **`UP`** (high E alcove) | 180c pit plugged with ice; melts into water up to the spillway at the E doorway sill | **W**→`NW-13`; **E**→`NW-15` (high) | Melt + buoyancy floats you to the E door. The `UP` here lets you remake `WATER IS UP` anywhere (Centre→S) without undoing `NW-12★` |
-| **NW-15** | (3,5) | IV · Spring Falls | Completable: `[JUMP] [NEEDS] _` | `WATER` (floor) | Waterfall from a **spring** in `NW-16` (outlet plugged by ice until the melt); drains through a floor spillway; **`ROCK` wall** hiding a fast-pass alcove | **W**→`NW-14`; **U**→`NW-16` | `JUMP NEEDS WATER` → climb the falls (renewable). Anchored `NEEDS` so a player who left the portable one in `NW-11` isn't stuck. NE's `ROCK IS WEAK`/`SAND` opens the alcove later |
-| **NW-16** | (3,4) | IV · Spring Column: ring closes | Completable: `[WATER] [IS] _` | `SOLID` (W ledge) | Spring fills the chamber to the ceiling; a ceiling hole (ice plug, melted) joins `NW-01`'s basin floor; high W door from `WL-2b` | **D**→`NW-15`; **U**→`NW-01` (float up through the basin); **W**←`WL-2b` (1-way) | Float up through the column into `NW-01`. Optional: freeze the column to stand at the W door. Socket at the W door: pull as you leave |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **NW-01** | (3,3) | I · Entry Basin; Act IV water-socket exit | Completable: `[WATER] [IS] _` flush in a **10–12c throw-slit** at the W upper ledge | `SOLID` (E entry ledge) | Basin **200c wide**, waterline `y=90`, floor `y=230` (140c deep); fed by `NW-02`'s falls; fixed spillway at E lip; mid-basin pillar (`~110c` throw to slit, carved throw mark); ≤44c submerged climb-out steps; bedrock overhang blocking jump-carry to W ledge; frozen falls plug U exit while `SOLID` stands; floor ice plug over `NW-16` opening a flowing standpipe weir (never freezes under `COLD`); bedrock lips W of standpipe hold any `COLD` slab | **E**↔`C-14`; **U**↔`NW-02` (float up / sink down); **D**↔`NW-16` (post-melt standpipe) | Throw `SOLID` from pillar into slit → basin & falls freeze → climb to W ledge → pull `SOLID` → U exit opens. **Act IV:** float up from `NW-16` with `NW-14`'s `UP`, throw into slit → weightless → climb steps → exit E → sink `C-02` → S. Recovery: throw `SOLID` to knock `UP` out (`UP` sinks and homes), climb falls, pull `SOLID` |
+| **NW-02** | (3,2) | I · Float Shaft | Completable: `[WATER] [IS] _` on **exit lip**, **56c** above waterline | `SOLID` (dry niche at waterline) | Flooded shaft, spillway 56c below exit lip; ceiling spring pours a falling curtain across the U doorway (`SOLID` freezes both shaft and curtain; `COLD` freezes only resting shaft water into a slab held by doorway lips) | **D**↔`NW-01`; **U**↔`NW-03`; **W**↔`WL-4b` (ice-plugged until melt) | Float with `SOLID`, toss 56c up into lip socket → shaft & curtain freeze → climb to lip → pull `SOLID` → U doorway opens. Weightless water: refill-jump with `JUMP NEEDS WATER`. With `COLD`: walk onto slab and climb 56c lip |
+| **NW-03** | (3,1) | II · Drifting Ice: engine preview, HP#1 key | Standing: `[ICE] [IS] LEFT*` | `LEFT*` (slot) | Ceiling-channel berg (45° up-left while engine stands); ≤48c steps to high E door (`y=40`, `WL-3a`); ceiling opening to `NW-04` (sealed once Hatch B latches); `LEFT*` slot on bedrock shelf ≤56c above floor | **D**↔`NW-02`; **U**↔`NW-04` (until B latches); **E**↔`WL-3a` | Pull `LEFT*`, carry up to `NW-04` |
+| **NW-04** | (3,0) | II · Gate & Hatch: **Home Puzzle #1** | Completable: `[DOOR] [IS] _` (uses `LEFT*` carried in) | none | Low W tunnel filled by a **berg** pressed against horizontal **Gate A** (home closed); horizontal **Hatch B** (home open, E of D hole); A and B share one 40c rod with a **mechanical one-way ratchet pawl** at full W travel (latches A open / B shut permanently); chimney cavity beyond A; crusher pocket; safe marker beside Hatch B | **D**↔`NW-03` (until B latches); **W**↔`NW-05` | Snap `DOOR IS LEFT` → A opens, B shuts and latches. Berg stays jammed without `LEFT*`. Die in crusher holding `LEFT*` → homes to `NW-03` → `ICE IS LEFT*` re-forms → berg climbs 45° up-left into chimney → tunnel clear |
+| **NW-05** | (2,0) | II · Lift Trench | Completable: `[LIFT] [IS] _` **on lift platform** | `LEFT` (N pedestal) | W bank `x=0..40`, E bank `x=440..480` (`y=90`); **16c crawlway** (`y=74`) over a 170c **reset pit** (enclosed stair back to E bank); horizontal lift deck (40c, home dock = E-end stop `x=400..440`, W stop `x=40..80`, 360c gap) | **E**↔`NW-04`; **W**↔`NW-06` | Board at E, snap `LEFT` on platform → `LIFT IS LEFT` carries you W. Leave snapped (parks at W; pull aboard to ride back E) |
+| **NW-06** | (1,0) | II · Reservoir Valve | Completable: `[DOOR] [IS] _` | `LEFT` (floor) | Spring-fed reservoir spilling into `NW-07`; horizontal **valve gate** (home shut, 40c W travel; open while net horizontal `DOOR` is `LEFT`) | **E**↔`NW-05`; **W**↔`NW-07` | Snap `LEFT` → `DOOR IS LEFT` opens valve; leave snapped |
+| **NW-07** | (0,0) | II · Frozen Ramp | Completable ×2: two vertical `[WATER] [IS] _` frames in stairwell niche | `LEFT` (E ledge), `SOLID` (E ledge) | E ledge `x=240..480` (`y=40`, 8c knee wall); spout `(240,40)` draining into 4c flue when unbent; **45° crusher slope** `(240,40)→(90,190)` with parallel roof 28c above from `x=228` W (4c frozen film leaves 24c clearance); W ledge `x=0..90` (`y=190`, hooded, D hole `x=2..18`); covered stairwell from E ledge to socket niche (`y=122`) and **stopper shaft** `x=300..316` to `NW-08` | **E**↔`NW-06`; **D**→`NW-08` (W-ledge D hole); **D**↔`NW-08` (stopper shaft once opened) | Snap `LEFT` (bends sheet onto slope), then `SOLID` (freezes walkable ice skin); hop knee wall, walk down to W ledge, drop into `NW-08`. Return via stopper shaft to pull both |
+| **NW-08** | (0,1) | II · Glide Drop | Completable: `[JUMP] [IS] _` flush in landing-nook floor, slot `x=64..80` **spanning a 12c hole** `x=66..78` to `NW-09★` | `GLIDE` (gallery E end, `103` ledge) | Catwalk `y=40`; 16×16 **stone stopper** at `x=300..316` (shaft walls down to `y=24`; push E into flush notch `x=320..336`, leaving 16c crawl); **feed slit** `x=190..206` opening to 45° visible **word chute** above landing-nook slot, covered by a **curtain spring** (`SOLID` freezes it shut); E column `x=420..480` (≤48c ledges); **gallery** 16c crawlway (`y=103`) to shelf edge `x=290`; **glide band** `x=90..290` (3:1 line `(290,103)→(90,170)`, roof 18c above, crusher grate 12c below over ≥32c sump); **landing nook** `x=20..86` (`y=194`, 12c knee wall); ice-plugged E doorway to `WL-4c` (8c sill step) | **U**↔`NW-07` (D hole / stopper shaft); **D**→`NW-09★` (trapdoor); **E**↔`WL-4c` (post-melt) | Push stopper → climb to `NW-07` and pull `SOLID` + `LEFT` → fetch `GLIDE` from gallery → post `GLIDE` down chute → `JUMP IS GLIDE` → drop column, crawl gallery, glide across band into nook → pull `GLIDE` (opens hole) → drop to `NW-09★` carrying `GLIDE` |
+| **NW-09★** | (0,2) | III · **Far-Side Switch** | Completable: `[WATER] [IS] _` | `UP` (W shelf) | Overlook E across lake (`WL-4a`); `NW-08` tube mouth ≥168c above floor; floor **well** to `NW-10`; beside it a **dry enclosed stairwell** (≤48c risers) to `NW-10`'s E side | **U**←`NW-08` (entry only); **D**↔`NW-10` (dry stairwell always; well by sink/float); **E**↔`WL-4a` | Snap `UP` → weightless water → sink down well to `NW-10` and lakebed (stops `NW-02`'s float) |
+| **NW-10** | (0,3) | III · Blob Ladder: `NEEDS` key | Completable: `[JUMP] _ [WATER]` (E side) | **`NEEDS`** (E pedestal, portable) | Dry room; **170c bedrock wall** mid-room with jet-held water **blob chains up both faces**; W hole to `NW-11`; ice-plugged **melt door** at wall foot | **U**↔`NW-09★` (well / stairwell); **D**↔`NW-11` | Snap `NEEDS` → `JUMP NEEDS WATER` → hop blob chains both ways. After seal, melt door opens |
+| **NW-11** | (0,4) | III · Ice Wall Gallery | Completable: `[JUMP] _ [WATER]`; `[WATER] [IS] _` | `DOWN` (high W ledge) | Ice wall E to `WL-2a`; jet-held blob column to `DOWN` ledge; floor hole to `NW-12★` | **U**↔`NW-10`; **D**↔`NW-12★`; **E**↔`WL-2a` (post-melt) | Climb blobs with `JUMP NEEDS WATER` → carry `DOWN` to `NW-12★` |
+| **NW-12★** | (0,5) | III · **Seal Altar** | Completable: `[ICE] [IS] _`; `[WATER] [IS] _` | none (`DOWN` from `NW-11` and `WATER` from `WL-1b` carried in) | **Glacier** filling E tunnel to `NW-13`; catch basin with spillway | **U**↔`NW-11`; **E**↔`NW-13` (post-melt) | Build `WATER IS DOWN` (buoyancy back) and `ICE IS WATER` (melts glacier, plugs, bergs, Core seal 2/3). Pause `ICE IS WATER` (pull `WATER` or snap `WL-4c`'s `ICE IS ICE`) when using `COLD` in `WL-2b` |
+| **NW-13** | (1,5) | IV · Melt Canal | Completable: `[WATER] [IS] _` | `SOLID` (N outcrop) | Flowing canal (does not freeze under `COLD`); ceiling hole to `WL-2a` | **W**↔`NW-12★`; **E**↔`NW-14`; **U**↔`WL-2a` (float up) | E to `NW-14` for `UP`, return, float up to `WL-2a` |
+| **NW-14** | (2,5) | IV · Float Pit | Completable: `[WATER] [IS] _` | **`UP`** (high E alcove) | 180c ice-plugged pit (melts to E sill); ≤44c submerged escape steps; pit-floor socket | **W**↔`NW-13`; **E**↔`NW-15` | Float up to alcove, carry `UP` out (for `WL-2a`, then `NW-01`) |
+| **NW-15** | (3,5) | IV · Spring Falls | Completable: `[JUMP] [NEEDS] _` | `WATER` (floor; post-melt seal spare) | Spring-fed falls from `NW-16`; floor spillway; `ROCK` wall hiding fast-pass alcove | **W**↔`NW-14`; **U**↔`NW-16` | `JUMP NEEDS WATER` → climb falls |
+| **NW-16** | (3,4) | IV · Spring Column: ring closes | Completable: `[WATER] [IS] _` | `SOLID` (W ledge, under water) | Spring column filling chamber to ceiling; ceiling ice plug opens weir up `NW-01`'s standpipe; high W door from `WL-2b` | **D**↔`NW-15`; **U**↔`NW-01` (post-melt); **W**←`WL-2b` (1-way) | Float up into `NW-01` |
 
 ### 3.2 Side Loops (`WL-1..4`, 9 screens)
 
 | ID | Grid | Loop · Job | Sentence(s) | Words (homes) | Matter & objects | Exits | Solution · rule states |
-|---|---|---|---|---|---|---|---|
-| **WL-1a★** | (1,3) | 1 · Key loop: **Hidden Ice Engine** | Standing (crossroads): `[ICE] [IS] UP*` × `[ICE] [IS] UP*` | **`UP*`** (shared slot) | Lakebed under weightless water (you walk it after `NW-09★`); glowing crossroads on the floor | **U**↔`WL-4a` (sink down / climb blobs); **E**↔`WL-1b` | Pull `UP*` → ice +2 → +0 from words: gravity wins, bergs fall. Home `UP*` → ice rises again. The reveal: this is why every berg hugs a ceiling |
-| **WL-1b** | (2,3) | 1 · Key loop reward: 2nd `JUMP`, **Home Puzzle #2** | Completable: `[JUMP] [IS] _` | **`JUMP`** (high N altar, **portable**) | Altar 2.5 double-jumps up the N wall; berg pinned in the ceiling corner directly over the **W doorway**; crusher pocket; thin spring trickle down the altar wall; drop hole from `WL-4b` 200c up (out of reach of `JUMP IS UP` + `2`) | **W**↔`WL-1a★`; **U**←`WL-4b` (drop only) | §5.1 #2. Accepted alternate: once `JUMP NEEDS WATER` stands, climb the spring trickle (this is also the post-melt route) |
-| **WL-2a** | (1,4) | 2 · Key loop: **`COLD`** | Completable: `[WATER] [IS] _` socket on the **top lip** | **`COLD`** (surface ledge, **portable**) | Sump fed by a spring, entered by floating up from `NW-13`; ice wall W (melts at `NW-12★`); E exit at the top | **D**↔`NW-13`; **W**↔`NW-11` (after melt); **E**→`WL-2b` | Throw `COLD` up into the lip socket → sump freezes → the engine lifts the new ice, carrying you to the lip → pull `COLD` (ice stays, permanent). Renewable: the spring refills the sump |
-| **WL-2b** | (2,4) | 2 · Key loop: **`FLOAT`** | Completable: `[WATER] [IS] _` socket at the **basin lip**; `[ICE] [IS] _` | **`FLOAT`** (basin floor pedestal, **portable**) | Spring basin; you float, so you can't reach the floor; high E door to `NW-16` | **W**↔`WL-2a`; **E**→`NW-16` (1-way) | Snap `COLD` at the lip → basin freezes and the engine lifts it off like a lid → walk down to `FLOAT` → back up the bedrock steps → pull `COLD`. `ICE IS FLOAT` is optional here (ice ignores gravity). `FLOAT`'s real lock is in S Fire (`WORD IS FLOAT`) |
-| **WL-3a** | (4,1) | 3 · Window: Centre & Apex | Standing: `[WATER] [IS] [WATER]` (all anchored) | none | Floor grate into `C-13`'s NW drop perch; E view to the Apex light; dry bedrock climb | **W**↔`NW-03`; **E**↔`WL-3b` | Window job: see the drop perch you used and the Apex. Shows `X IS X` protection before `WL-4c`'s `ICE`. Fully anchored, so no portable `WATER` leaks into Centre's `C-05` crossroads |
-| **WL-3b** | (5,1) | 3 · Window: Apex Perch | Completable: `[JUMP] [IS] _` | `GLIDE` (2nd copy, floor) | A 300c E tunnel along the **top of a shaft** toward `APEX-1` (the tunnel has no floor; normal gravity drops you into the shaft back to the perch); `GLIDE` loses 1c of height per 2c forward, so it can't cross | **W**↔`WL-3a`; **E**→`APEX-1` (finale) | Readable "not yet": gliding fails. Finale: carrying a snapped `GRAVITY IS RIGHT`, the tunnel becomes a straight fall east into `APEX-1` |
-| **WL-4a** | (1,2) | 4 · Trial base | Completable: `[JUMP] _ [WATER]` (gap for `NEEDS`) | `SOLID` (W rock) | Base of a **2-screen waterfall** (into `WL-4c`), sheer walls; lake below (weightless after `NW-09★`) | **W**↔`NW-09★`; **U**→`WL-4c`; **E**↔`WL-4b`; **D**↔`WL-1a★` | Bring `NEEDS` (from `NW-10`) → climb the falls by refills. Weightless: the falls hang as a column (easier). Normal: falling sheets with gaps (hard, the intended trial). `SOLID` here: freezing the falls makes a sheer pillar (no help, teaches why) |
-| **WL-4b** | (2,2) | 4 · Lake shelf & shortcuts | Completable: `[JUMP] [NEEDS] _` | `WATER` (shelf) | Hovering/standing lake top with blob gaps; **drop hole** to `WL-1b` (`x=180..220`); 1-way E shortcut to `NW-02` | **W**↔`WL-4a`; **D**→`WL-1b` (drop); **E**→`NW-02` (1-way) | `JUMP NEEDS WATER` → hop the lake blobs E to the shortcut, or drop into `WL-1b` |
-| **WL-4c** | (1,1) | 4 · Trial summit: **`ICE`** reward | Completable: `[ICE] [IS] _` | **`ICE`** (summit altar, **portable**) | Waterfall crest; 1-way drop W to `NW-08` | **D**→`WL-4a`; **W**→`NW-08` (1-way) | `ICE IS ICE` protects ice from `ICE IS WATER`: carry it to choose which ice survives the seal. While it stands, Core seal 2/3 also refuses to melt (a planned trade-off) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **WL-1a★** | (1,3) | 1 · **Hidden Ice Engine** | Standing (crossroads): `[ICE] [IS] UP*` × `[ICE] [IS] UP*` | **`UP*`** (shared slot) | Lakebed under weightless water; ≤44c N stair up to `WL-4a` | **U**↔`WL-4a`; **E**↔`WL-1b` (sealed by berg while engine off) | Pull `UP*` → bergs drop 45° down-left; home `UP*` → 45° up-left |
+| **WL-1b** | (2,3) | 1 · **Home Puzzle #2** (`WATER` + `JUMP`) | Completable: `[JUMP] [NEEDS] _` (altar top) | **`WATER`** (altar top; seal value), **`JUMP`** (altar top, portable) | Dry chamber (`y=270`); W corridor `x=0..100`, `y=246..270`; **berg column** `x=100..140` under cap `x=124..140` (`y=110`); **40×72 berg** sits up-left (`y=110..182`) with engine on, drops into bay (`y=198..270`, sealing corridor) with engine off; **altar** `x=36..100`, `y=102` (168c above floor, 96c above bay berg) via 24c slot `x=100..124`; **drop-shaft mouth** `x=320..360` (170c up, 350c to `WL-4b`); E crusher recess (safe marker `x≥180`) | **W**↔`WL-1a★` (open when engine on); **U**←`WL-4b` (drop shaft; restart returns to `WL-4b` drop lip as the entry point) | Carry `UP*` in via `WL-4b` drop shaft (berg drops to bay, sealing corridor). Set `UP*` down, climb berg (72c) → slot → altar (96c), bring `WATER` and `JUMP` down to floor. Step into crusher holding `UP*` → homes → berg rises → corridor opens → carry `WATER` out |
+| **WL-2a** | (1,4) | 2 · Key loop: **`COLD`** | Completable: `[WATER] [IS] _` (top lip) | **`COLD`** (basin floor, portable) | Spring-fed basin with bedrock lip; ≤44c submerged steps; ice wall W (melts at `NW-12★`) | **D**↔`NW-13`; **W**↔`NW-11` (post-melt); **E**↔`WL-2b` | Snap `NW-14`'s `UP` on lip → weightless → sink, take `COLD`, climb steps, pull `UP` |
+| **WL-2b** | (2,4) | 2 · Key loop: **`FLOAT`** | Completable: `[WATER] [IS] _` (basin E lip); `[ICE] [IS] _` | **`FLOAT`** (high W ledge, portable) | Floor `y=262`; **puddle** `x=282..322` (`y=262..270`) with E lip and open W top mouth (freezes into a 40×8 **plate** that flies 45° up-left to `x=40..80`, caught by tooth at `y=20`); **`FLOAT` ledge** `x=0..40`, `y=20` (242c up) with enclosed drop shaft back to W door tunnel; high E door (`y=214`) with sill dip (freezes shut under `COLD`) | **W**↔`WL-2a`; **E**→`NW-16` (1-way) | With `ICE IS WATER` paused and engine on, stand in puddle W half, throw `COLD` into lip socket → plate freezes and carries you 45° up-left to `FLOAT` ledge → take `FLOAT`, drop shaft, pull `COLD` (melts plate and E door sill) |
+| **WL-3a** | (4,1) | 3 · Window/Protection & **Ice Lock** | Standing: `[WATER] [IS] [WATER]` | none | Walkway (`y=40`) → stair to E landing (`y=170`); floor grate to `C-13`; E view to Apex. **Ice Lock** below: spring-fed basin `x=440..480` (`y=210..250`, open W mouth); roofed tunnel `x=40..440` (`y=210..250`) with ceiling notch (`x=300..340`) and floor sump (`x=180..220`); W shaft (`x=40..80`) up to reward alcove (`y=82`, 168c above floor; viewing slits from walkway) | **W**↔`NW-03`; **E**↔`WL-3b` | `X IS X` lesson. **Ice Lock:** with `ICE IS DOWN` + engine + `WATER IS COLD`, the 40×40 slab slides pure `LEFT` past notch and sump to `x=40..80`; climb slab (128c, `JUMP IS 2`) to reward alcove |
+| **WL-3b** | (5,1) | 3 · Apex Perch & Finale Staging | Completable (finale): carried `GRAVITY* IS` + staged `RIGHT` | none | Launch floor `x=0..60` (`y=170`) with W-end **staging pedestal** `x=0..16`; **bore** `x=60..480` (16c crawlway, solid floor `x=60..120`, crusher grate `x=120..480` over ≥32c sump) to `APEX-1`'s W doorway | **W**↔`WL-3a`; **E**→`APEX-1` (`GRAVITY* IS RIGHT` or drift) | Stage S's `RIGHT` on pedestal; bring `GRAVITY* IS` (drifting), snap `RIGHT` → fall E through bore into `APEX-1` |
+| **WL-4a** | (1,2) | 4 · Trial base | Completable: `[JUMP] _ [WATER]`; separate vertical `[WATER] [IS] _` | `SOLID` (W rock) | Base of 2-screen waterfall from `WL-4c`; lake below; top of stair from `WL-1a★` | **W**↔`NW-09★`; **U**↔`WL-4c`; **E**↔`WL-4b`; **D**↔`WL-1a★` | Climb falls with `JUMP NEEDS WATER` (or freeze pillar with `SOLID`) |
+| **WL-4b** | (2,2) | 4 · Lake shelf & shortcuts | Completable: `[JUMP] _ [WATER]` | none | Lake top with blob gaps; **drop shaft** `x=320..360` to `WL-1b` (350c to floor); ice-plugged E weir doorway to `NW-02` | **W**↔`WL-4a`; **D**→`WL-1b` (drop); **E**↔`NW-02` (post-melt) | Snap `NEEDS` to cross lake to `WL-1b` drop shaft. Post-melt E doorway links lake half to `NW-02` |
+| **WL-4c** | (1,1) | 4 · Trial summit: **`ICE`** reward | Completable: `[ICE] [IS] _` | **`ICE`** (summit altar, portable) | Waterfall crest; ice-plugged W doorway to `NW-08` (8c sill step) | **D**↔`WL-4a`; **W**↔`NW-08` (post-melt) | `ICE IS ICE` pauses `ICE IS WATER` globally so `COLD` works in `WL-2b` without breaking the seal |
 
 ## 4. Loop Logic & Hera Crossings
 
-### 4.1 Going all the way around
+### 4.1 Going All the Way Around
 
-1. **Act I (`NW-01 → NW-02`), `SOLID`:**
-   - Throw-freeze-climb-pull twice.
-   - Lesson: one sentence opens a path and blocks another. Pull it at the far end or it stays true everywhere.
-2. **Act II (`NW-03 → NW-08`), `LEFT` + ice:**
-   - Home Puzzle #1 (the hatch closes the way back).
-   - Lift canal, valve, frozen ramp.
-   - `NW-08` makes you clean up `WATER IS LEFT` before it lets you drop.
-3. **Act III (`NW-09★ → NW-12★`), the flip:**
-   - `WATER IS UP` (far side from the entry): you sink instead of float. `NW-02` stops lifting, so the way you came is closed.
-   - Lakebed side loop: ice engine, Home Puzzle #2, 2nd `JUMP`.
-   - `NEEDS` blob ladder (`NW-10`), `DOWN` (`NW-11`), then the seal (`NW-12★`).
-4. **Act IV (`NW-13 → NW-16 → NW-01`), melt and float:**
-   - Every room re-reads with buoyancy back.
-   - `WL-2` (`COLD`, `FLOAT`) branches off `NW-13` and rejoins at `NW-16`.
-   - Float up through `NW-01`'s floor: the ring closes at its entrance.
+1. **Act I (`NW-01 → NW-02`), `SOLID`:** Pillar throw in `NW-01`, floating toss in `NW-02`; pull `SOLID` at each top lip.
+2. **Act II (`NW-03 → NW-08`), `LEFT` + ice:** HP#1 (`NW-03`/`NW-04`, latched hatch + death homing); `NW-05` lift trench; `NW-06` valve; `NW-07` bent frozen ramp; `NW-08` cleanup (`SOLID`+`LEFT` pulled via stopper shaft), mail `GLIDE`, glide band, pull `GLIDE` out of trapdoor and drop carrying it.
+3. **Act III (`NW-09★ → NW-12★`), the flip:** `WATER IS UP` sinks you to lakebed and stops `NW-02`'s float. Snap `NEEDS` (`NW-10`), do HP#2 in `WL-1b` for `WATER` (via `WL-4b` drop shaft), fetch `DOWN` (`NW-11`), build `WATER IS DOWN` + `ICE IS WATER` at `NW-12★`.
+4. **Act IV (`NW-13 → NW-16 → NW-01`), melt and float:** Glacier and ice plugs melt. `NW-13 → NW-14` (`UP`) `→ WL-2a` (`COLD`) `→ WL-2b` (`FLOAT`, pausing `ICE IS WATER`) `→ NW-16 → NW-01`. Throw `NW-14`'s `UP` into `NW-01`'s slit → weightless → exit E → sink `C-02` → S. Restore `ICE IS WATER` before `CORE-1`. For finale staging (`NW-01 → NW-02 → NW-03 → WL-3a → WL-3b`), knock `UP` out of `NW-01` first.
 
 ### 4.2 Crossings
 
 | Crossing | Visible-but-unreachable | Rule set | Exact drop spot | Shortcut after |
-|---|---|---|---|---|
-| **Centre → NW** (in) | `C-14` W ledge | `JUMP IS 2` | `C-13` upper balcony hole `x=40..88` | Stone stopper step on `C-14` (Centre doc) |
-| **NW-08 → NW-09★** (internal, positional) | `NW-09★` overlook ledge, seen from `NW-08`'s shaft top | `JUMP IS GLIDE` | Glide W from the shaft top, land on the W ledge (`x=20..90`), drop through its hole | `NW-09★` → `NW-08` stays 1-way; `WL-4c` → `NW-08` is the return |
-| **NW → Apex** (finale) | `APEX-1`, seen down `WL-3b`'s tunnel from Act II on | Carried snapped `GRAVITY IS RIGHT` | Step into `WL-3b`'s tunnel mouth (`y=110..170`) and fall E | `APEX-1` drop back (Centre doc) |
-
-Opened in Centre by NW rules: **NE** while any `WATER IS SOLID` stands; **S** while net `WATER` = weightless (`NW-09★`'s `UP` without `NW-12★`'s `DOWN`, or `NW-14`'s `UP` in any `WATER` socket).
+| --- | --- | --- | --- | --- |
+| **Centre → NW** | `C-14`'s NW ledge (`y=90`) | `JUMP IS 2` + `DOOR ≥ 0` | `C-13` hole `x=40..88` → `C-14` ledge → `NW-01` | Push `C-14` tunnel stopper |
+| **NW-07 → NW-08** | `NW-07` W ledge across crusher ramp | `WATER IS LEFT` + `WATER IS SOLID` | W-ledge D hole `x=2..18` | `NW-08` stopper opens shaft to `NW-07` |
+| **NW-08 → NW-09★** | Landing nook below glide band | `JUMP IS GLIDE` (`SOLID` off) | Glide `(290,103)→(90,170)` → pull `GLIDE` over `x=66..78` | Post-melt `WL-4c ↔ NW-08` |
+| **NW-16 ↔ NW-01** | `NW-01` floor plug / `NW-16` ceiling | Normal floats up / weightless sinks | Melted standpipe weir | Two-way ring closure |
+| **NW → Apex** | `APEX-1` down `WL-3b`'s 420c bore | `GRAVITY* IS` + S's staged `RIGHT` | Stage `RIGHT` at `WL-3b` → fall E into `APEX-1` | Drift return from `APEX-1` |
 
 ## 5. Home Puzzles, Destruction Gates & Switchboard Audit
 
 ### 5.1 Home Puzzles
 
-1. **Gate & Hatch (`NW-03 → NW-04`, critical path).**
-   - *Start:* `ICE IS LEFT*` presses the tunnel berg W against closed gate A. On the first visit the berg is already blocked, so there's nothing to bypass. No other `LEFT` is reachable (`NW-05` lies beyond the tunnel; `WL-3` has none).
-   - *Steps:* Pull `LEFT*` in `NW-03` and carry it up. Snap `DOOR IS LEFT`: gate A slides into the wall (tunnel's W end open), and **hatch B slides over the D hole**, closing the way back to `NW-03`. The berg no longer has `LEFT`, so it stays put and still blocks the tunnel. Pull `LEFT*`; both gates stay put.
-   - *Eureka:* `NW-03` is now behind a closed hatch. **Die in the crusher pocket holding `LEFT*`.** `LEFT*` homes, `ICE IS LEFT` re-forms, and the berg slides W through gate A and rises into the chimney cavity. Tunnel clear.
-   - *Alternate:* none. Hatch B can only reopen with a `DOOR IS RIGHT` (S Fire), and `NW-03` stays reachable from `NW-02`.
-2. **Double-Duty Berg (`WL-1a★ → WL-1b`, key loop).**
-   - *Start:* Pull `UP*` (engine off: ice falls) and carry it E. Entering `WL-1b`, the ceiling berg falls down-left (`LEFT*`) into the W doorway: **it blocks the exit and becomes the step to the altar.**
-   - *Steps:* Climb it and knock `JUMP` to the floor. You can carry one word, and the slot is beyond the blocked door. `UP*` in `WL-1b`'s `[JUMP] [IS] _` gives straight-up jumps, but the drop hole is too high.
-   - *Eureka:* **Die holding `UP*`.** It homes and the crossroads re-forms (+2), so the berg rises back to its ceiling corner, the doorway clears and `JUMP` lies on the floor. Carry it out.
-   - *Alternate (accepted):* with `JUMP NEEDS WATER` standing, climb the spring trickle instead.
+1. **Gate & Hatch (`NW-03 → NW-04`, critical path):** Pull `LEFT*` in `NW-03`, snap `DOOR IS LEFT` in `NW-04` (Gate A opens, Hatch B shuts and latches). Die in the crusher holding `LEFT*` → it homes to `NW-03`, `ICE IS LEFT*` re-forms, and the berg climbs 45° up-left into the chimney.
+2. **Double-Duty Berg (`WL-1a★ → WL-1b`, key loop):** Pull `UP*` (engine off), carry via `WL-4b`'s drop shaft into `WL-1b` (the berg drops into the bay, sealing the corridor and forming the step to the altar). Bring `WATER` and `JUMP` down to the floor, then step into the crusher holding `UP*` → it homes, the berg rises, and the corridor opens.
 
 ### 5.2 Destruction Gates
 
 | Room | Material | Process | Opens | Safe globally? |
-|---|---|---|---|---|
-| `NW-12★` E tunnel | `ICE` glacier | `ICE IS WATER` | Lower arc | Yes: each room's own ice → own spillway basin |
-| `NW-11` E wall | `ICE` | `ICE IS WATER`, or S `WORD IS HOT` | Shortcut to `WL-2a` | Yes |
-| `NW-14` pit, `NW-15` spring outlet, `NW-16` ceiling hole | `ICE` plugs | `ICE IS WATER` | Float routes, renewable falls | Yes |
-| `NW-15` alcove | `ROCK` | NE `ROCK IS WEAK` / `SAND` | Fast-pass alcove | Yes (no structural `ROCK` in NW) |
-
-**All static ice (plugs, walls, glacier) sits under narrower bedrock lips** (keyways), so neither the engine (rise) nor pulling `UP*` (fall) nor `LEFT*` (drift) can move it.
+| --- | --- | --- | --- | --- |
+| `NW-12★` | `ICE` glacier | `ICE IS WATER` (blocked by `ICE IS ICE`) | Lower arc | Yes |
+| `NW-11` | `ICE` wall | `ICE IS WATER` / `WORD IS HOT` | Shortcut to `WL-2a` | Yes |
+| `NW-14`, `NW-15`, `NW-16` | `ICE` plugs | `ICE IS WATER` | Float routes, spring falls | Yes |
+| `WL-4b↔NW-02`, `WL-4c↔NW-08`, `NW-10` | `ICE` plugs | `ICE IS WATER` / `WORD IS HOT` | Ways east/back; `NW-10` floor door | Yes |
+| `NW-15` | `ROCK` | NE `ROCK IS WEAK`/`SAND`/`ROCK HAS WATER` | Fast-pass alcove | Yes |
 
 ### 5.3 Switchboard Audit
 
-**Standing at game start:** `[ICE] [IS] UP*` ×2 (`WL-1a★`), `[ICE] [IS] LEFT*` (`NW-03`), `[WATER] [IS] [WATER]` (`WL-3a`).
-- **Into Centre, ice:** the only Centre ice is `CORE-1`'s seal. It must sit in a bedrock keyway, or `LEFT*` slides it W into the `ROCK` seal, and once that breaks, out of the corridor (seal 2/3 bypassed). *Centre doc change required.*
-- **Into Centre, water:** `WATER IS WATER` is fully anchored, so **no water transform can ever stand** (`WATER IS ICE/LAVA/SAND`). None is planned; NE and S must respect it.
+- **Standing at start:** `[ICE] [IS] UP*` ×2 (`WL-1a★`), `[ICE] [IS] LEFT*` (`NW-03`), `[WATER] [IS] [WATER]` (`WL-3a`).
+- **`WATER` states along critical path:** Normal (Act I) → `LEFT`+`SOLID` (`NW-07`) → Normal (leaving `NW-08`) → `UP` weightless (`NW-09★`..`NW-12★`) → `UP`+`DOWN` normal (`NW-12★` onward) → `UP`×2+`DOWN` weightless (`WL-2a` fetch, Act IV `NW-01` exit). Rising water (`UP`×2 without `DOWN`) pools against ceilings and pushes the player down (sink routes work; pull either `UP` to recover).
+- **Cross-region S rules:** `SPRING IS LAVA` must be paired with reversible `SPRING IS WATER` or gated behind NW's `WL-2`/`NW-06` (02-world); `WORD IS HOT` must not be obtainable before NW's seal; `ICE HAS LAVA` stays contained in NW's basins/channels; `DOOR IS RIGHT` cannot unlatch `NW-04`'s pawl and shuts `NW-06`'s valve (no longer needed post-`NW-08`).
+- **Failure states:** `SOLID` left in `NW-01`/`NW-02`/`NW-07` is forced out before leaving each area; `WATER IS LEFT` left in `NW-07` is recoverable post-melt via `WL-4c → NW-08 → NW-07`; `GLIDE` plugs `NW-08`'s trapdoor so it cannot be left behind; `UP*` or `LEFT*` pulled are recoverable by re-snapping or homing; `ICE IS ICE` left snapped simply delays melting until pulled at `WL-4c`.
+- **Objects & Buttons:** `DOOR IS LEFT` / `LIFT IS LEFT` move only horizontal devices (Centre is all vertical). `JUMP IS GLIDE` requires no `JUMP IS JUMP` standing. `JUMP NEEDS WATER` refills on any water contact.
 
-**`WATER` direction, along the critical path:**
-
-| Point | Water sentences standing | Net | Player in water |
-|---|---|---|---|
-| Start → `NW-07` | none (`SOLID` pulled at each lip) | normal | floats |
-| In `NW-07` | `LEFT` + `SOLID` | frozen ramp | n/a |
-| Leaving `NW-08` | none (forced by `NW-08`'s drop hole) | normal | floats |
-| `NW-09★` → `NW-12★` | `UP` | weightless | **sinks** |
-| After `NW-12★` | `UP` + `DOWN` | normal | floats |
-| `NW-14`'s `UP` snapped anywhere | `UP` ×2 + `DOWN` | weightless | sinks (S crossing open; lower arc loses its floats, reversible) |
-
-**`ICE`:** engine +2 vs gravity, so it rises. `UP*` pulled → falls. Engine + `ICE IS FLOAT` → +2, rises faster. `ICE IS ICE` (`WL-4c`) blocks the melt, *including Core seal 2/3*. `ICE IS WATER` must still stand when the player reaches `CORE-1` (no catch-up). The rules panel lists it under "pending effects" until then **(proposal, UI)**.
-
-**Failure states:**
-- **`SOLID` left standing:** every `SOLID` socket sits where you finish the path, so pulling is natural. If left, the cost shows within one screen (`NW-02` won't float, `NW-05` canal frozen) and the socket is behind you on bedrock. Reversible.
-- **`WATER IS LEFT` left standing:** blocked at `NW-08` and sent back one screen.
-- **`COLD` left standing** (both sockets sit on the lip you leave from): lower-arc water freezes and the engine lifts it away when you arrive, killing the float routes. Recovery is `NW-16 → NW-15 → NW-14 → NW-13 → NW-12★ → NW-11 → WL-2a` (all downhill or bedrock). Pull `COLD`, and the springs refill everything except ice that has already formed. Re-snap `ICE IS WATER` at `NW-12★` to melt that.
-- **`UP*` pulled and not homed:** bergs fall as you visit rooms. Nothing on the critical path needs a hanging berg after Home Puzzle #1, and the tunnel berg is caught in `NW-04`'s chimney under a lip. Reversible by homing.
-
-**Objects:**
-- `DOOR IS LEFT` (`NW-04`, `NW-06`) moves only NW's horizontal-track gates; Centre doors run on vertical tracks.
-- `LIFT IS LEFT` (`NW-05`) moves Centre's lifts W where a track allows (`C-04`, anticipated by the Centre doc).
-
-**Buttons:**
-- `JUMP IS GLIDE` stays harmless in Centre (jump then glide).
-- `JUMP NEEDS WATER` lets you jump out of Centre `C-07`'s basin. That may reach the NE ledge without `SOLID`, but the player already owns `SOLID`, so it isn't a real break.
-
-**Post-melt:**
-- `NW-03` berg: cosmetic.
-- `NW-04` berg: already used; Home Puzzle #1 lies before `NW-12★` on the only path.
-- `WL-1b` berg: the `JUMP` altar stays reachable by the spring trickle with `NEEDS`.
-- `WL-2` ice: renewable from springs with `COLD`.
-- Every lower-arc basin level is fixed by its own spillway.
-
-## 6. Word Copies & Homes (NW Water)
+## 6. Word Copies & Homes (NW Water — 25 Screens)
 
 | Word | Anchored | Loose (homes) | Notes |
-|---|---|---|---|
-| `WATER` | 17 (`NW-01`, `NW-02`, `NW-07`×2, `NW-09★`, `NW-10`, `NW-11`×2, `NW-12★`, `NW-13`, `NW-14`, `NW-16`, `WL-2a`, `WL-2b`, `WL-3a`×2, `WL-4a`) | 3 (`NW-12★`, `NW-15`, `WL-4b`) | No loose `WATER` before Act III |
-| `ICE` | 6 (`NW-03`, `NW-12★`, `WL-1a★`×2, `WL-2b`, `WL-4c`) | 1 (`WL-4c`, trial reward) | Portable `ICE` = `ICE IS ICE` |
-| `JUMP` | 8 (`NW-08`, `NW-10`, `NW-11`, `NW-15`, `WL-1b`, `WL-3b`, `WL-4a`, `WL-4b`) | 1 (`WL-1b`, key reward) | 2nd portable `JUMP` |
-| `LIFT` | 1 (`NW-05`) | 0 | |
-| `DOOR` | 2 (`NW-04`, `NW-06`) | 0 | Horizontal-track gates only |
-| `IS` | 25 | 0 | Portable `IS` stays unique to Centre `CL-2b` |
-| `NEEDS` | 2 (`NW-15`, `WL-4b`) | 1 (`NW-10`, portable) | Key for `NW-11` and `WL-4a` |
+| --- | --- | --- | --- |
+| `WATER` | 19 (`NW-01`, `NW-02`, `NW-07`×2, `NW-09★`, `NW-10`, `NW-11`×2, `NW-12★`, `NW-13`, `NW-14`, `NW-16`, `WL-2a`, `WL-2b`, `WL-3a`×2, `WL-4a`×2, `WL-4b`) | 2 (`WL-1b` altar, `NW-15`) | `WL-1b`'s is the seal word; `NW-15`'s is the post-melt spare |
+| `ICE` | 6 (`NW-03`, `NW-12★`, `WL-1a★`×2, `WL-2b`, `WL-4c`) | 1 (`WL-4c`, trial reward) | `ICE IS ICE` pause button |
+| `JUMP` | 7 (`NW-08`, `NW-10`, `NW-11`, `NW-15`, `WL-1b`, `WL-4a`, `WL-4b`) | 1 (`WL-1b`, key reward) | — |
+| `LIFT` | 1 (`NW-05`) | 0 | Home dock = E-end stop |
+| `DOOR` | 2 (`NW-04`, `NW-06`) | 0 | Horizontal gates |
+| `IS` | 24 (`NW-01..06`, `NW-07`×2, `NW-08`, `NW-09★`, `NW-11`, `NW-12★`×2, `NW-13`, `NW-14`, `NW-16`, `WL-1a★`×2, `WL-2a`, `WL-2b`×2, `WL-3a`, `WL-4a`, `WL-4c`) | 0 | — |
+| `NEEDS` | 2 (`NW-15`, `WL-1b`) | 1 (`NW-10`, portable) | — |
 | `SOLID` | 0 | 6 (`NW-01`, `NW-02`, `NW-07`, `NW-13`, `NW-16`, `WL-4a`) | Opens Centre→NE while standing |
-| `LEFT` | 0 | 4 (`NW-03` `LEFT*`, `NW-05`, `NW-06`, `NW-07`) | Only `LEFT*` before `NW-05` |
-| `UP` | 0 | 3 (`WL-1a★` `UP*`, `NW-09★`, `NW-14`) | `UP*` starts snapped |
-| `DOWN` | 0 | 1 (`NW-11`) | |
-| `GLIDE` | 0 | 2 (`NW-08`, `WL-3b`) | |
-| `COLD` | 0 | 1 (`WL-2a`) | Key reward |
-| `FLOAT` | 0 | 1 (`WL-2b`) | Key reward; its lock is in S (`WORD IS FLOAT`) |
-
-## 7. Open Questions for the Director
-
-1. **Buoyancy follows the water's pull** (§0). Rule A needs it for the lakebed and for Centre's S crossing. Approve, or name another way for weightless water to let you through.
-2. **Doors and lifts move only along their track** (§0). It keeps `DOOR IS LEFT` and Centre's `DOOR = −1` from interfering.
-3. **`WL-3a`'s anchored `WATER IS WATER` forbids water transforms worldwide**, forever. Keep it (a clean protection lesson), or make the last `WATER` loose (then it's a portable `WATER`, which leaks into Centre's `C-05` crossroads)?
-4. **Early S access.** A Centre `UP` carried down the NW drop into `NW-01`'s socket builds `WATER IS UP` after one NW screen. (a) Accept: S still needs later NW words. (b) Move `NW-01`'s socket so you can only reach it after pulling `SOLID`. **Recommend (a)** if S's design needs `GLIDE`/`NEEDS`/`COLD`, otherwise (b).
-5. **Where are the locks for the 2nd `JUMP` and for `FLOAT`?** Both are NW key rewards whose use lies outside NW (proposal: `FLOAT` → S `WORD IS FLOAT`; `JUMP` → NE `DASH IS JUMP`).
+| `LEFT` | 0 | 4 (`NW-03` `LEFT*`, `NW-05`, `NW-06`, `NW-07`) | — |
+| `UP` | 0 | 3 (`WL-1a★` `UP*`, `NW-09★`, `NW-14`) | — |
+| `DOWN` | 0 | 1 (`NW-11`) | — |
+| `GLIDE` | 0 | 1 (`NW-08`, gallery E end) | Carried out of `NW-08` |
+| `COLD` | 0 | 1 (`WL-2a`, basin floor) | — |
+| `FLOAT` | 0 | 1 (`WL-2b`, high ledge) | — |
+| **Total** | **61** | **22** | **83 word tiles across 25 screens** |
