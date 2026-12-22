@@ -90,10 +90,14 @@ walk all the way around to set it, come back, and drop in at exactly the right s
   arc; thrown words obey the rules like everything else.
 - **Home.** Every loose word has a **home**: the slot the designer placed it in, marked by a
   faint glyph in the world and on the map. Words are indestructible.
-  - A word that is **lost** (in lava, buried for several seconds, outside the world) fades
-    and reappears at home.
+  - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
+    outside the world) fades and reappears at home.
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
+  - If a home slot is occupied, the homing word takes it and the occupying word pops to the
+    nearest free floor cell **(proposal)**.
+  - When a carried snapped group homes on death, each word returns to its own home and its
+    sentences re-form **(proposal)**.
 - **Home as a puzzle tool (decided).** Sending a word home is a *remote switch*: pull `UP`
   out of `LIFT IS UP`, carry it across the world, then die or drop it in lava and the lifts
   start rising again far away, while you stay where you are. Every region designs puzzles
@@ -120,6 +124,8 @@ No sentence means no mechanic.
 - No `JUMP NEEDS …` → nothing limits jumping → charges refill constantly (flight).
 - No `GRAVITY IS …` → nothing falls: player, words, crates, powders and liquids float in
   place; gases stop rising.
+- **Inert sentences (proposal):** a sentence whose value doesn't fit its subject
+  (`LIFT IS 2`, `COYOTE IS UP`) doesn't glow and does nothing.
 
 The basics start **anchored** in the centre region, so the player can't break them early.
 `JUMP NEEDS GROUND` stays anchored through the main game; it can be loosened by adding
@@ -243,23 +249,28 @@ small grace window. Pulling either `1` out is the very first lesson.
 - **Matter persists.** Nothing resets when you leave a room.
 - **No off-screen catch-up.** Areas away from the player pause exactly as they are. When
   the player comes near they resume from that state, and any rule changed meanwhile takes
-  effect from then on. Nothing is fast-forwarded.
+  effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
+  always instant and global, even while off-screen rooms pause simulation **(proposal)**.
 - **Solvability rules for level design:**
   1. Words are indestructible and go home when lost or when you die.
-  2. Any matter a puzzle consumes comes from a renewable source (springs, chutes) or the
+  2. Every room has a safe entrance marker (never inside a closed gate or hazard).
+  3. Any matter a puzzle consumes comes from a renewable source (springs, chutes) or the
      puzzle doesn't consume it.
-  3. Anything the player can make permanent, the player can undo, or the design never
+  4. Anything the player can make permanent, the player can undo, or the design never
      needs it undone.
-  4. Every region is audited against every word that can reach it, and every noun against
+  5. Every region is audited against every word that can reach it, and every noun against
      every sentence about it in the world ([02-world.md §8](02-world.md)).
 
 ## 6. Failure and restart (decided)
 
 - **Restart (Celeste-style):** hold a button; the current room returns exactly to its state
   when you entered it: matter, words, and the rules those words formed. Rule changes made in
-  other rooms stay.
-- **Death** (lava, crushed): you reappear at the entrance of the current room; the world is
-  unchanged; **the word you carried goes home** (a deliberate tool, §3.1).
+  other rooms stay. Words you entered carrying return to your hands if still in the room;
+  room-native words return to their entry positions even if held. Death respawn counts as a
+  new entry **(proposal)**.
+- **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
+  homing updates the rule table; the world is unchanged; **the word you carried goes home**
+  (a deliberate tool, §3.1).
 - **No star tiles.** Nothing in the world changes because the player stepped somewhere.
 
 ## 7. Progression (decided)
@@ -285,9 +296,11 @@ edge does a short slide. A **look** button pans to the edge of the current room.
 With a sentence in every room, the world holds 100+ live sentences at once. Showing them
 all is noise, so:
 - **Rules panel** (corner): the sentences in this room, any sentence elsewhere whose subject
-  is on screen right now, and the last three changes anywhere (with a ping).
+  is on screen right now, and the last three changes anywhere (with a ping). A remote
+  sentence in an unvisited room shows its words without its location ("`DOOR IS UP` — ???")
+  **(proposal)**.
 - **Rule book** (pause): every live sentence in the world grouped by subject, each with its
-  location on the map.
+  location on the map once visited.
 - **Map** (pause): visited screens, live and anchored sentences seen, and every word's home
   glyph.
 - Live sentences glow; materials and objects affected by a switch carry a subtle overlay
