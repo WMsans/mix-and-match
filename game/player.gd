@@ -7,6 +7,8 @@ const JUMP_SPEED := 960.0  # sqrt(2 * 6400 * 72): a 72-cell rise under the world
 const GRAB_REACH := 16.0
 ## 45 degrees under gravity 6400 reaches about 140 cells; Box2D caps body speed at 960.
 const THROW_SPEED := 946.0
+## Up-diagonal throws leave this far above horizontal (70 degrees).
+const UP_DIAGONAL := deg_to_rad(70.0)
 ## A carried piece rides this far above the head: its bottom row's centre.
 const CARRY_LIFT := Vector2(0, -12)
 
@@ -70,7 +72,14 @@ func _grab_or_release(dir: float) -> void:
 		aim.x = facing
 	if aim.y == 0.0:
 		aim.y = -1.0  # sideways throws arc at 45 degrees
-	words.release(piece, position + CARRY_LIFT + _lift, aim.normalized() * THROW_SPEED)
+	elif aim.y < 0.0 and aim.x != 0.0:
+		aim = Vector2(aim.x * cos(UP_DIAGONAL), -sin(UP_DIAGONAL))  # up-diagonals fly steeper
+	# a word thrown down from above the head would hit the player, so it starts below the feet (and
+	# beside them on the floor, where release moves it out of the ground)
+	var at := position + CARRY_LIFT + _lift
+	if aim.y > 0.0:
+		at = position + Vector2(signf(aim.x) * 12.0, 12.0)
+	words.release(piece, at, aim.normalized() * THROW_SPEED)
 
 
 func _draw_held() -> void:
