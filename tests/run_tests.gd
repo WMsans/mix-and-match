@@ -15,7 +15,11 @@ func _initialize() -> void:
 	files.sort()
 
 	for file: String in files:
-		var suite: Object = load("res://tests/" + file).new()
+		var script: Script = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			failures.append(file)
+			continue
+		var suite: Object = script.new()
 		if "tree" in suite:
 			suite.set("tree", self)
 		for method: Dictionary in suite.get_method_list():
