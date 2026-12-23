@@ -106,3 +106,70 @@ func test_world_round_trip() -> bool:
 	var room := RoomData.new()
 	room.screens = Rect2i(9, 3, 1, 1)
 	return got.room_origin(room) == Vector2i(4320, 810)
+
+
+const Fixture := preload("res://tests/level_fixture.gd")
+const MATERIALS := ["rock", "bedrock", "sand", "water"]
+
+
+func _load(dir: String) -> LevelLoader.Result:
+	return LevelLoader.load_levels(dir, PackedStringArray(MATERIALS))
+
+
+func test_loads_valid_world() -> bool:
+	Fixture.write_valid("user://lv/ok")
+	var r := _load("user://lv/ok")
+	if not r.ok():
+		printerr(r.errors)
+		return false
+	if r.rooms.size() != 2 or r.rooms[0].id != &"A":
+		printerr("rooms ", r.rooms.size(), " ", r.rooms[0].id if r.rooms.size() else "")
+		return false
+	if r.image.get_size() != Vector2i(192, 32):
+		printerr("image size ", r.image.get_size())
+		return false
+	var b := r.find_room(&"B")
+	return b != null and b.entrances[0].id == &"e" and r.find_room(&"nope") == null
+
+
+func test_image_composition() -> bool:
+	Fixture.write_valid("user://lv/ok")
+	var r := _load("user://lv/ok")
+	if r.image == null:
+		return false
+	if r.image.get_pixel(130, 30) != Color8(128, 128, 128):
+		printerr("B floor ", r.image.get_pixel(130, 30))
+		return false
+	return r.image.get_pixel(64, 10).a == 0.0
+
+
+func test_uncovered_screens_are_bedrock() -> bool:
+	Fixture.write_valid("user://lv/ok")
+	var world := ResourceLoader.load("user://lv/ok/world.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as WorldData
+	world.grid_size = Vector2i(4, 1)
+	if ResourceSaver.save(world, "user://lv/ok/world.tres") != OK:
+		return false
+	var r := _load("user://lv/ok")
+	return r.ok() and r.image.get_size() == Vector2i(256, 32) and r.image.get_pixel(200, 10) == Color8(32, 32, 32)
+
+
+func test_reload_sees_resave() -> bool:
+	Fixture.write_valid("user://lv/ok")
+	if _load("user://lv/ok").find_room(&"A").words[0].text != &"JUMP":
+		return false
+	var path := Fixture.room_tres("user://lv/ok", &"A")
+	var room := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as RoomData
+	room.words[0].text = &"UP"
+	if ResourceSaver.save(room, path) != OK:
+		return false
+	return _load("user://lv/ok").find_room(&"A").words[0].text == &"UP"
+
+
+func test_dir_path_forms() -> bool:
+	Fixture.write_valid("user://lv/ok")
+	for dir: String in ["user://lv/ok", "user://lv/ok/", ProjectSettings.globalize_path("user://lv/ok")]:
+		var r := _load(dir)
+		if not r.ok() or r.rooms.size() != 2 or r.image == null:
+			printerr("dir form failed: ", dir, " ", r.errors)
+			return false
+	return true
