@@ -86,3 +86,8 @@ func test_order_horizontal_before_vertical_by_start() -> bool:
 func test_unlinked_tile_breaks_run() -> bool:
 	# JUMP IS _ 2: the 2 is not linked, so no sentence.
 	return _parse(["JUMP", "IS", "2"], [1, -1, -1], [-1, -1, -1]).is_empty()
+
+
+func test_mechanic_is_itself_is_live() -> bool:
+	var s := _chain(["COYOTE", "IS", "COYOTE"])
+	return s.size() == 1 and s[0].live

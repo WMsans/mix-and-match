@@ -19,7 +19,7 @@ static func is_subject(w: StringName) -> bool:
 
 static func is_value(w: StringName) -> bool:
 	return (w in NUMBERS or w in DIRECTIONS or w in PROPERTIES or w in ACTIONS
-		or w == &"GROUND" or w == &"WALL" or w in MATTER or w in OBJECTS)
+		or w == &"GROUND" or w == &"WALL" or w in MATTER or w in OBJECTS or w in MECHANICS)
 
 
 ## Can `b` directly follow `a` in a sentence (subject, operator, [NOT], value)?

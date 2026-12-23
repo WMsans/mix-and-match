@@ -3,7 +3,7 @@ extends RefCounted
 
 func test_can_neighbour() -> bool:
 	return (Grammar.can_neighbour(&"JUMP", &"IS") and Grammar.can_neighbour(&"IS", &"NOT")
-		and Grammar.can_neighbour(&"NOT", &"1") and Grammar.can_neighbour(&"DASH", &"IS")
+		and Grammar.can_neighbour(&"NOT", &"1") and Grammar.can_neighbour(&"DASH", &"IS") and Grammar.can_neighbour(&"IS", &"COYOTE")
 		and not Grammar.can_neighbour(&"JUMP", &"DOOR") and not Grammar.can_neighbour(&"2", &"IS")
 		and not Grammar.can_neighbour(&"IS", &"IS"))
 
