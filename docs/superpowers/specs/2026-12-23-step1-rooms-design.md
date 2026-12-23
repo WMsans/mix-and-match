@@ -210,6 +210,8 @@ reset every room the player leaves, breaking GDD §5 ("matter persists").
 
 ## Validation and the check command
 
+The room format and error list are superseded by [the level editor design](2026-12-23-level-editor-design.md).
+
 `godot --headless --path . --script res://tools/check_levels.gd -- <dir>` runs the
 loader and prints one line per problem, then exits `0` if clean and `1` otherwise.
 

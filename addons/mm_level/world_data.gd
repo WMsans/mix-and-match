@@ -22,5 +22,5 @@ func world_size() -> Vector2i:
 
 
 ## World cell of a room's top-left corner.
-func room_origin(room: RoomData) -> Vector2i:
+func room_origin(room: Room) -> Vector2i:
 	return room.screens.position * screen_size

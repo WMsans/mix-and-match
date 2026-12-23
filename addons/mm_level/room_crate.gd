@@ -1,7 +1,19 @@
+@tool
 class_name RoomCrate
 extends RoomObject
-## A loose block of one material. `rect` is room-local cells (origin top-left, y down).
+## A loose block of one material. Its position is the top-left and `size` the extent
+## in room-local cells.
 
-@export var rect: Rect2i
+@export var size: Vector2i = Vector2i.ZERO:
+	set(value):
+		size = value
+		queue_redraw()
 ## Material name from the game's material set.
-@export var material: StringName = &"wood"
+@export var matter: StringName = &"wood":
+	set(value):
+		matter = value
+		queue_redraw()
+
+
+func _draw() -> void:
+	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "crate", false)

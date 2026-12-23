@@ -8,16 +8,16 @@ static func room_png(dir: String, id: String) -> String:
 	return dir.trim_suffix("/") + "/rooms/" + id + ".png"
 
 
-static func room_tres(dir: String, id: String) -> String:
-	return dir.trim_suffix("/") + "/rooms/" + id + ".tres"
+static func room_tscn(dir: String, id: String) -> String:
+	return dir.trim_suffix("/") + "/rooms/" + id + ".tscn"
 
 
 ## Empties `dir`, then writes a 3x1 world of 64x32 screens: room A (2 screens) and room B (1).
-static func write_valid(dir: String) -> void:
+static func write_valid(dir: String, grid_w := 3) -> void:
 	_clear(dir)
 	DirAccess.make_dir_recursive_absolute(dir + "/rooms")
 	var world := WorldData.new()
-	world.grid_size = Vector2i(3, 1)
+	world.grid_size = Vector2i(grid_w, 1)
 	world.screen_size = Vector2i(64, 32)
 	world.palette = {
 		ROCK: &"rock",
@@ -32,20 +32,47 @@ static func write_valid(dir: String) -> void:
 	_write_room(dir, &"B", Rect2i(2, 0, 1, 1), 63, &"e", Vector2i(56, 28), &"UP")
 
 
+static func save_room(dir: String, room: Room) -> void:
+	for child: Node in room.get_children():
+		_set_owner(child, room)
+	var packed := PackedScene.new()
+	assert(packed.pack(room) == OK)
+	assert(ResourceSaver.save(packed, room_tscn(dir, String(room.room_id()))) == OK)
+
+
+static func _set_owner(node: Node, owner: Node) -> void:
+	node.owner = owner
+	for child: Node in node.get_children():
+		_set_owner(child, owner)
+
+
+static func edit_room(dir: String, id: String, edit: Callable) -> void:
+	var path := room_tscn(dir, id)
+	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	assert(packed != null)
+	var room := packed.instantiate() as Room
+	assert(room != null)
+	edit.call(room)
+	save_room(dir, room)
+	room.free()
+
+
 static func _write_room(dir: String, id: StringName, screens: Rect2i, wall_col: int,
 		entrance_id: StringName, entrance_pos: Vector2i, word_text: StringName) -> void:
-	var room := RoomData.new()
-	room.id = id
+	var room := Room.new()
+	room.name = String(id)
 	room.screens = screens
 	var entrance := RoomEntrance.new()
-	entrance.id = entrance_id
-	entrance.pos = entrance_pos
-	room.entrances.append(entrance)
+	entrance.name = String(entrance_id)
+	entrance.position = Vector2(entrance_pos)
+	room.add_child(entrance)
 	var word := RoomWord.new()
+	word.name = "Word"
 	word.text = word_text
-	word.pos = Vector2i(20, 4)
-	room.words.append(word)
-	assert(ResourceSaver.save(room, room_tres(dir, id)) == OK)
+	word.position = Vector2(20, 4)
+	room.add_child(word)
+	save_room(dir, room)
+	room.free()
 
 	var img := Image.create_empty(screens.size.x * 64, screens.size.y * 32, false, Image.FORMAT_RGBA8)
 	img.fill_rect(Rect2i(0, 28, img.get_width(), 4), ROCK)

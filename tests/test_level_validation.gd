@@ -16,10 +16,7 @@ func _load(dir: String) -> LevelLoader.Result:
 
 
 func _edit_room(dir: String, id: String, edit: Callable) -> void:
-	var path := Fixture.room_tres(dir, id)
-	var room := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as RoomData
-	edit.call(room)
-	assert(ResourceSaver.save(room, path) == OK)
+	Fixture.edit_room(dir, id, edit)
 
 
 func _edit_world(dir: String, edit: Callable) -> void:
@@ -88,12 +85,6 @@ func test_err_start_entrance() -> bool:
 	return _only(_load(dir), "world: start entrance 'zz' not found in room 'A'")
 
 
-func test_err_id() -> bool:
-	var dir := _dir("id")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.id = &"Y")
-	return _only(_load(dir), "B: id 'Y' does not match the file name")
-
-
 func test_err_png_missing() -> bool:
 	var dir := _dir("png_missing")
 	DirAccess.remove_absolute(Fixture.room_png(dir, "B"))
@@ -131,77 +122,90 @@ func test_err_colours_capped() -> bool:
 
 func test_err_grid() -> bool:
 	var dir := _dir("grid")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.screens = Rect2i(3, 0, 1, 1))
+	_edit_room(dir, "B", func(r: Room) -> void: r.screens = Rect2i(3, 0, 1, 1))
 	return _only(_load(dir), "B: screens (3,0,1,1) outside the grid")
 
 
 func test_err_grid_zero_size() -> bool:
 	var dir := _dir("grid_zero")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.screens = Rect2i(2, 0, 0, 1))
+	_edit_room(dir, "B", func(r: Room) -> void: r.screens = Rect2i(2, 0, 0, 1))
 	return _only(_load(dir), "B: screens (2,0,0,1) outside the grid")
 
 
 func test_err_overlap() -> bool:
 	var dir := _dir("overlap")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.screens = Rect2i(1, 0, 1, 1))
+	_edit_room(dir, "B", func(r: Room) -> void: r.screens = Rect2i(1, 0, 1, 1))
 	return _only(_load(dir), "B: overlaps room 'A'")
 
 
 func test_err_no_entrance() -> bool:
 	var dir := _dir("no_entrance")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.entrances.clear())
+	_edit_room(dir, "B", func(r: Room) -> void: r.get_node("e").free())
 	return _only(_load(dir), "B: no entrance")
 
 
 func test_err_entrance_outside() -> bool:
 	var dir := _dir("entrance_outside")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.entrances[0].pos = Vector2i(100, 28))
+	_edit_room(dir, "B", func(r: Room) -> void: r.get_node("e").position = Vector2(100, 28))
 	return _only(_load(dir), "B: entrance 'e' outside the room")
 
 
 func test_err_entrance_not_air() -> bool:
 	var dir := _dir("entrance_not_air")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.entrances[0].pos = Vector2i(56, 31))
+	_edit_room(dir, "B", func(r: Room) -> void: r.get_node("e").position = Vector2(56, 31))
 	return _only(_load(dir), "B: entrance 'e' is not in air")
 
 
 func test_err_word_unknown() -> bool:
 	var dir := _dir("word_unknown")
-	_edit_room(dir, "A", func(r: RoomData) -> void: r.words[0].text = &"FOO")
+	_edit_room(dir, "A", func(r: Room) -> void: r.get_node("Word").text = &"FOO")
 	return _only(_load(dir), "A: unknown word 'FOO'")
 
 
 func test_err_word_outside() -> bool:
 	var dir := _dir("word_outside")
-	_edit_room(dir, "A", func(r: RoomData) -> void: r.words[0].pos = Vector2i(120, 4))
+	_edit_room(dir, "A", func(r: Room) -> void: r.get_node("Word").position = Vector2(120, 4))
 	return _only(_load(dir), "A: word 'JUMP' at (120,4) outside the room")
 
 
 func test_err_slot_outside() -> bool:
 	var dir := _dir("slot_outside")
-	_edit_room(dir, "A", func(r: RoomData) -> void:
+	_edit_room(dir, "A", func(r: Room) -> void:
 		var s := RoomSlot.new()
-		s.pos = Vector2i(200, 4)
-		r.slots.append(s))
+		s.name = "Slot"
+		s.position = Vector2(200, 4)
+		r.add_child(s))
 	return _only(_load(dir), "A: slot at (200,4) outside the room")
 
 
 func test_err_object_outside() -> bool:
 	var dir := _dir("object_outside")
-	_edit_room(dir, "B", func(r: RoomData) -> void:
+	_edit_room(dir, "B", func(r: Room) -> void:
 		var door := RoomDoor.new()
-		door.rect = Rect2i(100, 0, 40, 10)
+		door.name = "Door"
+		door.position = Vector2(100, 0)
+		door.size = Vector2i(40, 10)
 		var lift := RoomLift.new()
-		lift.rect = Rect2i(0, 0, 16, 40)
+		lift.name = "Lift"
+		lift.position = Vector2(0, 0)
+		lift.size = Vector2i(16, 40)
 		var crate := RoomCrate.new()
-		crate.material = &"rock"
-		crate.rect = Rect2i(60, 0, 8, 8)
+		crate.name = "Crate"
+		crate.matter = &"rock"
+		crate.position = Vector2(60, 0)
+		crate.size = Vector2i(8, 8)
 		var spring := RoomSpring.new()
+		spring.name = "Spring"
 		spring.emits = &"water"
-		spring.pos = Vector2i(70, 5)
+		spring.position = Vector2(70, 5)
 		var light := RoomLight.new()
-		light.pos = Vector2i(5, -1)
-		r.objects.append_array([door, lift, crate, spring, light]))
+		light.name = "Light"
+		light.position = Vector2(5, -1)
+		r.add_child(door)
+		r.add_child(lift)
+		r.add_child(crate)
+		r.add_child(spring)
+		r.add_child(light))
 	var r := _load(dir)
 	var want := PackedStringArray([
 		"B: door at (100,0,40,10) outside the room",
@@ -217,70 +221,46 @@ func test_err_object_outside() -> bool:
 
 func test_err_spring_emits() -> bool:
 	var dir := _dir("spring_emits")
-	_edit_room(dir, "B", func(r: RoomData) -> void:
+	_edit_room(dir, "B", func(r: Room) -> void:
 		var s := RoomSpring.new()
-		s.pos = Vector2i(10, 5)
+		s.name = "Spring"
+		s.position = Vector2(10, 5)
 		s.emits = &"foo"
-		r.objects.append(s))
+		r.add_child(s))
 	return _only(_load(dir), "B: spring emits unknown material 'foo'")
 
 
 func test_err_crate_material() -> bool:
 	var dir := _dir("crate_material")
-	_edit_room(dir, "B", func(r: RoomData) -> void:
+	_edit_room(dir, "B", func(r: Room) -> void:
 		var c := RoomCrate.new()
-		c.rect = Rect2i(10, 5, 8, 8)
-		c.material = &"foo"
-		r.objects.append(c))
-	return _only(_load(dir), "B: crate material 'foo' unknown")
-
-
-## A null entry (an empty slot in the inspector) in one of a room's lists is reported and skipped.
-func _empty_entry(list: String) -> bool:
-	var dir := _dir("empty_" + list)
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.get(list).append(null))
-	return _only(_load(dir), "B: empty entry in " + list)
-
-
-func test_err_empty_entrances() -> bool:
-	return _empty_entry("entrances")
-
-
-func test_err_empty_words() -> bool:
-	return _empty_entry("words")
-
-
-func test_err_empty_slots() -> bool:
-	return _empty_entry("slots")
-
-
-func test_err_empty_objects() -> bool:
-	return _empty_entry("objects")
-
-
-func test_err_empty_entrance_in_start_room() -> bool:
-	var dir := _dir("empty_start_entrance")
-	_edit_room(dir, "A", func(r: RoomData) -> void: r.entrances.push_front(null))
-	return _only(_load(dir), "A: empty entry in entrances")
-
-
-func test_err_object_unknown_kind() -> bool:
-	var dir := _dir("object_kind")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.objects.append(RoomObject.new()))
-	return _only(_load(dir), "B: unknown object kind")
+		c.name = "Crate"
+		c.position = Vector2(10, 5)
+		c.size = Vector2i(8, 8)
+		c.matter = &"foo"
+		r.add_child(c))
+	return _only(_load(dir), "B: crate matter 'foo' unknown")
 
 
 func test_err_object_no_size() -> bool:
 	var dir := _dir("object_no_size")
-	_edit_room(dir, "B", func(r: RoomData) -> void:
+	_edit_room(dir, "B", func(r: Room) -> void:
 		var door := RoomDoor.new()
-		door.rect = Rect2i(10, 5, 0, 8)
+		door.name = "Door"
+		door.position = Vector2(10, 5)
+		door.size = Vector2i(0, 8)
 		var lift := RoomLift.new()
-		lift.rect = Rect2i(10, 5, 8, -3)
+		lift.name = "Lift"
+		lift.position = Vector2(10, 5)
+		lift.size = Vector2i(8, -3)
 		var crate := RoomCrate.new()
-		crate.material = &"rock"
-		crate.rect = Rect2i(10, 5, 0, 0)
-		r.objects.append_array([door, lift, crate]))
+		crate.name = "Crate"
+		crate.matter = &"rock"
+		crate.position = Vector2(10, 5)
+		crate.size = Vector2i(0, 0)
+		r.add_child(door)
+		r.add_child(lift)
+		r.add_child(crate))
 	var want := PackedStringArray([
 		"B: door at (10,5,0,8) has no size",
 		"B: lift at (10,5,8,-3) has no size",
@@ -292,19 +272,76 @@ func test_err_object_no_size() -> bool:
 	return true
 
 
+func test_err_fractional_position() -> bool:
+	var dir := _dir("fractional_position")
+	_edit_room(dir, "B", func(r: Room) -> void:
+		var c := RoomCrate.new()
+		c.name = "Crate"
+		c.position = Vector2(12.5, 4)
+		c.size = Vector2i(8, 8)
+		c.matter = &"rock"
+		r.add_child(c))
+	return _only(_load(dir), "B: Crate not on a whole cell")
+
+
+func test_err_rotated() -> bool:
+	var dir := _dir("rotated")
+	_edit_room(dir, "A", func(r: Room) -> void: r.get_node("Word").rotation = 0.5)
+	return _only(_load(dir), "A: Word is rotated or scaled")
+
+
+func test_err_unknown_node() -> bool:
+	var dir := _dir("unknown_node")
+	_edit_room(dir, "B", func(r: Room) -> void:
+		var d := Sprite2D.new()
+		d.name = "Deco"
+		r.add_child(d))
+	return _only(_load(dir), "B: unknown node 'Deco'")
+
+
+func test_err_nested_node() -> bool:
+	var dir := _dir("nested_node")
+	_edit_room(dir, "A", func(r: Room) -> void:
+		var inner := RoomCrate.new()
+		inner.name = "Inner"
+		inner.position = Vector2(4, 4)
+		inner.size = Vector2i(4, 4)
+		r.get_node("Word").add_child(inner))
+	return _only(_load(dir), "A: unknown node 'Word/Inner'")
+
+
+func test_err_root_not_room() -> bool:
+	var dir := _dir("root_not_room")
+	var root := Node2D.new()
+	var packed := PackedScene.new()
+	assert(packed.pack(root) == OK)
+	assert(ResourceSaver.save(packed, Fixture.room_tscn(dir, "B")) == OK)
+	root.free()
+	return _only(_load(dir), "B: root is not a Room")
+
+
+func test_result_frees_rooms() -> bool:
+	Fixture.write_valid("user://lv/frees")
+	var r: LevelLoader.Result = _load("user://lv/frees")
+	if r.rooms.is_empty():
+		return false
+	var ref: WeakRef = weakref(r.rooms[0])
+	r = null
+	return ref.get_ref() == null
+
+
 func test_rooms_in_id_order() -> bool:
 	var dir := _dir("id_order")
-	# By file name "A-2.tres" sorts before "A.tres" ('-' < '.'); by id "A" comes first.
-	DirAccess.copy_absolute(Fixture.room_tres(dir, "A"), Fixture.room_tres(dir, "A-2"))
+	# By file name "A-2.tscn" sorts before "A.tscn" ('-' < '.'); by id "A" comes first.
+	DirAccess.copy_absolute(Fixture.room_tscn(dir, "A"), Fixture.room_tscn(dir, "A-2"))
 	DirAccess.copy_absolute(Fixture.room_png(dir, "A"), Fixture.room_png(dir, "A-2"))
-	_edit_room(dir, "A-2", func(r: RoomData) -> void: r.id = &"A-2")
-	var ids: Array = _load(dir).rooms.map(func(r: RoomData) -> StringName: return r.id)
+	var ids: Array = _load(dir).rooms.map(func(r: Room) -> StringName: return r.room_id())
 	return ids == [&"A", &"A-2", &"B"]
 
 
 func test_warn_no_words() -> bool:
 	var dir := _dir("no_words")
-	_edit_room(dir, "B", func(r: RoomData) -> void: r.words.clear())
+	_edit_room(dir, "B", func(r: Room) -> void: r.get_node("Word").free())
 	var r := _load(dir)
 	return r.ok() and r.image != null and r.warnings == PackedStringArray(["B: room has no words"])
 
@@ -337,7 +374,6 @@ func test_rgb8_png_loads() -> bool:
 func test_reports_all_rooms() -> bool:
 	var dir := _dir("all_rooms")
 	DirAccess.remove_absolute(Fixture.room_png(dir, "B"))
-	_edit_room(dir, "A", func(r: RoomData) -> void: r.words[0].text = &"FOO")
+	_edit_room(dir, "A", func(r: Room) -> void: r.get_node("Word").text = &"FOO")
 	var r := _load(dir)
 	return _has(r, "B: matter PNG missing or unreadable") and _has(r, "A: unknown word 'FOO'")
-
