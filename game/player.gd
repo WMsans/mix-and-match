@@ -6,7 +6,7 @@ const RUN_SPEED := 480.0
 const JUMP_SPEED := 960.0  # sqrt(2 * 6400 * 72): a 72-cell rise under the world's gravity
 ## A directed jump rises with gravity scaled by this: 960² / (2 · 100 · 6400), so JUMP IS UP rises 100 cells.
 const DIRECTED_GRAVITY := 0.72
-## A directed jump ignores horizontal input this long, so a sideways launch carries.
+## A directed jump ignores horizontal input this long, and at least until its apex, so a launch carries.
 const DIRECTED_NO_CONTROL := 0.15
 ## Seconds of coyote time per COYOTE count.
 const COYOTE_STEP := 0.1
@@ -77,20 +77,25 @@ func to_world(v: Vector2) -> Vector2:
 	return v.rotated(Vector2.DOWN.angle_to(GRAVITY_DIR))
 
 
-## The refill conditions touched now: GROUND, WALL and the matter in or on the 1-cell ring around the hitbox.
+## The refill conditions touched now: GROUND, WALL (pushing into one, or a solid cell in a side column
+## of the 1-cell ring around the hitbox) and the matter in or on that ring.
 func touching() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if is_on_floor():
 		out.append(&"GROUND")
-	if is_on_wall():
-		out.append(&"WALL")
 	var world := get_world_node()
-	if world == null:
-		return out
-	var nouns := [NOUNS.get(get_liquid_material())]  # inside the box only liquid stays; powder is knocked out
 	var half := Vector2(hitbox_size) / 2.0
 	var lo := Vector2i((global_position - half).floor()) - Vector2i.ONE
 	var hi := Vector2i((global_position + half).ceil())
+	# the side columns span the hitbox's rows only: the ring's corners are floor or ceiling, not wall
+	var column := Vector2(1, hitbox_size.y)
+	var sides := world.probe_boxes([Vector2(lo.x + 0.5, global_position.y), Vector2(hi.x + 0.5, global_position.y)],
+			[column, column], PixelWorld.RAY_SOLID) if world else PackedByteArray()
+	if is_on_wall() or sides.has(1):
+		out.append(&"WALL")
+	if world == null:
+		return out
+	var nouns := [NOUNS.get(get_liquid_material())]  # inside the box only liquid stays; powder is knocked out
 	for y in range(lo.y, hi.y + 1):
 		for x in range(lo.x, hi.x + 1, 1 if y == lo.y or y == hi.y else hi.x - lo.x):
 			nouns.append(NOUNS.get(world.get_material_at(Vector2i(x, y))))
@@ -106,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	if dir != 0.0:
 		facing = int(signf(dir))
 	_no_control = maxf(_no_control - delta, 0.0)
-	if _no_control == 0.0:
+	if _no_control == 0.0 and not (_directed and _fall_speed() < 0.0):
 		v.x = dir * RUN_SPEED
 	var touched := touching()
 	if is_on_floor():
@@ -116,15 +121,15 @@ func _physics_process(delta: float) -> void:
 		_directed = false
 	elif _coyote > 0.0:  # walked off: keep level, and what was underfoot still counts
 		touched = touched + _remembered
-		v.y = 0.0
+		v -= GRAVITY_DIR * v.dot(GRAVITY_DIR)
 	velocity = v
 	_button(&"JUMP", &"jump", jump_state, touched, delta)
 	_button(&"DASH", &"dash", dash_state, touched, delta)
 	_corner_correction(delta)
 	var g := 0.0 if _coyote > 0.0 and not is_on_floor() else 1.0
-	if _directed and velocity.y < 0.0:
+	if _directed and _fall_speed() < 0.0:
 		g *= DIRECTED_GRAVITY
-	if _jumped_with and Input.is_action_pressed(_jumped_with) and absf(velocity.y) < APEX_SPEED:
+	if not _directed and _jumped_with and Input.is_action_pressed(_jumped_with) and absf(_fall_speed()) < APEX_SPEED:
 		g *= APEX_GRAVITY
 	gravity_scale = g
 	if not is_on_floor():
@@ -133,6 +138,11 @@ func _physics_process(delta: float) -> void:
 		_grab_or_release(dir)
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
+
+
+## Speed along gravity: negative while rising.
+func _fall_speed() -> float:
+	return velocity.dot(GRAVITY_DIR)
 
 
 ## Refills one button, then runs a press (just now, or buffered) if it has a charge: every action of
@@ -172,24 +182,25 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		velocity = to_world(b.direction) * JUMP_SPEED
 		_no_control = DIRECTED_NO_CONTROL
 	else:
-		velocity = Vector2(velocity.x, -JUMP_SPEED)
+		velocity += to_world(Vector2.UP) * JUMP_SPEED - GRAVITY_DIR * _fall_speed()
 	return true
 
 
 ## Rising into a ceiling that blocks only the outer CORNER cells of the head: slide out sideways.
 func _corner_correction(delta: float) -> void:
 	var world := get_world_node()
-	if velocity.y >= 0.0 or world == null:
+	if _fall_speed() >= 0.0 or world == null:
 		return
 	var size := Vector2(hitbox_size)
-	var rise := Vector2(0, velocity.y * delta)
+	var rise := GRAVITY_DIR * _fall_speed() * delta
+	var across := GRAVITY_DIR.orthogonal()
 	if world.probe_boxes([global_position + rise], [size], BLOCKS)[0] == 0:
 		return
 	var centres := PackedVector2Array()
 	var sizes := PackedVector2Array()
 	for s in range(1, CORNER + 1):
 		for side: float in [-s, s]:
-			centres.append_array([global_position + Vector2(side, 0), global_position + Vector2(side, 0) + rise])
+			centres.append_array([global_position + across * side, global_position + across * side + rise])
 			sizes.append_array([size, size])
 	var blocked := world.probe_boxes(centres, sizes, BLOCKS)
 	for i in range(0, blocked.size(), 2):

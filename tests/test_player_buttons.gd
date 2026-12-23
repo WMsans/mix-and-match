@@ -176,22 +176,54 @@ func test_jump_up_reaches_100() -> bool:
 	return r[0] >= 96.0 and r[0] <= 106.0 and r[1] <= 24.0
 
 
-## Dropped from 100 cells up, jump is pressed about 3 frames before it lands.
+## Ruling 7: holding a direction doesn't push a JUMP IS UP sideways before the apex. Drift counts
+## from the tick the jump fired (the press shows one tick late, so the player walks that tick first).
+func test_jump_up_holding_right_stays_straight() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS UP"])
+	Input.action_press(&"move_right")
+	Input.action_press(&"jump")
+	var x0 := NAN
+	var y0 := player.position.y
+	var top := y0
+	for i in 40:
+		await Fixture.frames(tree, 1)
+		if is_nan(x0) and player.velocity.y < 0.0:
+			x0 = player.position.x
+		top = minf(top, player.position.y)
+		if not is_nan(x0) and player.velocity.y >= 0.0:
+			break
+	var drift := absf(player.position.x - x0)
+	Input.action_release(&"jump")
+	Input.action_release(&"move_right")
+	return not is_nan(x0) and y0 - top >= 96.0 and drift <= 24.0
+
+
+## Jump (spending the one charge), then press about 3 frames before landing: the press waits at 0
+## charges and fires when landing refills it.
 func test_jump_buffer() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
-	player.teleport(Vector2(240, FLOOR_Y - 100.0))
-	var pressed_in_air := false
+	await _tap(&"jump")
+	var waiting := false
 	for i in 60:
 		await Fixture.frames(tree, 1)
 		if player.velocity.y > 0.0 and FLOOR_Y - player.position.y <= 3.0 * player.velocity.y / 60.0:
-			pressed_in_air = not player.is_on_floor()
+			waiting = not player.is_on_floor() and player.jump_state.charges == 0
 			break
 	await _tap(&"jump")
 	var up := false
 	for i in 8:
 		up = up or player.velocity.y < -500.0
 		await Fixture.frames(tree, 1)
-	return pressed_in_air and up
+	return waiting and up
+
+
+## Ruling 8: resting against a wall with no input still touches WALL. It starts flush with the wall
+## and never pushes, so no charge was stored by pushing.
+func test_needs_wall_resting() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP NEEDS WALL"], 476.0)
+	var resting := absf(player.position.x - 476.0) < 0.5 and not player.is_on_wall()
+	var r: Array = await _peak(player, 20)
+	return resting and r[0] > 40.0
 
 
 ## The head overlaps a block's corner by 2 cells: the jump slides past it instead of stopping.
@@ -201,11 +233,12 @@ func test_ceiling_corner_correction() -> bool:
 	return r[0] > 60.0 and r[1] <= 4.0
 
 
-## Standing on rock with ice one cell to the right (on the ring) and sand two cells away (off it).
+## Standing on rock with an ice cell just above the head (on the ring) and sand two cells to the left
+## (off it). The floor under the ring's corners is not a wall (Ruling 8 reads the side columns only).
 func test_touching_ring() -> bool:
 	var player := await _setup([])
 	var world := player.get_world_node()
-	world.fill_rect(Rect2i(244, 196, 1, 4), &"ice")
+	world.fill_rect(Rect2i(240, 183, 1, 1), &"ice")
 	world.fill_rect(Rect2i(226, 196, 8, 4), &"sand")  # ends at x 233; the ring is x 235..244
 	await Fixture.frames(tree, 2)
 	var t := player.touching()
