@@ -1,6 +1,9 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "chunk.h"
 #include "coords.h"
@@ -35,5 +38,27 @@ public:
 private:
 	int x0, y0, x1, y1;
 	MatId solid_mat;
+	const MaterialTable& table;
+};
+
+// A world-sized picture: `rgba` is row-major 0xRRGGBBAA, its top-left at world (0, 0). Inside
+// it alpha 0 is air, a colour in `colours` is that material and any other colour is air;
+// outside it every cell is `border`.
+class ImageGenerator : public ChunkGenerator {
+public:
+	ImageGenerator(std::vector<uint32_t> rgba, int width, int height, std::unordered_map<uint32_t, MatId> colours,
+	               MatId border, const MaterialTable& table)
+	    : rgba(std::move(rgba)), width(width), height(height), colours(std::move(colours)), border(border),
+	      table(table) {}
+
+	void generate(ChunkCoord coord, Chunk& out, uint32_t seed) const override;
+
+private:
+	MatId material_at(int wx, int wy) const;
+
+	std::vector<uint32_t> rgba;
+	int width, height;
+	std::unordered_map<uint32_t, MatId> colours;
+	MatId border;
 	const MaterialTable& table;
 };

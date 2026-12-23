@@ -144,6 +144,12 @@ void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_load_radius"), &PixelWorld::get_load_radius);
 	ClassDB::bind_method(D_METHOD("set_arena", "value"), &PixelWorld::set_arena);
 	ClassDB::bind_method(D_METHOD("get_arena"), &PixelWorld::get_arena);
+	ClassDB::bind_method(D_METHOD("set_arena_image", "value"), &PixelWorld::set_arena_image);
+	ClassDB::bind_method(D_METHOD("get_arena_image"), &PixelWorld::get_arena_image);
+	ClassDB::bind_method(D_METHOD("set_arena_palette", "value"), &PixelWorld::set_arena_palette);
+	ClassDB::bind_method(D_METHOD("get_arena_palette"), &PixelWorld::get_arena_palette);
+	ClassDB::bind_method(D_METHOD("set_arena_border", "value"), &PixelWorld::set_arena_border);
+	ClassDB::bind_method(D_METHOD("get_arena_border"), &PixelWorld::get_arena_border);
 	ClassDB::bind_method(D_METHOD("set_simulating", "value"), &PixelWorld::set_simulating);
 	ClassDB::bind_method(D_METHOD("get_simulating"), &PixelWorld::get_simulating);
 	ClassDB::bind_method(D_METHOD("set_max_particles", "value"), &PixelWorld::set_max_particles);
@@ -163,6 +169,9 @@ void PixelWorld::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "follow_target"), "set_follow_target", "get_follow_target");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2I, "load_radius"), "set_load_radius", "get_load_radius");
 	ADD_PROPERTY(PropertyInfo(Variant::RECT2I, "arena"), "set_arena", "get_arena");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "arena_image", PROPERTY_HINT_RESOURCE_TYPE, "Image"), "set_arena_image", "get_arena_image");
+	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "arena_palette"), "set_arena_palette", "get_arena_palette");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "arena_border"), "set_arena_border", "get_arena_border");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "simulating"), "set_simulating", "get_simulating");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "max_particles"), "set_max_particles", "get_max_particles");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "body_gravity"), "set_body_gravity", "get_body_gravity");
@@ -239,6 +248,8 @@ void PixelWorld::_ready() {
 			UtilityFunctions::push_error("PixelWorld: generator does not compile: " + error);
 			return;
 		}
+	} else if (arena_image.is_valid()) {
+		if (!build_image_arena()) return;
 	} else {
 		const MatId rock = table.id_of("rock");
 		if (rock == NO_MAT) {
@@ -304,16 +315,78 @@ void PixelWorld::_ready() {
 			grid->insert(std::move(chunk));
 			loaded.push_back(coord);
 		}
+	} else if (arena_resident) {
+		const int cx1 = (arena_image->get_width() + CHUNK - 1) / CHUNK;
+		const int cy1 = (arena_image->get_height() + CHUNK - 1) / CHUNK;
+		for (int y = -1; y <= cy1; ++y)
+			for (int x = -1; x <= cx1; ++x) {
+				grid->load({x, y}, *arena_generator);
+				loaded.push_back({x, y});
+			}
 	} else {
 		stream_chunks();
 	}
+}
+
+// Packs the image as 0xRRGGBBAA, resolves the palette and builds the generator. Unknown
+// colours and palette names are reported and read as air; an unknown border disables the world.
+bool PixelWorld::build_image_arena() {
+	const MatId border = table.id_of(String(arena_border).utf8().get_data());
+	if (border == NO_MAT) {
+		UtilityFunctions::push_error("PixelWorld: arena_border '" + String(arena_border) +
+		                             "' is not in the material set; the world is disabled");
+		return false;
+	}
+	std::unordered_map<uint32_t, MatId> colours;
+	const Array keys = arena_palette.keys();
+	for (int i = 0; i < keys.size(); ++i) {
+		const String name = arena_palette[keys[i]];
+		MatId id = table.id_of(name.utf8().get_data());
+		if (id == NO_MAT) {
+			UtilityFunctions::push_error("PixelWorld: arena_palette material '" + name +
+			                             "' is not in the material set; its colour reads as air");
+			id = MAT_AIR;
+		}
+		colours[Color(keys[i]).to_rgba32()] = id;
+	}
+
+	if (arena_image->is_empty()) {
+		UtilityFunctions::push_error("PixelWorld: arena_image is empty; the world is disabled");
+		return false;
+	}
+	Ref<Image> image;
+	image.instantiate();
+	image->copy_from(arena_image);
+	if (image->is_compressed()) image->decompress();
+	image->convert(Image::FORMAT_RGBA8);
+	const int w = image->get_width();
+	const int h = image->get_height();
+	const PackedByteArray bytes = image->get_data();
+	const uint8_t *src = bytes.ptr();
+	std::vector<uint32_t> rgba((size_t)w * h);
+	int unknown = 0;
+	uint32_t first_unknown = 0;
+	for (size_t i = 0; i < rgba.size(); ++i) {
+		const uint8_t *p = src + i * 4;
+		const uint32_t px = ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+		rgba[i] = px;
+		if ((px & 0xFFu) != 0 && colours.find(px) == colours.end() && unknown++ == 0) first_unknown = px;
+	}
+	if (unknown > 0) {
+		UtilityFunctions::push_error(vformat("PixelWorld: arena_image has %d pixels in colours missing from "
+		                                     "arena_palette (first: %s); they read as air",
+		                                     unknown, color_from_rgba32(first_unknown).to_html()));
+	}
+	arena_generator = std::make_unique<ImageGenerator>(std::move(rgba), w, h, std::move(colours), border, table);
+	arena_resident = true;
+	return true;
 }
 
 void PixelWorld::_process(double) {
 	if (!grid) return;
 	if (streamer) {
 		stream_generated_chunks();
-	} else {
+	} else if (!arena_resident) {
 		insert_evict_ms = 0.0;
 		stream_chunks();
 	}
@@ -331,6 +404,13 @@ void PixelWorld::_physics_process(double) {
 // and the particles (sand piles on them, water flows around them, debris bounces off them
 // instead of landing inside them) and lifted out again.
 void PixelWorld::tick_world() {
+	if (arena_resident) {  // here rather than in _process, so step() honours it too
+		const Vector2i cell = target_cell();
+		const ChunkRect active = ChunkRect::around(chunk_of(cell.x, cell.y), active_radius.x < 0 ? 0 : active_radius.x,
+		                                           active_radius.y < 0 ? 0 : active_radius.y);
+		sim->set_active_rect(active);
+		physics->set_active_rect(active);
+	}
 	physics->update_terrain();
 	physics->step();
 	// handlers move bodies and edit cells; they may also free this world or any node
@@ -967,7 +1047,17 @@ void PixelWorld::upload_dirty_chunks() {
 	double first_upload = 0.0;
 
 	upload_chunks.clear();
+	// A resident arena holds the whole world: only the chunks on screen (plus a ring) upload;
+	// the rest keep render_dirty set until they scroll into view.
+	Rect2 visible;
+	const bool cull = arena_resident && visible_rect(visible);
+	const ChunkRect shown = cull ? ChunkRect{(int)std::floor(visible.position.x / CHUNK) - 1,
+	                                         (int)std::floor(visible.position.y / CHUNK) - 1,
+	                                         (int)std::floor(visible.get_end().x / CHUNK) + 1,
+	                                         (int)std::floor(visible.get_end().y / CHUNK) + 1}
+	                             : ChunkRect{};
 	grid->for_each_chunk([&](Chunk &chunk) {
+		if (cull && !shown.contains(chunk.coord)) return;
 		if (chunk.render_dirty.exchange(false)) upload_chunks.push_back(&chunk);
 	});
 	// The colour conversion is most of the upload (about 160 dirty chunks a frame in bench_world)
@@ -1397,8 +1487,8 @@ Dictionary PixelWorld::get_stats() const {
 	}
 	stats["upload_ms"] = upload_ms;
 	stats["chunks_loaded"] = (int64_t)loaded.size();
-	// The arena path has no streamer: every loaded chunk is active and streaming reads 0.
-	stats["chunks_active"] = streamer ? (int64_t)sim->last_stats().chunks_active : (int64_t)loaded.size();
+	// The box arena has no active rect: every loaded chunk is active. Arenas read 0 for streaming.
+	stats["chunks_active"] = streamer || arena_resident ? (int64_t)sim->last_stats().chunks_active : (int64_t)loaded.size();
 	stats["gen_pending"] = streamer ? streamer->pending() : 0;
 	stats["gen_ms"] = streamer ? gen_ms : 0.0;
 	stats["chunks_generated"] = streamer ? chunks_generated : (int64_t)0;

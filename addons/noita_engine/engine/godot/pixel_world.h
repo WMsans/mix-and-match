@@ -40,8 +40,8 @@ namespace godot {
 class PixelPhysicsNode;
 class PixelRigidBody;
 
-// Hosts one box world: streams chunks around the follow target, ticks the simulator once per
-// physics frame and draws every chunk as one 64x64 RGBA8 texture. 1 world cell = 1 unit.
+// Hosts one world (a box arena streamed around the follow target, an image arena loaded whole
+// at _ready, or a generated world), ticks the simulator once per physics frame and draws every chunk as one 64x64 RGBA8 texture. 1 world cell = 1 unit.
 class PixelWorld : public Node2D {
 	GDCLASS(PixelWorld, Node2D)
 
@@ -92,12 +92,16 @@ class PixelWorld : public Node2D {
 	NodePath follow_target;
 	Vector2i load_radius = Vector2i(6, 4);
 	Rect2i arena = Rect2i(-512, -256, 1024, 512);
+	Ref<Image> arena_image;     // set: an image arena of the image's size at (0, 0); `arena` is ignored
+	Dictionary arena_palette;   // Color -> StringName material name
+	StringName arena_border = StringName("rock");  // material outside the image
+	bool arena_resident = false;  // image arena: every chunk loaded at _ready, none evicted
 	bool simulating = true;
 	int max_particles = DEFAULT_PARTICLE_CAPACITY;
 	float body_gravity = 600.0f;  // cells/s^2
 	// material_set, generator, world_seed, worker_threads, generator_threads,
-	// max_inserts_per_frame, max_particles, body_gravity and arena are read once in _ready (set them before adding the node
-	// to the tree); load_radius, follow_target, simulating, active_radius, loaded_margin and
+	// max_inserts_per_frame, max_particles, body_gravity, arena, arena_image, arena_palette and
+	// arena_border are read once in _ready (set them before adding the node to the tree); load_radius, follow_target, simulating, active_radius, loaded_margin and
 	// discard_hysteresis are live.
 
 	MaterialTable table;
@@ -107,7 +111,7 @@ class PixelWorld : public Node2D {
 	std::unique_ptr<ParticlePool> particles;  // after `grid`, so it is destroyed first
 	std::unique_ptr<PhysicsWorld> physics;     // ditto
 	std::vector<ObjectID> body_nodes;          // index = body handle
-	std::unique_ptr<BoxGenerator> arena_generator;  // holds a reference to `table`
+	std::unique_ptr<ChunkGenerator> arena_generator;  // box or image; holds a reference to `table`
 	std::unique_ptr<TerrainGenerator> generator;    // ditto; null on the arena path
 	// Declared last so it is destroyed first: its workers join before the generator and the
 	// table above die.
@@ -178,6 +182,7 @@ class PixelWorld : public Node2D {
 	void draw_particles();
 	Vector2 jittered(const Vector2 &p_velocity, float p_spread, int p_index, int p_count) const;
 	Vector2i target_cell() const;
+	bool build_image_arena();
 	void stream_chunks();
 	void stream_generated_chunks();
 	void upload_dirty_chunks();
@@ -243,6 +248,15 @@ public:
 
 	void set_arena(const Rect2i &p_value) { arena = p_value; }
 	Rect2i get_arena() const { return arena; }
+
+	void set_arena_image(const Ref<Image> &p_value) { arena_image = p_value; }
+	Ref<Image> get_arena_image() const { return arena_image; }
+
+	void set_arena_palette(const Dictionary &p_value) { arena_palette = p_value; }
+	Dictionary get_arena_palette() const { return arena_palette; }
+
+	void set_arena_border(const StringName &p_value) { arena_border = p_value; }
+	StringName get_arena_border() const { return arena_border; }
 
 	void set_simulating(bool p_value) { simulating = p_value; }
 	bool get_simulating() const { return simulating; }

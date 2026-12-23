@@ -35,3 +35,19 @@ void BoxGenerator::generate(ChunkCoord coord, Chunk& out, uint32_t seed) const {
 		}
 	}
 }
+
+MatId ImageGenerator::material_at(int wx, int wy) const {
+	if (wx < 0 || wy < 0 || wx >= width || wy >= height) return border;
+	const uint32_t px = rgba[(size_t)wy * width + wx];
+	if ((px & 0xFFu) == 0) return MAT_AIR;
+	const auto it = colours.find(px);
+	return it == colours.end() ? MAT_AIR : it->second;
+}
+
+void ImageGenerator::generate(ChunkCoord coord, Chunk& out, uint32_t seed) const {
+	const int base_x = coord.x * CHUNK;
+	const int base_y = coord.y * CHUNK;
+	for (int ly = 0; ly < CHUNK; ++ly)
+		for (int lx = 0; lx < CHUNK; ++lx)
+			out.at(lx, ly) = spawn_cell(material_at(base_x + lx, base_y + ly), table, seed, base_x + lx, base_y + ly);
+}
