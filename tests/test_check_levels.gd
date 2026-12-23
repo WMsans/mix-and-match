@@ -68,3 +68,10 @@ func test_check_command_fails() -> bool:
 	var r := _run_check("user://lv/cli_bad")
 	return (_expect(r[0], 1, "exit code")
 		and _expect("ERROR B: matter PNG missing or unreadable" in r[1], true, "output: " + r[1]))
+
+
+func test_shipped_levels_are_valid() -> bool:
+	var set: PixelMaterialSet = load("res://game/materials/material_set.tres")
+	var r := LevelLoader.load_levels("res://levels", preload("res://tools/check_levels.gd").material_names(set))
+	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.ok(), true, "ok")
+		and _expect(r.image.get_size(), Vector2i(6720, 3240), "image size"))

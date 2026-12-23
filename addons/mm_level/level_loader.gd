@@ -53,7 +53,7 @@ static func load_levels(dir: String, material_names: PackedStringArray) -> Resul
 	var entries: Array[_Entry] = []
 	var files := Array(DirAccess.get_files_at(dir.path_join("rooms"))).filter(
 			func(f: String) -> bool: return f.ends_with(".tres"))
-	files.sort()
+	files.sort_custom(func(a: String, b: String) -> bool: return a.get_basename() < b.get_basename())  # by id, not by file name
 	for file: String in files:
 		var entry := _Entry.new()
 		entry.base = file.get_basename()
@@ -109,7 +109,7 @@ static func _check_world(result: Result, entries: Array[_Entry], material_names:
 	var start: RoomData = result.find_room(world.start_room)
 	if start == null:
 		_error(result, "world", "start room '%s' not found" % world.start_room)
-	elif not start.entrances.any(func(e: RoomEntrance) -> bool: return e.id == world.start_entrance):
+	elif not start.entrances.any(func(e: RoomEntrance) -> bool: return e != null and e.id == world.start_entrance):
 		_error(result, "world", "start entrance '%s' not found in room '%s'" % [world.start_entrance, world.start_room])
 
 
@@ -138,6 +138,9 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 	if room.entrances.is_empty():
 		_error(result, base, "no entrance")
 	for e in room.entrances:
+		if e == null:
+			_error(result, base, "empty entry in entrances")
+			continue
 		if not bounds.has_point(e.pos):
 			_error(result, base, "entrance '%s' outside the room" % e.id)
 		elif img != null and img.get_size() == bounds.size and not _box_is_air(img, Rect2i(e.pos.x - 4, e.pos.y - 16, 8, 16)):
@@ -146,15 +149,24 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 	if room.words.is_empty():
 		result.warnings.append("%s: room has no words" % base)
 	for w in room.words:
+		if w == null:
+			_error(result, base, "empty entry in words")
+			continue
 		if not VOCABULARY.has(w.text):
 			_error(result, base, "unknown word '%s'" % w.text)
 		if not bounds.encloses(Rect2i(w.pos, Vector2i(16, 8))):
 			_error(result, base, "word '%s' at (%d,%d) outside the room" % [w.text, w.pos.x, w.pos.y])
 	for s in room.slots:
+		if s == null:
+			_error(result, base, "empty entry in slots")
+			continue
 		if not bounds.encloses(Rect2i(s.pos, Vector2i(16, 8))):
 			_error(result, base, "slot at (%d,%d) outside the room" % [s.pos.x, s.pos.y])
 
 	for obj in room.objects:
+		if obj == null:
+			_error(result, base, "empty entry in objects")
+			continue
 		_check_object(result, base, obj, bounds, material_names)
 
 
@@ -168,10 +180,14 @@ static func _check_object(result: Result, base: String, obj: RoomObject, bounds:
 	elif obj is RoomDoor or obj is RoomLift or obj is RoomCrate:
 		var kind := "door" if obj is RoomDoor else "lift" if obj is RoomLift else "crate"
 		var rect: Rect2i = obj.rect
-		if not bounds.encloses(rect):
+		if rect.size.x <= 0 or rect.size.y <= 0:
+			_error(result, base, "%s at %s has no size" % [kind, _rect_text(rect)])
+		elif not bounds.encloses(rect):
 			_error(result, base, "%s at %s outside the room" % [kind, _rect_text(rect)])
 		if obj is RoomCrate and not material_names.has(obj.material):
 			_error(result, base, "crate material '%s' unknown" % obj.material)
+	else:
+		_error(result, base, "unknown object kind")
 
 
 ## The box is air when it lies inside the image and every pixel has alpha 0.

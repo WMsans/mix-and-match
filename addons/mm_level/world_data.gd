@@ -2,6 +2,9 @@ class_name WorldData
 extends Resource
 ## The world file: grid and screen size, the colour-to-material palette used by room PNGs,
 ## and where the player starts.
+##
+## Defaults are part of the file format: Godot omits values equal to the default when saving, so
+## changing a default silently changes every saved file. Never change a default; add a new field.
 
 ## World size in screens.
 @export var grid_size := Vector2i(14, 12)

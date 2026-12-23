@@ -235,6 +235,73 @@ func test_err_crate_material() -> bool:
 	return _only(_load(dir), "B: crate material 'foo' unknown")
 
 
+## A null entry (an empty slot in the inspector) in one of a room's lists is reported and skipped.
+func _empty_entry(list: String) -> bool:
+	var dir := _dir("empty_" + list)
+	_edit_room(dir, "B", func(r: RoomData) -> void: r.get(list).append(null))
+	return _only(_load(dir), "B: empty entry in " + list)
+
+
+func test_err_empty_entrances() -> bool:
+	return _empty_entry("entrances")
+
+
+func test_err_empty_words() -> bool:
+	return _empty_entry("words")
+
+
+func test_err_empty_slots() -> bool:
+	return _empty_entry("slots")
+
+
+func test_err_empty_objects() -> bool:
+	return _empty_entry("objects")
+
+
+func test_err_empty_entrance_in_start_room() -> bool:
+	var dir := _dir("empty_start_entrance")
+	_edit_room(dir, "A", func(r: RoomData) -> void: r.entrances.push_front(null))
+	return _only(_load(dir), "A: empty entry in entrances")
+
+
+func test_err_object_unknown_kind() -> bool:
+	var dir := _dir("object_kind")
+	_edit_room(dir, "B", func(r: RoomData) -> void: r.objects.append(RoomObject.new()))
+	return _only(_load(dir), "B: unknown object kind")
+
+
+func test_err_object_no_size() -> bool:
+	var dir := _dir("object_no_size")
+	_edit_room(dir, "B", func(r: RoomData) -> void:
+		var door := RoomDoor.new()
+		door.rect = Rect2i(10, 5, 0, 8)
+		var lift := RoomLift.new()
+		lift.rect = Rect2i(10, 5, 8, -3)
+		var crate := RoomCrate.new()
+		crate.material = &"rock"
+		crate.rect = Rect2i(10, 5, 0, 0)
+		r.objects.append_array([door, lift, crate]))
+	var want := PackedStringArray([
+		"B: door at (10,5,0,8) has no size",
+		"B: lift at (10,5,8,-3) has no size",
+		"B: crate at (10,5,0,0) has no size"])
+	var r := _load(dir)
+	if r.errors != want:
+		printerr(r.errors)
+		return false
+	return true
+
+
+func test_rooms_in_id_order() -> bool:
+	var dir := _dir("id_order")
+	# By file name "A-2.tres" sorts before "A.tres" ('-' < '.'); by id "A" comes first.
+	DirAccess.copy_absolute(Fixture.room_tres(dir, "A"), Fixture.room_tres(dir, "A-2"))
+	DirAccess.copy_absolute(Fixture.room_png(dir, "A"), Fixture.room_png(dir, "A-2"))
+	_edit_room(dir, "A-2", func(r: RoomData) -> void: r.id = &"A-2")
+	var ids: Array = _load(dir).rooms.map(func(r: RoomData) -> StringName: return r.id)
+	return ids == [&"A", &"A-2", &"B"]
+
+
 func test_warn_no_words() -> bool:
 	var dir := _dir("no_words")
 	_edit_room(dir, "B", func(r: RoomData) -> void: r.words.clear())
