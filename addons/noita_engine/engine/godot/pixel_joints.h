@@ -28,6 +28,7 @@ protected:
 	void _notification(int p_what);
 	// Creates the Box2D joint; the anchor is in the world's cell space.
 	virtual b2JointId create(PhysicsWorld &p_physics, int p_a, int p_b, Vector2 p_anchor) = 0;
+	virtual bool allows_static_b() const { return false; }  // an empty body_b means the world
 	b2JointId live() const;  // the joint if it and its world are alive, else null
 	void try_join();         // on the internal physics tick, so a script can't shadow it
 
@@ -85,6 +86,31 @@ public:
 	float get_motor_speed() const { return params.speed; }
 	void set_max_motor_torque(float p_value);
 	float get_max_motor_torque() const { return params.max_torque; }
+};
+
+// A soft weld: A's centre + rest_offset = B's centre (world axes), springy at linear_hertz.
+// Empty body_b welds A to the world at this node's position.
+class PixelWeldJoint : public PixelJoint {
+	GDCLASS(PixelWeldJoint, PixelJoint)
+
+	WeldParams params;
+
+protected:
+	static void _bind_methods();
+	b2JointId create(PhysicsWorld &p_physics, int p_a, int p_b, Vector2 p_anchor) override;
+	bool allows_static_b() const override { return true; }
+
+public:
+	void set_rest_offset(const Vector2 &p_value) { params.rest_x = p_value.x, params.rest_y = p_value.y; }
+	Vector2 get_rest_offset() const { return Vector2(params.rest_x, params.rest_y); }
+	void set_linear_hertz(float p_value);
+	float get_linear_hertz() const { return params.linear_hertz; }
+	void set_angular_hertz(float p_value);
+	float get_angular_hertz() const { return params.angular_hertz; }
+	void set_linear_damping_ratio(float p_value);
+	float get_linear_damping_ratio() const { return params.linear_damping; }
+	void set_angular_damping_ratio(float p_value);
+	float get_angular_damping_ratio() const { return params.angular_damping; }
 };
 
 } // namespace godot

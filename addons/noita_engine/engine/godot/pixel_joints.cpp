@@ -38,12 +38,13 @@ b2JointId PixelJoint::live() const {
 void PixelJoint::try_join() {
 	if (!B2_IS_NULL(live())) return;
 	PixelRigidBody *a = Object::cast_to<PixelRigidBody>(get_node_or_null(body_a));
-	PixelRigidBody *b = Object::cast_to<PixelRigidBody>(get_node_or_null(body_b));
-	if (!a || !b || a == b || a->get_handle() < 0 || b->get_handle() < 0) return;
+	const bool to_world = allows_static_b() && body_b.is_empty();
+	PixelRigidBody *b = to_world ? nullptr : Object::cast_to<PixelRigidBody>(get_node_or_null(body_b));
+	if (!a || a == b || a->get_handle() < 0 || (!to_world && (!b || b->get_handle() < 0))) return;
 	PixelWorld *world = a->get_world();
-	if (!world || world != b->get_world() || !world->get_physics()) return;
+	if (!world || (!to_world && world != b->get_world()) || !world->get_physics()) return;
 	const Vector2 anchor = world->get_global_transform().affine_inverse().xform(get_global_position());
-	joint = create(*world->get_physics(), a->get_handle(), b->get_handle(), anchor);
+	joint = create(*world->get_physics(), a->get_handle(), to_world ? -1 : b->get_handle(), anchor);
 	world_id = world->get_instance_id();
 }
 
@@ -160,6 +161,50 @@ void PixelWheelJoint::set_motor_speed(float p_value) {
 void PixelWheelJoint::set_max_motor_torque(float p_value) {
 	params.max_torque = p_value;
 	if (!B2_IS_NULL(live())) b2WheelJoint_SetMaxMotorTorque(joint, p_value);
+}
+
+// --- weld ---------------------------------------------------------------------------------
+
+void PixelWeldJoint::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_rest_offset", "value"), &PixelWeldJoint::set_rest_offset);
+	ClassDB::bind_method(D_METHOD("get_rest_offset"), &PixelWeldJoint::get_rest_offset);
+	ClassDB::bind_method(D_METHOD("set_linear_hertz", "value"), &PixelWeldJoint::set_linear_hertz);
+	ClassDB::bind_method(D_METHOD("get_linear_hertz"), &PixelWeldJoint::get_linear_hertz);
+	ClassDB::bind_method(D_METHOD("set_angular_hertz", "value"), &PixelWeldJoint::set_angular_hertz);
+	ClassDB::bind_method(D_METHOD("get_angular_hertz"), &PixelWeldJoint::get_angular_hertz);
+	ClassDB::bind_method(D_METHOD("set_linear_damping_ratio", "value"), &PixelWeldJoint::set_linear_damping_ratio);
+	ClassDB::bind_method(D_METHOD("get_linear_damping_ratio"), &PixelWeldJoint::get_linear_damping_ratio);
+	ClassDB::bind_method(D_METHOD("set_angular_damping_ratio", "value"), &PixelWeldJoint::set_angular_damping_ratio);
+	ClassDB::bind_method(D_METHOD("get_angular_damping_ratio"), &PixelWeldJoint::get_angular_damping_ratio);
+	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "rest_offset"), "set_rest_offset", "get_rest_offset");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "linear_hertz"), "set_linear_hertz", "get_linear_hertz");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "angular_hertz"), "set_angular_hertz", "get_angular_hertz");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "linear_damping_ratio"), "set_linear_damping_ratio", "get_linear_damping_ratio");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "angular_damping_ratio"), "set_angular_damping_ratio", "get_angular_damping_ratio");
+}
+
+b2JointId PixelWeldJoint::create(PhysicsWorld &p_physics, int p_a, int p_b, Vector2 p_anchor) {
+	return p_physics.add_weld(p_a, p_b, p_anchor.x, p_anchor.y, params);
+}
+
+void PixelWeldJoint::set_linear_hertz(float p_value) {
+	params.linear_hertz = p_value;
+	if (!B2_IS_NULL(live())) b2WeldJoint_SetLinearHertz(joint, p_value);
+}
+
+void PixelWeldJoint::set_angular_hertz(float p_value) {
+	params.angular_hertz = p_value;
+	if (!B2_IS_NULL(live())) b2WeldJoint_SetAngularHertz(joint, p_value);
+}
+
+void PixelWeldJoint::set_linear_damping_ratio(float p_value) {
+	params.linear_damping = p_value;
+	if (!B2_IS_NULL(live())) b2WeldJoint_SetLinearDampingRatio(joint, p_value);
+}
+
+void PixelWeldJoint::set_angular_damping_ratio(float p_value) {
+	params.angular_damping = p_value;
+	if (!B2_IS_NULL(live())) b2WeldJoint_SetAngularDampingRatio(joint, p_value);
 }
 
 } // namespace godot

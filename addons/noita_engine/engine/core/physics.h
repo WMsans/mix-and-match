@@ -59,6 +59,12 @@ struct WheelParams {
 	float speed = 0, max_torque = 0;
 };
 
+// Soft weld: at rest A's centre + (rest_x, rest_y) = B's centre, in world axes. Hertz 0 = rigid.
+struct WeldParams {
+	float linear_hertz = 15, angular_hertz = 0, linear_damping = 0.7f, angular_damping = 1;
+	float rest_x = 0, rest_y = 0;
+};
+
 constexpr uint64_t CAT_TERRAIN = 1;
 constexpr uint64_t CAT_BODY = 2;
 constexpr uint64_t CAT_PROXY = 8;  // a body's grid proxies; meet only their own body (group)
@@ -113,6 +119,9 @@ public:
 	// revolute's angle and a wheel's axis are measured from the pose at creation.
 	b2JointId add_revolute(int a, int b, float x, float y, const RevoluteParams& params);
 	b2JointId add_wheel(int a, int b, float x, float y, const WheelParams& params);
+	// b >= 0: A's centre + rest = B's centre. b == -1: A's centre rests at world point (x, y),
+	// held by a shapeless static body made on first use.
+	b2JointId add_weld(int a, int b, float x, float y, const WeldParams& params);
 	void remove_joint(b2JointId joint);  // no-op if it went with one of its bodies
 
 	const std::vector<BodyHit>& hits() const { return hits_; }
@@ -166,6 +175,7 @@ private:
 	WorldGrid& grid;
 	float gravity;
 	b2WorldId world;
+	b2BodyId anchor_body = b2_nullBodyId;  // static, at the origin; for welds to the world
 	std::vector<std::unique_ptr<Body>> bodies;  // index = handle; null once removed
 	std::unordered_map<int64_t, Terrain> terrain;
 	std::optional<ChunkRect> active_rect;

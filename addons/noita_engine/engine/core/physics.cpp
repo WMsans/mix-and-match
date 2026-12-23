@@ -632,6 +632,31 @@ b2JointId PhysicsWorld::add_wheel(int a, int b, float x, float y, const WheelPar
 	return b2CreateWheelJoint(world, &jd);
 }
 
+b2JointId PhysicsWorld::add_weld(int a, int b, float x, float y, const WeldParams& params) {
+	if (!has_body(a) || a == b || (b >= 0 && !has_body(b))) return b2_nullJointId;
+	b2WeldJointDef jd = b2DefaultWeldJointDef();
+	const b2BodyId body_a = body_id(a);
+	jd.base.bodyIdA = body_a;
+	jd.base.localFrameA.q = b2MakeRot(-b2Rot_GetAngle(b2Body_GetRotation(body_a)));
+	if (b >= 0) {
+		jd.base.bodyIdB = body_id(b);
+		jd.base.localFrameA.p = b2InvRotateVector(b2Body_GetRotation(body_a), {params.rest_x, params.rest_y});
+		jd.base.localFrameB.q = b2MakeRot(-b2Rot_GetAngle(b2Body_GetRotation(jd.base.bodyIdB)));
+	} else {
+		if (B2_IS_NULL(anchor_body)) {
+			b2BodyDef bd = b2DefaultBodyDef();
+			anchor_body = b2CreateBody(world, &bd);
+		}
+		jd.base.bodyIdB = anchor_body;
+		jd.base.localFrameB.p = {x, y};
+	}
+	jd.linearHertz = params.linear_hertz;
+	jd.angularHertz = params.angular_hertz;
+	jd.linearDampingRatio = params.linear_damping;
+	jd.angularDampingRatio = params.angular_damping;
+	return b2CreateWeldJoint(world, &jd);
+}
+
 void PhysicsWorld::remove_joint(b2JointId joint) {
 	if (b2Joint_IsValid(joint)) b2DestroyJoint(joint);
 }
