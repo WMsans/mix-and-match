@@ -5,10 +5,11 @@ const Fixture := preload("res://tests/world_fixture.gd")
 var tree: SceneTree
 
 
-## 256x128 world, rock floor rows 100-127, and a WordSystem on it.
-func _ws() -> WordSystem:
+## 256x128 world, rock floor rows 100-127 (plus an optional rock `ledge`), and a WordSystem on it.
+func _ws(ledge := Rect2i()) -> WordSystem:
 	var img := Fixture.image(256, 128)
 	img.fill_rect(Rect2i(0, 100, 256, 28), Fixture.ROCK)
+	img.fill_rect(ledge, Fixture.ROCK)
 	var follow := Node2D.new()
 	follow.position = Vector2(128, 64)
 	var ws := WordSystem.new()
@@ -152,3 +153,39 @@ func test_square_block_links() -> bool:
 		if words[i].global_position.distance_to(before[i]) > 0.5:
 			return false
 	return true
+
+
+## One tick's path (centre x 61 -> 76) passes the slot (centre 64, only by sweeping) and ends
+## at the free DOWN end of a fixed JUMP above the row (centre x 76, close now). JUMP is
+## processed first, so it links IS with no teleport; IS must then not also take the slot from
+## its stale sweep, or two static welds 12 cells apart fight forever.
+func test_one_path_never_snaps_twice() -> bool:
+	var ws := _ws()
+	var jump := ws.add_fixed(&"JUMP", Vector2(68, 32))
+	var slot := ws.add_slot(Vector2(56, 40))
+	var is_word := ws.add_word(&"IS", Vector2(8, 41), &"r")
+	is_word.gravity_scale = 0.0
+	await Fixture.frames(tree, 1)
+	is_word.linear_velocity = Vector2(900, 0)
+	await Fixture.frames(tree, 30)
+	return (is_word.links[Word.UP] == jump and slot.occupant == null and is_word.slot == null
+			and is_word.global_position.distance_to(jump.position + Vector2(0, 8)) < 1.5)
+
+
+## A fast word flying up past the free end of a resting loose JUMP IS (on a ledge) snaps from
+## its swept point and takes IS's velocity instead of keeping its own 900 c/s.
+func test_fast_word_snaps_to_free_end() -> bool:
+	var ws := _ws(Rect2i(30, 60, 42, 4))
+	ws.add_word(&"JUMP", Vector2(40, 52), &"r")
+	var is_word := ws.add_word(&"IS", Vector2(57, 52), &"r")
+	await Fixture.frames(tree, 30)
+	var two := ws.add_word(&"2", Vector2(74, 90), &"r")
+	two.gravity_scale = 0.0
+	await Fixture.frames(tree, 1)
+	two.linear_velocity = Vector2(0, -900)
+	for i in 10:
+		await Fixture.frames(tree, 1)
+		if is_word.links[Word.RIGHT] == two:
+			return (two.linear_velocity.distance_to(is_word.linear_velocity) < 1.0
+					and ws.rules.describe() == PackedStringArray(["JUMP IS 2"]))
+	return false

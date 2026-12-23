@@ -24,6 +24,8 @@ var world: PixelWorld
 var _tiles: Array[Node2D] = []
 var _slots: Array[WordSlot] = []
 var _changed := false
+## Tiles that snapped or were moved this pass: their sweep is spent, so they sweep from where they are now.
+var _caught := {}
 
 
 func _ready() -> void:
@@ -123,6 +125,7 @@ static func _print_diff(old: PackedStringArray, now: PackedStringArray) -> void:
 
 func _snap_pass() -> void:
 	_changed = false
+	_caught.clear()
 	var buckets := {}
 	var live: Array[Node2D] = []
 	for t in _tiles:
@@ -160,7 +163,9 @@ func _pos(t: Node2D) -> Vector2:
 
 
 func _prev(t: Node2D) -> Vector2:
-	return t.get_previous_position() if t is Word else t.global_position
+	if t is FixedWord or _caught.has(t):
+		return _pos(t)
+	return t.get_previous_position()
 
 
 ## Offset error (actual - wanted) of b against a at the closest point of their relative path
@@ -189,8 +194,9 @@ func _try_link(a: Node2D, b: Node2D, d: int) -> void:
 	if group.has(b) and group[b] - group[a] != GRID[d]:
 		return
 	var now := _pos(b) - _pos(a) - step
-	if not _close(now, d) and not group.has(b):
-		_catch_up(a, b, error - now)
+	# a snap from the swept point only stands if the tile can actually be moved there
+	if not _close(now, d) and (group.has(b) or not _catch_up(a, b, error - now)):
+		return
 	a.links[d] = b
 	b.links[back] = a
 	if a is Word and b is Word:
@@ -201,6 +207,8 @@ func _try_link(a: Node2D, b: Node2D, d: int) -> void:
 		a.welds[b] = _weld(a, null, Vector2.ZERO, b.global_position - step)
 	elif b is Word:
 		b.welds[a] = _weld(b, null, Vector2.ZERO, a.global_position + step)
+	for t: Node2D in group_of(a):
+		_caught[t] = true
 	for t: Node2D in [a, b]:
 		if t is Word:
 			t.thrown = false
@@ -208,12 +216,11 @@ func _try_link(a: Node2D, b: Node2D, d: int) -> void:
 
 
 ## The snap came from the swept point: move the faster tile's group there (b's frame shift;
-## a moves the other way) and give it the partner's velocity.
-func _catch_up(a: Node2D, b: Node2D, shift_b: Vector2) -> void:
+## a moves the other way) and give it the partner's velocity. False when that group is fixed.
+func _catch_up(a: Node2D, b: Node2D, shift_b: Vector2) -> bool:
 	if _speed(a) > _speed(b):
-		_shift_group(a, -shift_b, _velocity(b))
-	else:
-		_shift_group(b, shift_b, _velocity(a))
+		return _shift_group(a, -shift_b, _velocity(b))
+	return _shift_group(b, shift_b, _velocity(a))
 
 
 func _speed(t: Node2D) -> float:
@@ -224,13 +231,15 @@ func _velocity(t: Node2D) -> Vector2:
 	return t.linear_velocity if t is Word and not t.slot else Vector2.ZERO
 
 
-func _shift_group(t: Node2D, shift: Vector2, velocity: Vector2) -> void:
+func _shift_group(t: Node2D, shift: Vector2, velocity: Vector2) -> bool:
 	var group := group_of(t)
 	if is_fixed_group(group):
-		return
+		return false
 	for w: Word in group:
 		w.teleport(w.get_body_position() + shift)
 		w.linear_velocity = velocity
+		_caught[w] = true
+	return true
 
 
 func _try_slot(w: Node2D, s: WordSlot) -> void:
@@ -240,11 +249,12 @@ func _try_slot(w: Node2D, s: WordSlot) -> void:
 	var error := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, _prev(w) - s.global_position, now)
 	if not _close(error, Word.RIGHT):
 		return
-	if not _close(now, Word.RIGHT):
-		_shift_group(w, error - now, Vector2.ZERO)
+	if not _close(now, Word.RIGHT) and not _shift_group(w, error - now, Vector2.ZERO):
+		return
 	s.occupant = w
 	w.slot = s
 	s.weld = _weld(w, null, Vector2.ZERO, s.global_position)
+	_caught[w] = true
 	w.thrown = false
 	_changed = true
 
