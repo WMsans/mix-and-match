@@ -30,11 +30,10 @@ func build(dir: String) -> bool:
 		return false
 	var data := result.world
 	var start := result.find_room(data.start_room)
-	var entrance: RoomEntrance = start.entrances.filter(
-			func(e: RoomEntrance) -> bool: return e.id == data.start_entrance)[0]
+	var entrance: RoomEntrance = start.entrance(data.start_entrance)
 
 	player = Player.new()
-	player.position = Vector2(data.room_origin(start) + entrance.pos) - Vector2(0, 8)  # feet -> box centre
+	player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
 	player.camera.limit_left = 0
 	player.camera.limit_top = 0
 	player.camera.limit_right = data.world_size().x
@@ -52,36 +51,12 @@ func build(dir: String) -> bool:
 	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate
 
 	for room in result.rooms:
-		_spawn_contents(room, Vector2(data.room_origin(room)))
+		room.position = Vector2(data.room_origin(room))
+		add_child(room)
+		for child in room.get_children():
+			if child is RoomLight:
+				var light := PixelLight.new()
+				light.color = child.color
+				light.radius = child.radius
+				child.add_child(light)
 	return true
-
-
-func _spawn_contents(room: RoomData, origin: Vector2) -> void:
-	for word in room.words:
-		var p := _placeholder(Rect2(origin + Vector2(word.pos), Vector2(16, 8)), word.text, true)
-		if word.anchored:
-			p.modulate = Color(0.6, 0.6, 0.6)
-	for slot in room.slots:
-		_placeholder(Rect2(origin + Vector2(slot.pos), Vector2(16, 8)), "_", false)
-	for obj in room.objects:
-		if obj is RoomLight:
-			var light := PixelLight.new()
-			light.position = origin + Vector2(obj.pos)
-			light.color = obj.color
-			light.radius = obj.radius
-			add_child(light)
-		elif obj is RoomSpring:
-			_placeholder(Rect2(origin + Vector2(obj.pos) - Vector2(4, 4), Vector2(8, 8)), "spring", false)
-		else:
-			var kind := "door" if obj is RoomDoor else "lift" if obj is RoomLift else "crate"
-			var rect: Rect2i = obj.rect
-			_placeholder(Rect2(origin + Vector2(rect.position), Vector2(rect.size)), kind, false)
-
-
-func _placeholder(rect: Rect2, text: String, filled: bool) -> Placeholder:
-	var p := Placeholder.new()
-	p.rect = rect
-	p.text = text
-	p.filled = filled
-	add_child(p)
-	return p

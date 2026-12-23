@@ -1,89 +1,115 @@
 extends RefCounted
 
+const Fixture := preload("res://tests/level_fixture.gd")
+
 
 func test_room_round_trip() -> bool:
-	var room := RoomData.new()
-	room.id = &"C-07"
+	var room := Room.new()
+	room.name = "C-07"
 	room.screens = Rect2i(9, 3, 1, 1)
 	var entrance := RoomEntrance.new()
-	entrance.id = &"west"
-	entrance.pos = Vector2i(4, 200)
-	room.entrances.append(entrance)
+	entrance.name = "west"
+	entrance.position = Vector2(4, 200)
+	room.add_child(entrance)
 	var word := RoomWord.new()
+	word.name = "Word"
 	word.text = &"JUMP"
-	word.pos = Vector2i(100, 50)
+	word.position = Vector2(100, 50)
 	word.anchored = true
-	room.words.append(word)
+	room.add_child(word)
 	var slot := RoomSlot.new()
-	slot.pos = Vector2i(300, 60)
-	room.slots.append(slot)
+	slot.name = "Slot"
+	slot.position = Vector2(300, 60)
+	room.add_child(slot)
 	var door := RoomDoor.new()
-	door.rect = Rect2i(10, 20, 4, 40)
+	door.name = "Door"
+	door.position = Vector2(10, 20)
+	door.size = Vector2i(4, 40)
 	door.axis = RoomObject.Axis.H
 	door.bolted = true
+	room.add_child(door)
 	var lift := RoomLift.new()
-	lift.rect = Rect2i(30, 40, 16, 4)
+	lift.name = "Lift"
+	lift.position = Vector2(30, 40)
+	lift.size = Vector2i(16, 4)
 	lift.bolted = true
 	lift.track = Vector2i(30, 120)
+	room.add_child(lift)
 	var crate := RoomCrate.new()
-	crate.rect = Rect2i(50, 60, 8, 8)
-	crate.material = &"stone"
+	crate.name = "Crate"
+	crate.position = Vector2(50, 60)
+	crate.size = Vector2i(8, 8)
+	crate.matter = &"stone"
+	room.add_child(crate)
 	var spring := RoomSpring.new()
-	spring.pos = Vector2i(70, 80)
+	spring.name = "Spring"
+	spring.position = Vector2(70, 80)
 	spring.emits = &"lava"
+	room.add_child(spring)
 	var light := RoomLight.new()
-	light.pos = Vector2i(90, 100)
+	light.name = "Light"
+	light.position = Vector2(90, 100)
 	light.color = Color(1, 0.5, 0.25)
 	light.radius = 48.0
-	room.objects.append_array([door, lift, crate, spring, light])
+	room.add_child(light)
 
-	DirAccess.make_dir_recursive_absolute("user://rt")
-	var path := "user://rt/C-07.tres"
+	DirAccess.make_dir_recursive_absolute("user://rt/rooms")
+	var path := Fixture.room_tscn("user://rt", "C-07")
 	DirAccess.remove_absolute(path)
-	if ResourceSaver.save(room, path) != OK:
-		printerr("save failed")
-		return false
+	Fixture.save_room("user://rt", room)
+	room.free()
 	if not FileAccess.get_file_as_string(path).contains('text = &"JUMP"'):
 		printerr("file is not readable text")
 		return false
 
-	var got := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as RoomData
-	if got == null or got.id != &"C-07" or got.screens != Rect2i(9, 3, 1, 1):
+	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if packed == null:
+		printerr("scene did not load")
+		return false
+	var got := packed.instantiate() as Room
+	if got == null:
+		printerr("root is not a Room")
+		return false
+	var ok := true
+	if got.name != "C-07" or got.screens != Rect2i(9, 3, 1, 1):
 		printerr("room fields differ")
-		return false
-	if got.entrances.size() != 1 or got.entrances[0].id != &"west" or got.entrances[0].pos != Vector2i(4, 200):
+		ok = false
+	var e := got.get_node_or_null("west") as RoomEntrance
+	if e == null or e.position != Vector2(4, 200):
 		printerr("entrance differs")
-		return false
-	if got.words.size() != 1 or got.words[0].text != &"JUMP" or got.words[0].pos != Vector2i(100, 50) or not got.words[0].anchored:
+		ok = false
+	var w := got.get_node_or_null("Word") as RoomWord
+	if w == null or w.text != &"JUMP" or w.position != Vector2(100, 50) or not w.anchored:
 		printerr("word differs")
-		return false
-	if got.slots.size() != 1 or got.slots[0].pos != Vector2i(300, 60):
+		ok = false
+	var s := got.get_node_or_null("Slot") as RoomSlot
+	if s == null or s.position != Vector2(300, 60):
 		printerr("slot differs")
-		return false
-	if got.objects.size() != 5:
-		printerr("object count differs")
-		return false
-	var d := got.objects[0] as RoomDoor
-	var l := got.objects[1] as RoomLift
-	var c := got.objects[2] as RoomCrate
-	var s := got.objects[3] as RoomSpring
-	var li := got.objects[4] as RoomLight
-	if d == null or d.rect != Rect2i(10, 20, 4, 40) or d.axis != RoomObject.Axis.H or not d.bolted:
+		ok = false
+	var d := got.get_node_or_null("Door") as RoomDoor
+	if d == null or d.position != Vector2(10, 20) or d.size != Vector2i(4, 40) \
+			or d.axis != RoomObject.Axis.H or not d.bolted:
 		printerr("door differs")
-		return false
-	if l == null or l.rect != Rect2i(30, 40, 16, 4) or l.axis != RoomObject.Axis.V or not l.bolted or l.track != Vector2i(30, 120):
+		ok = false
+	var l := got.get_node_or_null("Lift") as RoomLift
+	if l == null or l.position != Vector2(30, 40) or l.size != Vector2i(16, 4) \
+			or l.axis != RoomObject.Axis.V or not l.bolted or l.track != Vector2i(30, 120):
 		printerr("lift differs")
-		return false
-	if c == null or c.rect != Rect2i(50, 60, 8, 8) or c.material != &"stone":
+		ok = false
+	var c := got.get_node_or_null("Crate") as RoomCrate
+	if c == null or c.position != Vector2(50, 60) or c.size != Vector2i(8, 8) or c.matter != &"stone":
 		printerr("crate differs")
-		return false
-	if s == null or s.pos != Vector2i(70, 80) or s.emits != &"lava":
+		ok = false
+	var sp := got.get_node_or_null("Spring") as RoomSpring
+	if sp == null or sp.position != Vector2(70, 80) or sp.emits != &"lava":
 		printerr("spring differs")
-		return false
-	if li == null or li.pos != Vector2i(90, 100) or li.color != Color(1, 0.5, 0.25) or li.radius != 48.0:
+		ok = false
+	var li := got.get_node_or_null("Light") as RoomLight
+	if li == null or li.position != Vector2(90, 100) or li.color != Color(1, 0.5, 0.25) or li.radius != 48.0:
 		printerr("light differs")
-		return false
-	return true
+		ok = false
+	got.free()
+	return ok
 
 
 func test_world_round_trip() -> bool:
@@ -103,12 +129,13 @@ func test_world_round_trip() -> bool:
 	if got.world_size() != Vector2i(6720, 3240):
 		printerr("world_size ", got.world_size())
 		return false
-	var room := RoomData.new()
+	var room := Room.new()
 	room.screens = Rect2i(9, 3, 1, 1)
-	return got.room_origin(room) == Vector2i(4320, 810)
+	var ok := got.room_origin(room) == Vector2i(4320, 810)
+	room.free()
+	return ok
 
 
-const Fixture := preload("res://tests/level_fixture.gd")
 const MATERIALS := ["rock", "bedrock", "sand", "water"]
 
 
@@ -122,14 +149,14 @@ func test_loads_valid_world() -> bool:
 	if not r.ok():
 		printerr(r.errors)
 		return false
-	if r.rooms.size() != 2 or r.rooms[0].id != &"A":
-		printerr("rooms ", r.rooms.size(), " ", r.rooms[0].id if r.rooms.size() else "")
+	if r.rooms.size() != 2 or r.rooms[0].room_id() != &"A":
+		printerr("rooms ", r.rooms.size(), " ", r.rooms[0].room_id() if r.rooms.size() else "")
 		return false
 	if r.image.get_size() != Vector2i(192, 32):
 		printerr("image size ", r.image.get_size())
 		return false
 	var b := r.find_room(&"B")
-	return b != null and b.entrances[0].id == &"e" and r.find_room(&"nope") == null
+	return b != null and b.entrance(&"e") != null and r.find_room(&"nope") == null
 
 
 func test_image_composition() -> bool:
@@ -155,14 +182,10 @@ func test_uncovered_screens_are_bedrock() -> bool:
 
 func test_reload_sees_resave() -> bool:
 	Fixture.write_valid("user://lv/ok")
-	if _load("user://lv/ok").find_room(&"A").words[0].text != &"JUMP":
+	if _load("user://lv/ok").find_room(&"A").get_node("Word").text != &"JUMP":
 		return false
-	var path := Fixture.room_tres("user://lv/ok", &"A")
-	var room := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as RoomData
-	room.words[0].text = &"UP"
-	if ResourceSaver.save(room, path) != OK:
-		return false
-	return _load("user://lv/ok").find_room(&"A").words[0].text == &"UP"
+	Fixture.edit_room("user://lv/ok", "A", func(r: Room) -> void: r.get_node("Word").text = &"UP")
+	return _load("user://lv/ok").find_room(&"A").get_node("Word").text == &"UP"
 
 
 func test_dir_path_forms() -> bool:

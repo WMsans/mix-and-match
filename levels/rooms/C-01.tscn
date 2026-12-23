@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_cn76s"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_jxois"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_q4blx"]
+
+[node name="C-01" type="Node2D" unique_id=231503548]
+script = ExtResource("1_cn76s")
+screens = Rect2i(6, 6, 2, 1)
+
+[node name="w" type="Node2D" parent="." unique_id=811387735]
+position = Vector2(40, 240)
+script = ExtResource("2_jxois")
+
+[node name="Word" type="Node2D" parent="." unique_id=1595161164]
+position = Vector2(120, 180)
+script = ExtResource("3_q4blx")
+text = &"JUMP"

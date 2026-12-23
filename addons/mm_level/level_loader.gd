@@ -1,6 +1,6 @@
 class_name LevelLoader
 extends RefCounted
-## Loads a levels folder (`world.tres` + `rooms/<name>.tres` + `rooms/<name>.png`) and composes
+## Loads a levels folder (`world.tres` + `rooms/<name>.tscn` + `rooms/<name>.png`) and composes
 ## every room's matter into one world-sized image. Depends on nothing outside this folder.
 
 ## The words a room may contain (GDD 3.5).
@@ -14,7 +14,7 @@ const VOCABULARY: Array[StringName] = [
 
 class Result extends RefCounted:
 	var world: WorldData
-	var rooms: Array[RoomData] = []
+	var rooms: Array[Room] = []
 	## World-sized RGBA8 image; null when `errors` is not empty.
 	var image: Image
 	var errors := PackedStringArray()
@@ -23,17 +23,23 @@ class Result extends RefCounted:
 	func ok() -> bool:
 		return errors.is_empty()
 
-	func find_room(id: StringName) -> RoomData:
+	func find_room(id: StringName) -> Room:
 		for room in rooms:
-			if room.id == id:
+			if room.room_id() == id:
 				return room
 		return null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			for room in rooms:
+				if is_instance_valid(room) and not room.is_inside_tree():
+					room.free()
 
 
 ## A room file with its matter image, kept together so the pairing survives any reordering.
 class _Entry extends RefCounted:
 	var base: String
-	var room: RoomData
+	var room: Room
 	## Null when the PNG is missing or unreadable.
 	var image: Image
 
@@ -51,19 +57,22 @@ static func load_levels(dir: String, material_names: PackedStringArray) -> Resul
 		return result
 
 	var entries: Array[_Entry] = []
-	var files := Array(DirAccess.get_files_at(dir.path_join("rooms"))).filter(
-			func(f: String) -> bool: return f.ends_with(".tres"))
+	var rooms_dir := dir.path_join("rooms")
+	var files := Array(DirAccess.get_files_at(rooms_dir)).filter(
+			func(f: String) -> bool: return f.ends_with(".tscn"))
 	files.sort_custom(func(a: String, b: String) -> bool: return a.get_basename() < b.get_basename())  # by id, not by file name
 	for file: String in files:
 		var entry := _Entry.new()
 		entry.base = file.get_basename()
-		entry.room = _load_resource(dir.path_join("rooms").path_join(file)) as RoomData
-		if entry.room == null:
-			result.errors.append("%s: room file unreadable" % entry.base)
+		var loaded := _read_room(rooms_dir.path_join(file))
+		var room: Room = loaded["room"]
+		if room == null:
+			result.errors.append("%s: %s" % [entry.base, loaded["error"]])
 			continue
-		var png := dir.path_join("rooms").path_join(entry.base + ".png")
+		entry.room = room
+		var png := rooms_dir.path_join(entry.base + ".png")
 		if FileAccess.file_exists(png):
-			entry.image = Image.load_from_file(png)
+			entry.image = Image.load_from_file(ProjectSettings.globalize_path(png))
 		if entry.image == null or entry.image.is_empty():
 			entry.image = null
 		else:
@@ -79,6 +88,26 @@ static func load_levels(dir: String, material_names: PackedStringArray) -> Resul
 	if result.ok():
 		result.image = _compose(result.world, entries)
 	return result
+
+
+## Null when the file is unreadable or its root is not a Room.
+static func load_room_scene(path: String) -> Room:
+	return _read_room(path)["room"] as Room
+
+
+static func _read_room(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"room": null, "error": "room file unreadable"}
+	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if packed == null:
+		return {"room": null, "error": "room file unreadable"}
+	var root := packed.instantiate()
+	if root == null:
+		return {"room": null, "error": "room file unreadable"}
+	if root is not Room:
+		root.free()
+		return {"room": null, "error": "root is not a Room"}
+	return {"room": root, "error": ""}
 
 
 static func _load_resource(path: String) -> Resource:
@@ -106,10 +135,10 @@ static func _check_world(result: Result, entries: Array[_Entry], material_names:
 			_error(result, "world", "palette colour #%s maps to unknown material '%s'" % [color.to_html(true), material])
 	if not has_bedrock:
 		_error(result, "world", "palette has no bedrock colour")
-	var start: RoomData = result.find_room(world.start_room)
+	var start: Room = result.find_room(world.start_room)
 	if start == null:
 		_error(result, "world", "start room '%s' not found" % world.start_room)
-	elif not start.entrances.any(func(e: RoomEntrance) -> bool: return e != null and e.id == world.start_entrance):
+	elif start.entrance(world.start_entrance) == null:
 		_error(result, "world", "start entrance '%s' not found in room '%s'" % [world.start_entrance, world.start_room])
 
 
@@ -117,8 +146,6 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 	var world := result.world
 	var room := entry.room
 	var base := entry.base
-	if String(room.id) != base:
-		_error(result, base, "id '%s' does not match the file name" % room.id)
 
 	if room.screens.size.x <= 0 or room.screens.size.y <= 0 \
 			or not Rect2i(Vector2i.ZERO, world.grid_size).encloses(room.screens):
@@ -126,6 +153,30 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 		if room.screens.size.x <= 0 or room.screens.size.y <= 0:
 			return  # no room rectangle to check the contents against
 	var bounds := Rect2i(Vector2i.ZERO, room.screens.size * world.screen_size)
+
+	var format_nodes: Array[Node] = []
+	var checked: Array[Node] = []
+	_walk_nodes(result, base, room, room, format_nodes, checked)
+	var entrances: Array[RoomEntrance] = []
+	var words: Array[RoomWord] = []
+	var checked_entrances: Array[RoomEntrance] = []
+	var checked_words: Array[RoomWord] = []
+	var checked_slots: Array[RoomSlot] = []
+	var checked_objects: Array[RoomObject] = []
+	for node in format_nodes:
+		if node is RoomEntrance:
+			entrances.append(node)
+		elif node is RoomWord:
+			words.append(node)
+	for node in checked:
+		if node is RoomEntrance:
+			checked_entrances.append(node)
+		elif node is RoomWord:
+			checked_words.append(node)
+		elif node is RoomSlot:
+			checked_slots.append(node)
+		elif node is RoomObject:
+			checked_objects.append(node)
 
 	var img := entry.image
 	if img == null:
@@ -135,59 +186,71 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 	else:
 		_check_colours(result, base, img, world)
 
-	if room.entrances.is_empty():
+	if entrances.is_empty():
 		_error(result, base, "no entrance")
-	for e in room.entrances:
-		if e == null:
-			_error(result, base, "empty entry in entrances")
-			continue
-		if not bounds.has_point(e.pos):
-			_error(result, base, "entrance '%s' outside the room" % e.id)
-		elif img != null and img.get_size() == bounds.size and not _box_is_air(img, Rect2i(e.pos.x - 4, e.pos.y - 16, 8, 16)):
-			_error(result, base, "entrance '%s' is not in air" % e.id)
+	for e in checked_entrances:
+		var epos := Vector2i(e.position)
+		if not bounds.has_point(epos):
+			_error(result, base, "entrance '%s' outside the room" % e.name)
+		elif img != null and img.get_size() == bounds.size and not _box_is_air(img, Rect2i(epos.x - 4, epos.y - 16, 8, 16)):
+			_error(result, base, "entrance '%s' is not in air" % e.name)
 
-	if room.words.is_empty():
+	if words.is_empty():
 		result.warnings.append("%s: room has no words" % base)
-	for w in room.words:
-		if w == null:
-			_error(result, base, "empty entry in words")
-			continue
+	for w in checked_words:
 		if not VOCABULARY.has(w.text):
 			_error(result, base, "unknown word '%s'" % w.text)
-		if not bounds.encloses(Rect2i(w.pos, Vector2i(16, 8))):
-			_error(result, base, "word '%s' at (%d,%d) outside the room" % [w.text, w.pos.x, w.pos.y])
-	for s in room.slots:
-		if s == null:
-			_error(result, base, "empty entry in slots")
-			continue
-		if not bounds.encloses(Rect2i(s.pos, Vector2i(16, 8))):
-			_error(result, base, "slot at (%d,%d) outside the room" % [s.pos.x, s.pos.y])
+		var wpos := Vector2i(w.position)
+		if not bounds.encloses(Rect2i(wpos, Vector2i(16, 8))):
+			_error(result, base, "word '%s' at (%d,%d) outside the room" % [w.text, wpos.x, wpos.y])
+	for s in checked_slots:
+		var spos := Vector2i(s.position)
+		if not bounds.encloses(Rect2i(spos, Vector2i(16, 8))):
+			_error(result, base, "slot at (%d,%d) outside the room" % [spos.x, spos.y])
 
-	for obj in room.objects:
-		if obj == null:
-			_error(result, base, "empty entry in objects")
-			continue
+	for obj in checked_objects:
 		_check_object(result, base, obj, bounds, material_names)
+
+
+static func _is_format_node(node: Node) -> bool:
+	return node is RoomEntrance or node is RoomWord or node is RoomSlot or node is RoomObject
+
+
+## Direct children that are format nodes are checked; any other node at any depth is unknown.
+static func _walk_nodes(result: Result, base: String, room: Room, node: Node,
+		format_nodes: Array[Node], checked: Array[Node]) -> void:
+	if node != room:
+		if node.get_parent() == room and _is_format_node(node):
+			format_nodes.append(node)
+			var node2d := node as Node2D
+			if node2d.position != node2d.position.round():
+				_error(result, base, "%s not on a whole cell" % node2d.name)
+			elif node2d.rotation != 0.0 or node2d.scale != Vector2.ONE or node2d.skew != 0.0:
+				_error(result, base, "%s is rotated or scaled" % node2d.name)
+			else:
+				checked.append(node2d)
+		else:
+			_error(result, base, "unknown node '%s'" % room.get_path_to(node))
+	for child in node.get_children():
+		_walk_nodes(result, base, room, child, format_nodes, checked)
 
 
 static func _check_object(result: Result, base: String, obj: RoomObject, bounds: Rect2i, material_names: PackedStringArray) -> void:
 	if obj is RoomSpring or obj is RoomLight:
-		var pos: Vector2i = obj.pos
+		var pos := Vector2i(obj.position)
 		if not bounds.has_point(pos):
 			_error(result, base, "%s at (%d,%d) outside the room" % ["spring" if obj is RoomSpring else "light", pos.x, pos.y])
 		if obj is RoomSpring and not material_names.has(obj.emits):
 			_error(result, base, "spring emits unknown material '%s'" % obj.emits)
 	elif obj is RoomDoor or obj is RoomLift or obj is RoomCrate:
 		var kind := "door" if obj is RoomDoor else "lift" if obj is RoomLift else "crate"
-		var rect: Rect2i = obj.rect
+		var rect := Rect2i(Vector2i(obj.position), obj.size)
 		if rect.size.x <= 0 or rect.size.y <= 0:
 			_error(result, base, "%s at %s has no size" % [kind, _rect_text(rect)])
 		elif not bounds.encloses(rect):
 			_error(result, base, "%s at %s outside the room" % [kind, _rect_text(rect)])
-		if obj is RoomCrate and not material_names.has(obj.material):
-			_error(result, base, "crate material '%s' unknown" % obj.material)
-	else:
-		_error(result, base, "unknown object kind")
+		if obj is RoomCrate and not material_names.has(obj.matter):
+			_error(result, base, "crate matter '%s' unknown" % obj.matter)
 
 
 ## The box is air when it lies inside the image and every pixel has alpha 0.

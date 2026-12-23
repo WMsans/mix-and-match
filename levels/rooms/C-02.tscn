@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_kxu37"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_6b6l1"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_75yvd"]
+
+[node name="C-02" type="Node2D" unique_id=86869461]
+script = ExtResource("1_kxu37")
+screens = Rect2i(8, 6, 1, 1)
+
+[node name="e" type="Node2D" parent="." unique_id=1444360558]
+position = Vector2(440, 240)
+script = ExtResource("2_6b6l1")
+
+[node name="Word" type="Node2D" parent="." unique_id=499606451]
+position = Vector2(320, 180)
+script = ExtResource("3_75yvd")
+text = &"UP"

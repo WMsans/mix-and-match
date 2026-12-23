@@ -64,8 +64,8 @@ func test_placeholders_spawned() -> bool:
 	var main := _start("user://lv/main_ok")
 	var texts: Array[String] = []
 	for node in main.find_children("*", "", true, false):
-		if node is Placeholder:
-			texts.append(node.text)
+		if node is RoomWord:
+			texts.append(String(node.text))
 	texts.sort()
 	main.free()
-	return _expect(texts, ["JUMP", "UP"] as Array[String], "placeholder texts")
+	return _expect(texts, ["JUMP", "UP"] as Array[String], "word texts")
