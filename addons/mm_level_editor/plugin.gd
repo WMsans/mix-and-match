@@ -51,8 +51,9 @@ func _on_scene_changed(root: Node) -> void:
 	brush.visible = true
 
 
-func _load_room(room: Room) -> void:
-	room.editor_matter = null
+static func _load_room(room: Room) -> void:
+	if room.editor_matter != null:
+		return
 	if room.scene_file_path != "":
 		var png_path := room.scene_file_path.get_basename() + ".png"
 		if FileAccess.file_exists(png_path):

@@ -57,6 +57,32 @@ func test_brush_apply_rect() -> bool:
 	return ok
 
 
+func test_load_room_keeps_unsaved_matter() -> bool:
+	var script: Script = load("res://addons/mm_level_editor/plugin.gd")
+	if script == null:
+		printerr("plugin.gd missing or unreadable")
+		return false
+	var packed := ResourceLoader.load("res://levels/rooms/C-01.tscn", "",
+			ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if packed == null:
+		printerr("C-01.tscn missing or unreadable")
+		return false
+	var room := packed.instantiate() as Room
+	if room == null:
+		printerr("C-01.tscn root is not a Room")
+		return false
+	script._load_room(room)
+	var ok := expect(room.editor_matter != null, true, "initial matter loaded")
+	if room.editor_matter != null:
+		var painted := Color8(1, 2, 3)
+		room.editor_matter.set_pixel(0, 0, painted)
+		script._load_room(room)
+		ok = ok and expect(room.editor_matter.get_pixel(0, 0).to_rgba32(),
+				painted.to_rgba32(), "unsaved matter kept")
+	room.free()
+	return ok
+
+
 func test_brush_apply_line_size() -> bool:
 	var script := brush_script()
 	if script == null:
