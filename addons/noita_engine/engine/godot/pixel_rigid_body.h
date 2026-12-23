@@ -40,6 +40,10 @@ protected:
 public:
 	void _draw() override;
 
+	// Drops the decoded-texture cache; called at extension teardown, while Godot can still
+	// release the Images (a static destructor at exit() runs after it can't).
+	static void clear_image_cache();
+
 	// For PixelWorld: the body definition at the node's current pose, in the world's space.
 	bool build_def(const MaterialTable &p_table, const Transform2D &p_to_world, BodyDef &r_def, String &r_error) const;
 

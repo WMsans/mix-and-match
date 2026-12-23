@@ -44,6 +44,7 @@ static void uninitialize_noita_engine_module(ModuleInitializationLevel p_level) 
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+	PixelRigidBody::clear_image_cache();
 }
 
 extern "C" {
