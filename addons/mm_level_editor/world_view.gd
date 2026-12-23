@@ -104,40 +104,42 @@ func refresh() -> void:
 	_rooms.clear()
 	_world = null
 	var session := LevelSession.open(LEVELS)
-	if session == null:
-		queue_redraw()
-		return
-	_world = session.world
-	for id_text: String in session.room_ids():
-		var id := StringName(id_text)
-		var room := session.room(id)
-		if room == null:
-			continue
-		var img := session.matter(id)
-		var texture: Texture2D = null
-		if img != null:
-			texture = ImageTexture.create_from_image(img)
-		var marker := Vector2.ZERO
-		var has_marker := false
-		if id == _world.start_room:
-			var entrance := room.entrance(_world.start_entrance)
-			if entrance != null:
-				marker = Vector2(entrance.position) * (CELL_PX / Vector2(_world.screen_size))
-				has_marker = true
-		_rooms.append({
-			"id": id,
-			"screens": room.screens,
-			"texture": texture,
-			"has_marker": has_marker,
-			"marker": marker,
-		})
+	if session != null:
+		_world = session.world
+		for id_text: String in session.room_ids():
+			var id := StringName(id_text)
+			var room := session.room(id)
+			if room == null:
+				continue
+			var img := session.matter(id)
+			var texture: Texture2D = null
+			if img != null:
+				texture = ImageTexture.create_from_image(img)
+			var marker := Vector2.ZERO
+			var has_marker := false
+			if id == _world.start_room:
+				var entrance := room.entrance(_world.start_entrance)
+				if entrance != null:
+					marker = Vector2(entrance.position) * (CELL_PX / Vector2(_world.screen_size))
+					has_marker = true
+			_rooms.append({
+				"id": id,
+				"screens": room.screens,
+				"texture": texture,
+				"has_marker": has_marker,
+				"marker": marker,
+			})
 	queue_redraw()
+	_run_check()
 
 
 func _ensure_built() -> void:
 	if _built:
 		return
 	_built = true
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := VBoxContainer.new()
 	panel.name = "BottomPanel"

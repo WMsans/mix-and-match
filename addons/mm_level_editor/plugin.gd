@@ -6,6 +6,7 @@ const LEVELS := "res://levels"
 
 var brush: LevelBrush
 var world_view: WorldView
+var world_dock: EditorDock
 var _dragging := false
 var _stroke_room: Room
 var _stroke_from := Vector2i.ZERO
@@ -25,10 +26,16 @@ func _enter_tree() -> void:
 		brush.color = session.bedrock()
 	world_view = WorldView.new()
 	world_view.name = "WorldView"
-	world_view.visible = false
-	var main_screen := EditorInterface.get_editor_main_screen()
-	if main_screen != null:
-		main_screen.add_child.call_deferred(world_view)
+	world_dock = EditorDock.new()
+	world_dock.name = "WorldDock"
+	world_dock.title = "World"
+	world_dock.icon_name = &"World2D"
+	world_dock.available_layouts = EditorDock.DOCK_LAYOUT_MAIN_SCREEN | EditorDock.DOCK_LAYOUT_FLOATING
+	world_dock.default_slot = EditorDock.DOCK_SLOT_MAIN_SCREEN
+	world_dock.add_child(world_view)
+	world_dock.opened.connect(_on_world_dock_shown)
+	world_dock.visibility_changed.connect(_on_world_dock_shown)
+	add_dock(world_dock)
 	scene_changed.connect(_on_scene_changed)
 	resource_saved.connect(_on_resource_saved)
 
@@ -41,33 +48,20 @@ func _exit_tree() -> void:
 	if is_instance_valid(brush):
 		remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, brush)
 		brush.queue_free()
-	if is_instance_valid(world_view):
-		if world_view.get_parent() != null:
-			world_view.get_parent().remove_child(world_view)
-		world_view.free()
+	if is_instance_valid(world_dock):
+		if world_dock.opened.is_connected(_on_world_dock_shown):
+			world_dock.opened.disconnect(_on_world_dock_shown)
+		if world_dock.visibility_changed.is_connected(_on_world_dock_shown):
+			world_dock.visibility_changed.disconnect(_on_world_dock_shown)
+		remove_dock(world_dock)
+		world_dock.free()
+	world_dock = null
 	world_view = null
 
 
-func _has_main_screen() -> bool:
-	return true
-
-
-func _get_plugin_name() -> String:
-	return "World"
-
-
-func _get_plugin_icon() -> Texture2D:
-	var theme := EditorInterface.get_editor_theme()
-	if theme == null:
-		return null
-	return theme.get_icon("World2D", "EditorIcons")
-
-
-func _make_visible(visible: bool) -> void:
-	if not is_instance_valid(world_view):
-		return
-	world_view.visible = visible
-	if visible:
+func _on_world_dock_shown() -> void:
+	if is_instance_valid(world_view) and is_instance_valid(world_dock) \
+			and world_dock.is_visible_in_tree():
 		world_view.refresh()
 
 

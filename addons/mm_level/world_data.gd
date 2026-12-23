@@ -1,3 +1,4 @@
+@tool
 class_name WorldData
 extends Resource
 ## The world file: grid and screen size, the colour-to-material palette used by room PNGs,

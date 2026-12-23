@@ -1,5 +1,7 @@
 extends RefCounted
 
+var tree: SceneTree
+
 const ROCK := Color8(128, 128, 128)
 
 
@@ -91,6 +93,29 @@ func test_world_view_loads() -> bool:
 	if not script.can_instantiate():
 		printerr("world_view.gd cannot be instantiated")
 		return false
+	return true
+
+
+func test_world_view_fills_host() -> bool:
+	var host := Control.new()
+	host.size = Vector2(400, 300)
+	tree.root.add_child(host)
+	var view := WorldView.new()
+	host.add_child(view)
+	await tree.process_frame
+	return expect(view.size, Vector2(400, 300), "world view fills host")
+
+
+func test_world_view_refresh_runs_check() -> bool:
+	var view := WorldView.new()
+	tree.root.add_child(view)
+	await tree.process_frame
+	view._item_list.add_item("stale: previous result")
+	view.refresh()
+	for index in view._item_list.item_count:
+		if view._item_list.get_item_text(index).begins_with("stale"):
+			printerr("check list kept stale entry after refresh")
+			return false
 	return true
 
 
