@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="1_wnjmu"]
+[ext_resource type="Script" path="res://addons/mm_level/room_object.gd" id="2_pwqqh"]
+[ext_resource type="Script" path="res://addons/mm_level/room_data.gd" id="3_5k8it"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_yki38"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="5_d6dep"]
+
+[sub_resource type="Resource" id="Resource_vx753"]
+script = ExtResource("1_wnjmu")
+id = &"e"
+pos = Vector2i(440, 240)
+
+[sub_resource type="Resource" id="Resource_vqmnj"]
+script = ExtResource("5_d6dep")
+text = &"UP"
+pos = Vector2i(320, 180)
+
+[resource]
+script = ExtResource("3_5k8it")
+id = &"C-02"
+screens = Rect2i(8, 6, 1, 1)
+entrances = Array[ExtResource("1_wnjmu")]([SubResource("Resource_vx753")])
+words = Array[ExtResource("5_d6dep")]([SubResource("Resource_vqmnj")])

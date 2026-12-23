@@ -141,7 +141,8 @@ Object kinds that appear only in unfinished region docs (stoppers, grates, bridg
 latches) are not in the format; if they survive the region redesign, step 4 adds them as
 new classes (director's call: additive, never breaking).
 Adding a field with a default never breaks old files; renaming or removing one does, and
-needs a migration.
+needs a migration. Defaults are frozen: Godot omits a value equal to its default when saving, so changing a
+default silently changes every saved file. Never change a default; add a new field instead.
 
 ### The matter PNG
 
@@ -220,6 +221,9 @@ Errors (each names the room id and, where it applies, the cell or field):
 - No entrance; entrance, word or object outside the room; entrance inside solid matter
   (its 8×16 box must be air).
 - Slot outside the room.
+- Empty (null) entry in a room's `entrances`, `words`, `slots` or `objects` (`<id>: empty entry
+  in <list>`); unknown object kind (`<id>: unknown object kind`); door, lift or crate with zero
+  or negative width or height (`<id>: <kind> at (x,y,w,h) has no size`).
 - Word text not in the vocabulary; spring `emits` or crate `material` not a material.
 - Start room or start entrance not found.
 
