@@ -29,6 +29,18 @@ const THROW_SPEED := 946.0
 const UP_DIAGONAL := deg_to_rad(70.0)
 ## A carried piece rides this far above the head: its bottom row's centre.
 const CARRY_LIFT := Vector2(0, -12)
+## A dash or dig moves this fast; Box2D's cap.
+const DASH_SPEED := 960.0
+const DASH_LEN := 32.0
+const DIG_LEN := 32.0
+const CLIMB_SPEED := 240.0
+## Seconds of climbing each CLIMB press adds.
+const CLIMB_TIME := 1.0
+## Gliding caps the speed along gravity at this: 3:1 at run speed.
+const GLIDE_FALL := 160.0
+const BLINK_LEN := 48.0
+## A blink passes through at most this many non-air cells on its centre line, and never bedrock.
+const BLINK_THROUGH := 16
 
 ## Follows the player; main.gd sets its limits to the world bounds.
 var camera := Camera2D.new()
@@ -50,6 +62,17 @@ var _remembered: Array[StringName] = []
 var _jumped_with := &""
 var _directed := false
 var _no_control := 0.0
+## The running dash or dig: its velocity (ZERO when none), the seconds it has left, whether it
+## digs, and the rise against gravity it suspended.
+var _dash := Vector2.ZERO
+var _dash_time := 0.0
+var _digging := false
+var _rise := Vector2.ZERO
+## Climbing seconds left, and the input action holding the climb (&"" when none).
+var _climb := 0.0
+var _climb_with := &""
+## The input action holding a glide, &"" when none.
+var _glide_with := &""
 var _held := Node2D.new()
 var _layout := {}
 ## A piece reaching below its first word is lifted by this, so it never starts inside the player.
@@ -66,6 +89,7 @@ func _init() -> void:
 	add_child(camera)
 	_held.draw.connect(_draw_held)
 	add_child(_held)
+	hit.connect(_on_hit)
 
 
 func set_rules(table: RuleTable) -> void:
@@ -107,6 +131,9 @@ func touching() -> Array[StringName]:
 
 func _physics_process(delta: float) -> void:
 	var v := velocity
+	if _dash != Vector2.ZERO and _dash_time < delta / 2.0:  # done: the burst stops, a rise resumes
+		v = _rise
+		_dash = Vector2.ZERO
 	var dir := Input.get_axis("move_left", "move_right")
 	if dir != 0.0:
 		facing = int(signf(dir))
@@ -115,7 +142,8 @@ func _physics_process(delta: float) -> void:
 		v.x = dir * RUN_SPEED
 	var touched := touching()
 	if is_on_floor():
-		_coyote = rules.coyote * COYOTE_STEP
+		# air-walk follows walking off, not an action carrying the player off
+		_coyote = 0.0 if _dash != Vector2.ZERO or _climb_with else rules.coyote * COYOTE_STEP
 		_remembered = touched
 		_jumped_with = &""
 		_directed = false
@@ -125,8 +153,10 @@ func _physics_process(delta: float) -> void:
 	velocity = v
 	_button(&"JUMP", &"jump", jump_state, touched, delta)
 	_button(&"DASH", &"dash", dash_state, touched, delta)
+	var g := _moves(delta)
 	_corner_correction(delta)
-	var g := 0.0 if _coyote > 0.0 and not is_on_floor() else 1.0
+	if _coyote > 0.0 and not is_on_floor():
+		g = 0.0
 	if _directed and _fall_speed() < 0.0:
 		g *= DIRECTED_GRAVITY
 	if not _directed and _jumped_with and Input.is_action_pressed(_jumped_with) and absf(_fall_speed()) < APEX_SPEED:
@@ -172,7 +202,25 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 	match action:
 		&"JUMP":
 			return _jump(b, input)
-	return false  # Task 8's actions
+		&"DASH":
+			_burst(_aim(b), DASH_LEN)
+			return true
+		&"DIG":
+			_burst(_aim(b), DIG_LEN)
+			_digging = true
+			return true
+		&"CLIMB":
+			if not _beside_surface():
+				return false
+			_climb += CLIMB_TIME
+			_climb_with = input
+			return true
+		&"GLIDE":
+			_glide_with = input
+			return true
+		&"BLINK":
+			return _blink(_aim(b))
+	return false
 
 
 func _jump(b: ButtonRules, input: StringName) -> bool:
@@ -184,6 +232,102 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 	else:
 		velocity += to_world(Vector2.UP) * JUMP_SPEED - GRAVITY_DIR * _fall_speed()
 	return true
+
+
+## Dash, dig and blink direction (gravity frame): the rule's, else the held one, else facing; then the
+## dominant axis, ties horizontal.
+func _aim(b: ButtonRules) -> Vector2:
+	var d := b.direction
+	if d == Vector2.ZERO:
+		d = Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	if d == Vector2.ZERO:
+		d.x = facing
+	return Vector2(signf(d.x), 0) if absf(d.x) >= absf(d.y) else Vector2(0, signf(d.y))
+
+
+## Starts a dash of `length` cells along `dir` (not digging). Falling and drift stop; a rise against
+## gravity (a jump fired by the same press) waits until the dash ends: Box2D's 960 cap won't take both.
+func _burst(dir: Vector2, length: float) -> void:
+	var d := to_world(dir)
+	_rise = GRAVITY_DIR * minf((velocity - d * velocity.dot(d)).dot(GRAVITY_DIR), 0.0)
+	_dash = d * DASH_SPEED
+	_dash_time = length / DASH_SPEED
+	_digging = false
+
+
+## Clears the powder and ice in the box the hitbox sweeps along `offset`.
+func _bore(offset: Vector2) -> void:
+	var world := get_world_node()
+	var soft := {}
+	for m: PixelMaterial in world.material_set.materials:
+		if m.material_class == PixelMaterial.CLASS_POWDER or m.get_material_name() == &"ice":
+			soft[m.get_material_name()] = true
+	var half := Vector2(hitbox_size) / 2.0
+	var box := Rect2(global_position - half, hitbox_size).merge(Rect2(global_position + offset - half, hitbox_size))
+	for y in range(floori(box.position.y), ceili(box.end.y)):
+		for x in range(floori(box.position.x), ceili(box.end.x)):
+			if soft.has(world.get_material_at(Vector2i(x, y))):
+				world.set_cell(Vector2i(x, y), &"air")
+
+
+## A solid or powder cell in the 1-cell ring beside, above or below the hitbox, or a body touching it.
+func _beside_surface() -> bool:
+	var world := get_world_node()
+	var size := Vector2(hitbox_size)
+	var p := global_position
+	return (world.probe_boxes([p + Vector2.LEFT, p + Vector2.RIGHT, p + Vector2.UP, p + Vector2.DOWN],
+			[size, size, size, size], BLOCKS).has(1) or world.body_contacts([self])[0] != 0)
+
+
+## Teleports BLINK_LEN along `dir` unless the centre line crosses bedrock or more than BLINK_THROUGH
+## non-air cells, or the landing box is blocked; false (charge kept) when refused.
+func _blink(dir: Vector2) -> bool:
+	var world := get_world_node()
+	var d := to_world(dir)
+	var through := 0
+	for i in range(1, int(BLINK_LEN) + 1):
+		var m := world.get_material_at(Vector2i((global_position + d * i).floor()))
+		if m == &"bedrock":
+			return false
+		if m != &"air":
+			through += 1
+	var target := global_position + d * BLINK_LEN
+	if through > BLINK_THROUGH or world.probe_boxes([target], [Vector2(hitbox_size)], BLOCKS)[0] == 1:
+		return false
+	teleport(target)
+	return true
+
+
+## Runs this tick of the dash, climb or glide in progress; returns the gravity scale it leaves.
+func _moves(delta: float) -> float:
+	if _dash != Vector2.ZERO:
+		if _digging:  # the rest of the bore, every tick: powder falling into it would stop the player
+			_bore(_dash * _dash_time)
+		velocity = _dash
+		_dash_time -= delta
+		return 0.0
+	if _climb_with and (_climb <= 0.0 or not Input.is_action_pressed(_climb_with)):
+		_climb_with = &""
+	if _climb_with and _beside_surface():
+		_climb -= delta
+		velocity = to_world(Vector2(Input.get_axis("move_left", "move_right"),
+				Input.get_axis("move_up", "move_down"))) * CLIMB_SPEED
+		return 0.0
+	if _glide_with and (is_on_floor() or not Input.is_action_pressed(_glide_with)):
+		_glide_with = &""
+	if _glide_with:
+		var room := GLIDE_FALL - _fall_speed()
+		if room < 0.0:
+			velocity += GRAVITY_DIR * room
+		# this tick's gravity adds at most what is left below GLIDE_FALL
+		return clampf(room / (get_world_node().body_gravity * delta), 0.0, 1.0)
+	return 1.0
+
+
+## A dash or dig knocks loose the word it runs into.
+func _on_hit(other: Object, _point: Vector2, _normal: Vector2, _speed: float) -> void:
+	if _dash != Vector2.ZERO and other is Word and words:
+		words.knock(other)
 
 
 ## Rising into a ceiling that blocks only the outer CORNER cells of the head: slide out sideways.

@@ -1,0 +1,218 @@
+extends RefCounted
+# Task 8's actions. The world, setup and input helpers are test_player_buttons.gd's: a rock floor
+# (player centre y 192 standing, rows 184-199), a ledge at x 0..100 (centre y 128, rows 120-135) and
+# a wall from x 480. Walls and sand are added per test.
+
+const Fixture := preload("res://tests/world_fixture.gd")
+const Buttons := preload("res://tests/test_player_buttons.gd")
+
+var tree: SceneTree
+var _b := Buttons.new()
+
+
+func _setup(lines: Array[String], px := 240.0, block := Rect2i()) -> Player:
+	_b.tree = tree
+	return await _b._setup(lines, px, block)
+
+
+func _tap(action: StringName) -> void:
+	await _b._hold([action], 2)
+
+
+## Taps `action` and watches `n` frames from the press; returns [x travel, highest rise].
+func _watch(player: Player, action: StringName, n := 10) -> Array:
+	var start := player.position
+	var top := start.y
+	Input.action_press(action)
+	for i in n:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+		if i == 1:
+			Input.action_release(action)
+	Input.action_release(action)
+	return [player.position.x - start.x, start.y - top]
+
+
+## Taps jump and returns the fewest jump charges seen at the end of a frame. Charges that refill
+## every tick still read 0 right after the tick that spent one.
+func _fewest_jump_charges(player: Player, n := 6) -> int:
+	var fewest := player.jump_state.charges
+	Input.action_press(&"jump")
+	for i in n:
+		await Fixture.frames(tree, 1)
+		fewest = mini(fewest, player.jump_state.charges)
+		if i == 1:
+			Input.action_release(&"jump")
+	Input.action_release(&"jump")
+	return fewest
+
+
+func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if world.get_material_at(Vector2i(x, y)) != material:
+				return false
+	return true
+
+
+func test_dash_moves_32() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH NEEDS GROUND"])
+	var r := await _watch(player, &"dash")
+	return r[0] >= 28.0 and r[0] <= 40.0 and r[1] < 1.0
+
+
+## Charges refill on the ground only, so in the air three presses dash and the fourth can't.
+func test_one_charge_per_press() -> bool:
+	var player := await _setup(["DASH IS 3", "DASH NEEDS GROUND"], 160.0)
+	player.teleport(Vector2(160, 40))
+	var moved := []
+	for i in 4:
+		var x0 := player.position.x
+		await _tap(&"dash")
+		await Fixture.frames(tree, 2)
+		moved.append(player.position.x - x0)
+	return moved[0] >= 28.0 and moved[1] >= 28.0 and moved[2] >= 28.0 and absf(moved[3]) < 1.0
+
+
+func test_dash_aims_up() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"move_up")
+	Input.action_press(&"dash")
+	for i in 10:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"dash")
+	Input.action_release(&"move_up")
+	return y0 - top >= 24.0
+
+
+## A tie goes horizontal: up-right dashes right.
+func test_dash_diagonal_goes_horizontal() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	var start := player.position
+	var top := start.y
+	Input.action_press(&"move_up")
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	for i in 10:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"dash")
+	Input.action_release(&"move_right")
+	Input.action_release(&"move_up")
+	return player.position.x - start.x >= 24.0 and start.y - top < 4.0
+
+
+## The default direction belongs to the action: JUMP IS DASH dashes the facing way, it doesn't jump.
+func test_jump_is_dash_dashes_facing() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS DASH"])
+	var r := await _watch(player, &"jump")
+	return r[0] >= 28.0 and r[0] <= 40.0 and r[1] < 1.0
+
+
+## Two charges that refill on the ground: one press runs both actions (the dash, then the jump's
+## rise) and spends exactly one. The dash keeps the player on the ground, so read the firing tick.
+func test_both_actions_one_charge() -> bool:
+	var player := await _setup(["JUMP IS 2", "JUMP NEEDS GROUND", "JUMP IS JUMP", "JUMP IS DASH"])
+	var start := player.position
+	var fewest := await _fewest_jump_charges(player, 3)
+	var top := player.position.y
+	for i in 12:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	return fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
+
+
+## On the ledge facing a tall sand column at x 60..90. On the dig's tick, before the cells move, the
+## hitbox rows are air out to 32 cells past the front edge (x 44 + 32) and the sand beyond is left.
+## The sand then falls into the bore at once, and the dig still carries the player its 32 cells.
+func test_dig_bores_sand() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS DIG"], 40.0)
+	var world := player.get_world_node()
+	world.fill_rect(Rect2i(60, 72, 31, 64), &"sand")
+	await Fixture.frames(tree, 2)
+	var x0 := player.position.x
+	var bored := []
+	var check := func() -> void:  # bodies_stepped: after the player's tick, before the cell sim's
+		if bored.is_empty() and player.get_body_position().x > x0 + 1.0:
+			bored.append(_all(world, Rect2i(60, 120, 16, 16), &"air")
+					and _all(world, Rect2i(78, 120, 10, 16), &"sand"))
+	world.bodies_stepped.connect(check)
+	var r := await _watch(player, &"jump", 6)
+	world.bodies_stepped.disconnect(check)
+	return bored == [true] and r[0] >= 28.0 and r[0] <= 40.0
+
+
+func test_dig_leaves_rock() -> bool:
+	var wall := Rect2i(256, 100, 8, 100)
+	var player := await _setup(["JUMP IS 1", "JUMP IS DIG"], 240.0, wall)
+	await _tap(&"jump")
+	await Fixture.frames(tree, 8)
+	return _all(player.get_world_node(), wall, &"rock") and player.position.x < 252.5
+
+
+## Flush with the wall at x 480: holding the button and up climbs, and after a second it lets go.
+func test_climb_wall() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEEDS GROUND"], 476.0)
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	for i in 60:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var fell := false
+	for i in 18:  # to 1.3 s; it climbs to the world's top (184 cells), so it may land again by then
+		await Fixture.frames(tree, 1)
+		fell = fell or player.position.y > top + 10.0
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return y0 - top >= 100.0 and fell
+
+
+func test_glide_slow_fall() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS GLIDE"])
+	player.teleport(Vector2(240, 40))
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 30)
+	var v := player.velocity.y
+	var airborne := not player.is_on_floor()
+	Input.action_release(&"jump")
+	return airborne and v > 100.0 and v <= 165.0
+
+
+## An 8-cell rock wall 20 cells right of the centre: the blink lands 48 cells on and spends a charge.
+func test_blink_through_thin_wall() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"], 240.0, Rect2i(260, 100, 8, 100))
+	var x0 := player.position.x
+	var fewest := await _fewest_jump_charges(player)
+	return absf(player.position.x - x0 - 48.0) <= 1.0 and fewest == 0
+
+
+func test_blink_refuses_bedrock() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"])
+	player.get_world_node().fill_rect(Rect2i(260, 100, 8, 100), &"bedrock")
+	await Fixture.frames(tree, 2)
+	var x0 := player.position.x
+	var fewest := await _fewest_jump_charges(player)
+	return absf(player.position.x - x0) <= 0.5 and fewest == 1
+
+
+## A loose JUMP IS 2 on the floor ahead (not wired to the player's rules): dashing into JUMP knocks
+## it loose.
+func test_dash_knocks_word() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	var ws := WordSystem.new()
+	ws.world = player.get_world_node()
+	tree.root.add_child(ws)
+	player.words = ws
+	var jump := ws.add_word(&"JUMP", Vector2(256, 192), &"r")
+	var is_ := ws.add_word(&"IS", Vector2(273, 192), &"r")
+	ws.add_word(&"2", Vector2(290, 192), &"r")
+	await Fixture.frames(tree, 30)
+	var linked: bool = jump.links[Word.RIGHT] == is_
+	await _tap(&"dash")
+	await Fixture.frames(tree, 4)
+	return linked and jump.links.all(func(l: Variant) -> bool: return l == null)
