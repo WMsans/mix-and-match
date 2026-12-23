@@ -7,6 +7,8 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	# root enters the tree only after _initialize returns; tests add nodes to it and need _ready.
+	await process_frame
 	var failures: PackedStringArray = []
 	var files: PackedStringArray = []
 	for file: String in DirAccess.get_files_at("res://tests"):
