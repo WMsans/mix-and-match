@@ -73,6 +73,8 @@ var _climb := 0.0
 var _climb_with := &""
 ## The input action holding a glide, &"" when none.
 var _glide_with := &""
+## Whether the player was on the floor at the end of the last tick, so a glide ends on landing.
+var _grounded := false
 var _held := Node2D.new()
 var _layout := {}
 ## A piece reaching below its first word is lifted by this, so it never starts inside the player.
@@ -168,6 +170,7 @@ func _physics_process(delta: float) -> void:
 		_grab_or_release(dir)
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
+	_grounded = is_on_floor()
 
 
 ## Speed along gravity: negative while rising.
@@ -226,11 +229,16 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 func _jump(b: ButtonRules, input: StringName) -> bool:
 	_jumped_with = input
 	_directed = b.direction != Vector2.ZERO
+	var jv: Vector2
 	if _directed:
-		velocity = to_world(b.direction) * JUMP_SPEED
+		jv = to_world(b.direction) * JUMP_SPEED
 		_no_control = DIRECTED_NO_CONTROL
 	else:
-		velocity += to_world(Vector2.UP) * JUMP_SPEED - GRAVITY_DIR * _fall_speed()
+		jv = velocity + to_world(Vector2.UP) * JUMP_SPEED - GRAVITY_DIR * _fall_speed()
+	if _dash != Vector2.ZERO:  # the dash still owns velocity this tick; the jump starts when it ends
+		_rise = jv
+	else:
+		velocity = jv
 	return true
 
 
@@ -270,13 +278,21 @@ func _bore(offset: Vector2) -> void:
 				world.set_cell(Vector2i(x, y), &"air")
 
 
-## A solid or powder cell in the 1-cell ring beside, above or below the hitbox, or a body touching it.
+## A solid or powder cell in the 1-cell ring beside or above the hitbox (below too when airborne),
+## or a non-supporting body touching it. Ruling 10: the floor you stand on is not a climb surface.
 func _beside_surface() -> bool:
 	var world := get_world_node()
 	var size := Vector2(hitbox_size)
 	var p := global_position
-	return (world.probe_boxes([p + Vector2.LEFT, p + Vector2.RIGHT, p + Vector2.UP, p + Vector2.DOWN],
-			[size, size, size, size], BLOCKS).has(1) or world.body_contacts([self])[0] != 0)
+	var centres := [p + Vector2.LEFT, p + Vector2.RIGHT, p + Vector2.UP]
+	var sizes := [size, size, size]
+	var sides := PixelWorld.SIDE_CEILING | PixelWorld.SIDE_LEFT | PixelWorld.SIDE_RIGHT
+	if not is_on_floor():
+		centres.append(p + Vector2.DOWN)
+		sizes.append(size)
+		sides |= PixelWorld.SIDE_FLOOR
+	return (world.probe_boxes(centres, sizes, BLOCKS).has(1)
+			or (world.body_contacts([self])[0] & sides) != 0)
 
 
 ## Teleports BLINK_LEN along `dir` unless the centre line crosses bedrock or more than BLINK_THROUGH
@@ -313,7 +329,7 @@ func _moves(delta: float) -> float:
 		velocity = to_world(Vector2(Input.get_axis("move_left", "move_right"),
 				Input.get_axis("move_up", "move_down"))) * CLIMB_SPEED
 		return 0.0
-	if _glide_with and (is_on_floor() or not Input.is_action_pressed(_glide_with)):
+	if _glide_with and ((is_on_floor() and not _grounded) or not Input.is_action_pressed(_glide_with)):
 		_glide_with = &""
 	if _glide_with:
 		var room := GLIDE_FALL - _fall_speed()

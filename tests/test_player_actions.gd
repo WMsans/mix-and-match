@@ -125,6 +125,25 @@ func test_both_actions_one_charge() -> bool:
 	return fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
 
 
+## A jump pressed during a dash's two ticks waits and happens when the dash ends.
+func test_jump_during_dash_rises() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	var start := player.position
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 1)
+	Input.action_release(&"dash")
+	Input.action_press(&"jump")
+	var top := start.y
+	for i in 25:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+		if i == 1:
+			Input.action_release(&"jump")
+	Input.action_release(&"jump")
+	var dx := player.position.x - start.x
+	return dx >= 28.0 and dx <= 40.0 and start.y - top > 40.0
+
+
 ## On the ledge facing a tall sand column at x 60..90. On the dig's tick, before the cells move, the
 ## hitbox rows are air out to 32 cells past the front edge (x 44 + 32) and the sand beyond is left.
 ## The sand then falls into the bore at once, and the dig still carries the player its 32 cells.
@@ -170,6 +189,34 @@ func test_climb_wall() -> bool:
 	Input.action_release(&"move_up")
 	Input.action_release(&"dash")
 	return y0 - top >= 100.0 and fell
+
+
+## JUMP + CLIMB on flat floor: the floor underfoot is not a climb surface, so the jump runs.
+func test_jump_climb_jumps() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS JUMP", "JUMP IS CLIMB"])
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"jump")
+	for i in 25:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"jump")
+	return y0 - top >= 60.0
+
+
+## JUMP + GLIDE on one button: the floor jump also starts the glide, so the fall stays capped.
+func test_jump_glide_glides() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS JUMP", "JUMP IS GLIDE"])
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"jump")
+	for i in 25:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var v := player.velocity.y
+	var airborne := not player.is_on_floor()
+	Input.action_release(&"jump")
+	return y0 - top >= 60.0 and airborne and v > 100.0 and v <= 165.0
 
 
 func test_glide_slow_fall() -> bool:
