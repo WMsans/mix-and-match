@@ -323,6 +323,7 @@ void PixelWorld::_ready() {
 				grid->load({x, y}, *arena_generator);
 				loaded.push_back({x, y});
 			}
+		arena_generator.reset();  // every chunk is resident and never reloaded; frees the world-sized pixel copy
 	} else {
 		stream_chunks();
 	}

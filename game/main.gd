@@ -49,6 +49,7 @@ func build(dir: String) -> bool:
 	world.body_gravity = 6400.0
 	world.follow_target = player.get_path()
 	add_child(world)
+	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate
 
 	for room in result.rooms:
 		_spawn_contents(room, Vector2(data.room_origin(room)))
