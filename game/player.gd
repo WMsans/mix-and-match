@@ -141,7 +141,12 @@ func _physics_process(delta: float) -> void:
 		facing = int(signf(dir))
 	_no_control = maxf(_no_control - delta, 0.0)
 	if _no_control == 0.0 and not (_directed and _fall_speed() < 0.0):
-		v.x = dir * RUN_SPEED
+		var run := RUN_SPEED
+		var fall := v.dot(GRAVITY_DIR)
+		if _jumped_with and not _directed and fall < 0.0:
+			# Box2D caps total speed at 960; leave room for the rising jump so it keeps its 72 cells
+			run = minf(run, sqrt(maxf(JUMP_SPEED * JUMP_SPEED - fall * fall, 0.0)))
+		v.x = dir * run
 	var touched := touching()
 	if is_on_floor():
 		# air-walk follows walking off, not an action carrying the player off
@@ -234,7 +239,9 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		jv = to_world(b.direction) * JUMP_SPEED
 		_no_control = DIRECTED_NO_CONTROL
 	else:
-		jv = velocity + to_world(Vector2.UP) * JUMP_SPEED - GRAVITY_DIR * _fall_speed()
+		# zero horizontal at launch: the rise uses Box2D's full 960 speed cap, and air control
+		# returns up to RUN_SPEED as the rise slows
+		jv = to_world(Vector2.UP) * JUMP_SPEED
 	if _dash != Vector2.ZERO:  # the dash still owns velocity this tick; the jump starts when it ends
 		_rise = jv
 	else:

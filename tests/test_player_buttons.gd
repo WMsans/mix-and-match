@@ -64,6 +64,39 @@ func test_jump_rises_72() -> bool:
 	return rise >= 70.0 and rise <= 76.0
 
 
+## Holding a direction while jumping keeps the 72-cell rise: Box2D's 960 speed cap must
+## not trim the vertical component against the horizontal run speed.
+func test_running_jump_rises_72() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 2)
+	var rise: float = (await _peak(player))[0]
+	Input.action_release(&"move_right")
+	return rise >= 70.0 and rise <= 76.0
+
+
+## A jump pressed mid-dash while running right also keeps its 72-cell rise: the dash's
+## horizontal speed must not carry into the rise.
+func test_running_dash_jump_rises_72() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 1)
+	Input.action_release(&"dash")
+	var start := player.position
+	Input.action_press(&"jump")
+	var top := start.y
+	for i in 30:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+		if i == 1:
+			Input.action_release(&"jump")
+	Input.action_release(&"jump")
+	Input.action_release(&"move_right")
+	var rise := start.y - top
+	return rise >= 70.0 and rise <= 76.0
+
+
 func test_one_charge_no_air_jump() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
 	await _tap(&"jump")
