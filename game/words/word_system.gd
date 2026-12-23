@@ -1,6 +1,7 @@
 class_name WordSystem
 extends Node2D
-## Owns the words of the world: spawning, neighbour links, springy welds, snapping and glow.
+## Owns the words of the world: spawning, neighbour links, springy welds, snapping, carrying,
+## knocking loose and glow.
 ## Links, not positions, are the truth for parsing, so a wobbling sentence reads the same.
 
 signal rules_changed(table: RuleTable)
@@ -16,6 +17,13 @@ const BUCKET := 32.0
 const REACH := 24.0
 const STEPS: Array[Vector2] = [Vector2(16, 0), Vector2(0, 8)]  # by direction: RIGHT, DOWN
 const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+## A thrown word hitting a word this hard knocks it loose (unless it snaps instead).
+const KNOCK_SPEED := 150.0
+## A thrown word stops counting as thrown below this speed.
+const THROWN_SPEED := 20.0
+## Farthest a released piece is moved to find free space.
+const FREE_SEARCH := 32
+const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 
 var rules := RuleTable.build([])
 ## Set before adding to the tree.
@@ -26,10 +34,21 @@ var _slots: Array[WordSlot] = []
 var _changed := false
 ## Tiles that snapped or were moved this pass: their sweep is spent, so they sweep from where they are now.
 var _caught := {}
+## [struck, by] pairs from this tick's hits, settled after the snap pass.
+var _knocks: Array = []
+## Offsets within FREE_SEARCH, nearest first.
+static var _search: Array[Vector2] = []
 
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_snap_pass)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for t in _tiles:
+			if not t.get_parent():
+				t.free()  # carried: out of the tree, so nothing else frees it
 
 
 func add_word(text: StringName, top_left: Vector2, home_room: StringName) -> Word:
@@ -39,6 +58,7 @@ func add_word(text: StringName, top_left: Vector2, home_room: StringName) -> Wor
 	w.home_pos = Vector2i(top_left)
 	w.position = top_left + Vector2(Word.SIZE) / 2
 	add_child(w)
+	w.hit.connect(_on_hit.bind(w))
 	_tiles.append(w)
 	return w
 
@@ -149,6 +169,13 @@ func _snap_pass() -> void:
 							_try_link(o, t, d)
 	if _changed:
 		reparse()
+	for k: Array in _knocks:
+		if not group_of(k[0]).has(k[1]):
+			knock(k[0])
+	_knocks.clear()
+	for t in live:
+		if t is Word and t.thrown and t.get_mass() > 0.0 and t.linear_velocity.length() < THROWN_SPEED:
+			t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 
 
 func _bucket(buckets: Dictionary, p: Vector2) -> Array:
@@ -271,3 +298,104 @@ func _weld(a: Word, b: Word, rest: Vector2, at: Vector2) -> PixelWeldJoint:
 	if b:
 		joint.body_b = joint.get_path_to(b)
 	return joint
+
+
+# --- carrying and knocking -------------------------------------------------------------------
+
+func nearest_word(pos: Vector2, reach: float) -> Word:
+	var best: Word = null
+	for t in _tiles:
+		if t is Word and not t.carried and t.is_inside_tree() and t.global_position.distance_to(pos) <= reach:
+			best = t
+			reach = t.global_position.distance_to(pos)
+	return best
+
+
+## Frees every weld touching `word`, clears the links on both sides and leaves its slot.
+func unlink_all(word: Word) -> void:
+	for d in 4:
+		if word.links[d]:
+			word.links[d].links[(d + 2) % 4] = null
+			word.links[d] = null
+	for n: Node2D in word.welds:
+		word.welds[n].free()
+		if n is Word:
+			n.welds.erase(word)
+	word.welds.clear()
+	if word.slot:
+		word.slot.weld.free()
+		word.slot.weld = null
+		word.slot.occupant = null
+		word.slot = null
+	reparse()
+
+
+func knock(word: Word) -> void:
+	if not word.carried:
+		unlink_all(word)
+
+
+## Takes `word` out of the world: with its whole group when asked and the group isn't anchored,
+## else alone. The piece's welds and sentences stay. The grabbed word comes first.
+func grab(word: Word, whole_group: bool) -> Array[Word]:
+	var piece: Array[Word] = [word]
+	var group := group_of(word)
+	if whole_group and not is_fixed_group(group):
+		for t: Word in group:
+			if t != word:
+				piece.append(t)
+	else:
+		unlink_all(word)
+	for w in piece:
+		w.carried = true
+		remove_child(w)  # its weld nodes stay, so the welds come back on release
+	return piece
+
+
+## Word -> centre offset from piece[0].
+func piece_layout(piece: Array[Word]) -> Dictionary:
+	var grid := group_of(piece[0])
+	var out := {}
+	for w in piece:
+		out[w] = Vector2(grid[w] * Word.SIZE)
+	return out
+
+
+## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits.
+func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
+	var layout := piece_layout(piece)
+	var at := _free_spot(layout.values(), centre)
+	for w in piece:
+		add_child(w)
+		w.global_position = at + layout[w]
+		w.carried = false
+		w.thrown = velocity != Vector2.ZERO
+		# a body joins on its next physics frame; velocity set before that is lost
+		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
+
+
+## `centre` if every offset's word rect is free there, else the nearest free shift of it within
+## FREE_SEARCH, else `centre`.
+## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
+func _free_spot(offsets: Array, centre: Vector2) -> Vector2:
+	if _search.is_empty():
+		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
+			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
+				if x * x + y * y <= FREE_SEARCH * FREE_SEARCH:
+					_search.append(Vector2(x, y))
+		_search.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+	var sizes := PackedVector2Array()
+	for o in offsets:
+		sizes.append(Vector2(Word.SIZE))
+	for s in _search:
+		var centres := PackedVector2Array()
+		for o: Vector2 in offsets:
+			centres.append(centre + s + o)
+		if not world.probe_boxes(centres, sizes, BLOCKING).has(1):
+			return centre + s
+	return centre
+
+
+func _on_hit(other: Object, _point: Vector2, _normal: Vector2, speed: float, struck: Word) -> void:
+	if other is Word and other.thrown and speed >= KNOCK_SPEED:
+		_knocks.append([struck, other])
