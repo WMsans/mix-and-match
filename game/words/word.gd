@@ -26,6 +26,8 @@ var glowing := false:
 		queue_redraw()
 var thrown := false
 var carried := false
+## Where a knock left it (null = free to snap). It snaps again once it has moved away.
+var knocked_at: Variant = null
 
 
 func _init() -> void:

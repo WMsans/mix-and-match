@@ -93,8 +93,8 @@ func test_release_into_wall_finds_space() -> bool:
 	return w.is_inside_tree() and not w.carried and blocked == PackedByteArray([0])
 
 
-## 2 -> UP can't neighbour, so the throw can't snap: it knocks 2 loose. (2 still touches IS, so
-## the next snap pass links IS -> 2 again: the loose state is only seen between ticks.)
+## 2 -> UP can't neighbour, so the throw can't snap: it knocks 2 loose, and 2 stays loose
+## though it still touches IS's free end.
 func test_thrown_word_knocks_loose() -> bool:
 	var ws := _ws()
 	var row := await _row(ws, [&"JUMP", &"IS", &"2"])
@@ -104,7 +104,28 @@ func test_thrown_word_knocks_loose() -> bool:
 	for i in 20:
 		await Fixture.frames(tree, 1)
 		if _no_links(row[2]):
-			return row[0].links[Word.RIGHT] == row[1]
+			await Fixture.frames(tree, 30)
+			return _no_links(row[2]) and row[0].links[Word.RIGHT] == row[1]
+	return false
+
+
+## A knocked word snaps again once it has moved more than 4 cells away and come back.
+func test_knocked_word_snaps_after_moving_away() -> bool:
+	var ws := _ws()
+	var row := await _row(ws, [&"JUMP", &"IS", &"2"])
+	var home := row[2].global_position
+	ws.knock(row[2])
+	await Fixture.frames(tree, 10)
+	if not _no_links(row[2]):
+		return false
+	row[2].teleport(home + Vector2(0, -20))
+	await Fixture.frames(tree, 2)
+	row[2].teleport(home)
+	row[2].linear_velocity = Vector2.ZERO
+	for i in 10:
+		await Fixture.frames(tree, 1)
+		if row[1].links[Word.RIGHT] == row[2]:
+			return ws.rules.describe() == PackedStringArray(["JUMP IS 2"])
 	return false
 
 

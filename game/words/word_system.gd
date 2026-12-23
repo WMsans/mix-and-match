@@ -21,6 +21,8 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 const KNOCK_SPEED := 150.0
 ## A thrown word stops counting as thrown below this speed.
 const THROWN_SPEED := 20.0
+## A knocked word can't snap until its centre is farther than this from where it was knocked.
+const KNOCK_CLEAR := 4.0
 ## Farthest a released piece is moved to find free space.
 const FREE_SEARCH := 32
 const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
@@ -174,6 +176,8 @@ func _snap_pass() -> void:
 			knock(k[0])
 	_knocks.clear()
 	for t in live:
+		if t is Word and t.knocked_at != null and _pos(t).distance_to(t.knocked_at) > KNOCK_CLEAR:
+			t.knocked_at = null
 		if t is Word and t.thrown and t.get_mass() > 0.0 and t.linear_velocity.length() < THROWN_SPEED:
 			t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 
@@ -211,7 +215,7 @@ func _close(error: Vector2, d: int) -> bool:
 ## a -> b in direction d (RIGHT or DOWN).
 func _try_link(a: Node2D, b: Node2D, d: int) -> void:
 	var back := (d + 2) % 4
-	if a.links[d] or b.links[back]:
+	if a.links[d] or b.links[back] or _knocked(a) or _knocked(b):
 		return
 	var step := STEPS[d]
 	var error := _swept_error(a, b, step)
@@ -269,8 +273,12 @@ func _shift_group(t: Node2D, shift: Vector2, velocity: Vector2) -> bool:
 	return true
 
 
+func _knocked(t: Node2D) -> bool:
+	return t is Word and t.knocked_at != null
+
+
 func _try_slot(w: Node2D, s: WordSlot) -> void:
-	if not w is Word or w.slot or s.occupant:
+	if not w is Word or w.slot or s.occupant or _knocked(w):
 		return
 	var now := _pos(w) - s.global_position
 	var error := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, _prev(w) - s.global_position, now)
@@ -332,6 +340,7 @@ func unlink_all(word: Word) -> void:
 
 func knock(word: Word) -> void:
 	if not word.carried:
+		word.knocked_at = _pos(word)
 		unlink_all(word)
 
 
@@ -348,6 +357,7 @@ func grab(word: Word, whole_group: bool) -> Array[Word]:
 		unlink_all(word)
 	for w in piece:
 		w.carried = true
+		w.knocked_at = null
 		remove_child(w)  # its weld nodes stay, so the welds come back on release
 	return piece
 
