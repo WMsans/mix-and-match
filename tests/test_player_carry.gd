@@ -141,6 +141,7 @@ func test_down_throw_in_air_clears_the_player() -> bool:
 	var s := await _carrying(200.0)
 	var player: Player = s[0]
 	var w: Word = s[2]
+	player.rules = Fixture.table(["JUMP IS 1"])  # no count sentence, no jump
 	await _hold([&"jump"], 1)
 	await Fixture.frames(tree, 4)
 	if player.is_on_floor():
@@ -158,6 +159,7 @@ func test_down_diagonal_throw_in_air() -> bool:
 	var s := await _carrying(200.0)
 	var player: Player = s[0]
 	var w: Word = s[2]
+	player.rules = Fixture.table(["JUMP IS 1"])  # no count sentence, no jump
 	await _hold([&"jump"], 1)
 	await Fixture.frames(tree, 4)
 	await _hold([&"move_down", &"move_right", &"grab"], 2)
