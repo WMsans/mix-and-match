@@ -30,6 +30,10 @@ than fixtures. Two users:
 
 ## Non-goals
 
+- Rebuilding anything the Godot editor already does (director's rule): snapping, running the
+  game (F5, which saves first), deleting files (FileSystem dock), editing `world.tres`
+  (Inspector), undo for node edits.
+
 - A standalone editor program (dropped).
 - Placing or editing nodes through the plugin: that is plain Godot.
 - Undo inside the World tab (see "World tab").
@@ -116,11 +120,9 @@ Rules (designer calls):
 - Format nodes are **direct children** of the `Room` root. Nesting (grouping nodes under a
   folder node) can be allowed later without breaking files.
 - A node's `position` is in room-local cells and must be **whole numbers**; rotation and
-  scale must be default. **In the editor**, every format node snaps its own position to the
-  nearest whole cell whenever it is moved (designer call: Godot's 2D snapping is off by
-  default, so otherwise nearly every hand-placed node would be an error). **The loader** stays
-  strict: a file with a fractional position (hand- or agent-edited) is an error, never
-  rounded.
+  scale must be default. Anything else is an error, never rounded. Nodes do **not** snap
+  themselves: the director uses Godot's own 2D snapping (grid snap, step 1) when placing them
+  (director's call).
 - Any child that is not a format class is an error ("unknown node"), so every room stays
   fully readable by the loader.
 - `RoomWord.text` is shown as a dropdown of the vocabulary in the Inspector
@@ -160,7 +162,7 @@ folder is fixed at `res://levels`.
 ### World tab (main screen, next to 2D / 3D / Script)
 
 ```
- 2D  3D  Script  [World]                          [▶ Play] [Check]
+ 2D  3D  Script  [World]                                   [Check]
 ┌──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┐
 │  │  │  │  │  │  │  │  │  │  │  │  │  │  │
 ├──┼──┼──┼──┼──┼──┼──┼──┼──┼──┼──┼──┼──┼──┤
@@ -182,12 +184,12 @@ folder is fixed at `res://levels`.
 - **New room:** click an empty screen, enter an id; creates `<id>.tscn` (a `Room` root
   covering that screen) and `<id>.png` (all bedrock).
 - **Open:** double-click a room to open its scene in the 2D view.
-- **Delete:** from a context menu, with confirmation; both files go to the system trash
-  (`OS.move_to_trash`).
-- **Play** saves all open scenes, then runs the main scene (`res://levels`).
+- **Delete** is Godot's: delete `<id>.tscn` and `<id>.png` in the FileSystem dock.
+- **Play** is Godot's Run (F5): it saves open scenes, then runs the main scene on
+  `res://levels`.
 - **Check** runs the loader and lists errors and warnings; clicking one opens its room.
   The list also refreshes after every World tab change.
-- **Files and open scenes:** before a move, resize or delete, the plugin saves open scenes;
+- **Files and open scenes:** before a move or resize, the plugin saves open scenes;
   afterwards it reloads any open scene it changed. Moves write only the `.tscn`; resizes
   write both files.
 - **Undo:** none in this tab (moves are reversed by dragging back; shrinking asks first).
