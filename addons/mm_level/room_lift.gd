@@ -5,5 +5,5 @@ extends RoomObject
 @export var rect: Rect2i
 @export var axis: RoomObject.Axis = RoomObject.Axis.V
 @export var bolted: bool
-## Far end of the track, as a room-local position.
+## (min, max) travel offset in cells along `axis`, from the lift's placed position (its home dock).
 @export var track: Vector2i

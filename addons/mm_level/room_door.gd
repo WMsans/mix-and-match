@@ -4,5 +4,5 @@ extends RoomObject
 
 @export var rect: Rect2i
 @export var axis: RoomObject.Axis = RoomObject.Axis.V
-## Bolted doors are held in place until a word frees them.
+## Bolted doors are never moved by direction sentences; they keep their noun type.
 @export var bolted: bool
