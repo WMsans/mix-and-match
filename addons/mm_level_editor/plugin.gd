@@ -86,6 +86,7 @@ func _on_scene_changed(root: Node) -> void:
 	_stroke_room = room
 	_load_room(room)
 	brush.visible = true
+	EditorInterface.edit_node(room)
 
 
 static func _load_room(room: Room) -> void:
@@ -130,8 +131,13 @@ func _edited_room() -> Room:
 	return null
 
 
-func _mouse_cell(room: Room, mouse_pos: Vector2) -> Vector2i:
-	var local: Vector2 = room.get_global_transform_with_canvas().affine_inverse() * mouse_pos
+static func _room_to_viewport(room: Room) -> Transform2D:
+	return room.get_viewport().get_global_canvas_transform() \
+			* room.get_global_transform_with_canvas()
+
+
+static func _mouse_cell(room: Room, mouse_pos: Vector2) -> Vector2i:
+	var local: Vector2 = _room_to_viewport(room).affine_inverse() * mouse_pos
 	return Vector2i(local.floor())
 
 
@@ -264,7 +270,7 @@ func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
 		return
 	if brush.tool != LevelBrush.Tool.RECT and brush.tool != LevelBrush.Tool.LINE:
 		return
-	var xform := _stroke_room.get_global_transform_with_canvas()
+	var xform := _room_to_viewport(_stroke_room)
 	var outline := Color(1, 1, 1, 0.9)
 	if brush.tool == LevelBrush.Tool.RECT:
 		var lo := Vector2i(mini(_stroke_from.x, _stroke_to.x), mini(_stroke_from.y, _stroke_to.y))

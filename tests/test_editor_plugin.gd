@@ -85,6 +85,23 @@ func test_load_room_keeps_unsaved_matter() -> bool:
 	return ok
 
 
+func test_mouse_cell_uses_editor_canvas_transform() -> bool:
+	var script: Script = load("res://addons/mm_level_editor/plugin.gd")
+	if script == null:
+		printerr("plugin.gd missing or unreadable")
+		return false
+	var packed := ResourceLoader.load("res://levels/rooms/C-01.tscn", "",
+			ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var room := packed.instantiate() as Room
+	tree.root.add_child(room)
+	var viewport := room.get_viewport()
+	viewport.global_canvas_transform = Transform2D(Vector2(2, 0), Vector2(0, 2), Vector2(10, 20))
+	var cell: Vector2i = script.call("_mouse_cell", room, Vector2(16.5, 28.5))
+	viewport.global_canvas_transform = Transform2D.IDENTITY
+	room.free()
+	return expect(cell, Vector2i(3, 4), "mouse cell with pan/zoom")
+
+
 func test_world_view_loads() -> bool:
 	var script: Script = load("res://addons/mm_level_editor/world_view.gd")
 	if script == null:
