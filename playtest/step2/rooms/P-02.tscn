@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_ox5pl"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_ai2wu"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_1vv7k"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_mclf3"]
+
+[node name="P-02" type="Node2D" unique_id=1410016244]
+script = ExtResource("1_ox5pl")
+screens = Rect2i(1, 0, 1, 1)
+
+[node name="w" type="Node2D" parent="." unique_id=831725071]
+position = Vector2(20, 240)
+script = ExtResource("2_ai2wu")
+
+[node name="Word1" type="Node2D" parent="." unique_id=1726619128]
+position = Vector2(30, 232)
+script = ExtResource("3_1vv7k")
+text = &"JUMP"
+
+[node name="Word2" type="Node2D" parent="." unique_id=1936531012]
+position = Vector2(49, 232)
+script = ExtResource("3_1vv7k")
+text = &"IS"
+
+[node name="Word3" type="Node2D" parent="." unique_id=232207428]
+position = Vector2(68, 232)
+script = ExtResource("3_1vv7k")
+text = &"1"
+
+[node name="Word4" type="Node2D" parent="." unique_id=1942233339]
+position = Vector2(87, 232)
+script = ExtResource("3_1vv7k")
+text = &"UP"
+
+[node name="Word5" type="Node2D" parent="." unique_id=454254495]
+position = Vector2(106, 232)
+script = ExtResource("3_1vv7k")
+text = &"DOWN"
+
+[node name="Word6" type="Node2D" parent="." unique_id=1925844954]
+position = Vector2(125, 232)
+script = ExtResource("3_1vv7k")
+text = &"CLIMB"
+
+[node name="Word7" type="Node2D" parent="." unique_id=609232259]
+position = Vector2(144, 232)
+script = ExtResource("3_1vv7k")
+text = &"DIG"
+
+[node name="Word8" type="Node2D" parent="." unique_id=1517954362]
+position = Vector2(330, 110)
+script = ExtResource("3_1vv7k")
+text = &"DASH"
+anchored = true
+
+[node name="Word9" type="Node2D" parent="." unique_id=884994159]
+position = Vector2(330, 118)
+script = ExtResource("3_1vv7k")
+text = &"IS"
+anchored = true
+
+[node name="Slot10" type="Node2D" parent="." unique_id=571843196]
+position = Vector2(330, 126)
+script = ExtResource("4_mclf3")

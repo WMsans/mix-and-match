@@ -196,7 +196,11 @@ func _pos(t: Node2D) -> Vector2:
 func _prev(t: Node2D) -> Vector2:
 	if t is FixedWord or _caught.has(t):
 		return _pos(t)
-	return t.get_previous_position()
+	var prev: Vector2 = t.get_previous_position()
+	# A body outside the active zone has not stepped yet and reports (0, 0); don't sweep from there.
+	if prev == Vector2.ZERO and _pos(t) != Vector2.ZERO:
+		return _pos(t)
+	return prev
 
 
 ## Offset error (actual - wanted) of b against a at the closest point of their relative path
