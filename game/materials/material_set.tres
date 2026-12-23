@@ -10,9 +10,10 @@
 [ext_resource type="PixelMaterial" path="res://game/materials/smoke.tres" id="1_smoke"]
 [ext_resource type="PixelMaterial" path="res://game/materials/ice.tres" id="1_ice"]
 [ext_resource type="PixelMaterial" path="res://game/materials/bedrock.tres" id="1_bedrock"]
+[ext_resource type="PixelMaterial" path="res://game/materials/word.tres" id="1_word"]
 [ext_resource type="PixelReaction" path="res://addons/noita_engine/demo/resources/materials/water_lava.tres" id="2_water_lava"]
 [ext_resource type="PixelReaction" path="res://addons/noita_engine/demo/resources/materials/water_fire.tres" id="2_water_fire"]
 
 [resource]
-materials = Array[PixelMaterial]([ExtResource("1_rock"), ExtResource("1_wood"), ExtResource("1_sand"), ExtResource("1_water"), ExtResource("1_lava"), ExtResource("1_fire"), ExtResource("1_steam"), ExtResource("1_smoke"), ExtResource("1_ice"), ExtResource("1_bedrock")])
+materials = Array[PixelMaterial]([ExtResource("1_rock"), ExtResource("1_wood"), ExtResource("1_sand"), ExtResource("1_water"), ExtResource("1_lava"), ExtResource("1_fire"), ExtResource("1_steam"), ExtResource("1_smoke"), ExtResource("1_ice"), ExtResource("1_bedrock"), ExtResource("1_word")])
 reactions = Array[PixelReaction]([ExtResource("2_water_lava"), ExtResource("2_water_fire")])
