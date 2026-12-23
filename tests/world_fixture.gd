@@ -29,3 +29,17 @@ static func make(tree: SceneTree, img: Image, follow: Node2D) -> PixelWorld:
 static func frames(tree: SceneTree, n: int) -> void:
 	for i in n:
 		await tree.physics_frame
+
+
+## Rule table from sentence lines; each line is its own horizontal chain of words.
+static func table(lines: Array[String]) -> RuleTable:
+	var texts: Array[StringName] = []
+	var right := PackedInt32Array()
+	var down := PackedInt32Array()
+	for line in lines:
+		var words := line.split(" ")
+		for i in words.size():
+			texts.append(StringName(words[i]))
+			right.append(texts.size() if i < words.size() - 1 else -1)
+			down.append(-1)
+	return RuleTable.build(RuleParser.parse(texts, right, down))
