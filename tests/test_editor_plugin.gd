@@ -83,6 +83,40 @@ func test_load_room_keeps_unsaved_matter() -> bool:
 	return ok
 
 
+func test_world_view_loads() -> bool:
+	var script: Script = load("res://addons/mm_level_editor/world_view.gd")
+	if script == null:
+		printerr("world_view.gd missing or unreadable")
+		return false
+	if not script.can_instantiate():
+		printerr("world_view.gd cannot be instantiated")
+		return false
+	return true
+
+
+func test_hit_modes() -> bool:
+	var script: Script = load("res://addons/mm_level_editor/world_view.gd")
+	if script == null:
+		printerr("world_view.gd missing or unreadable")
+		return false
+	var screens := Rect2i(1, 1, 2, 1)
+	var cell := Vector2(48, 27)
+	var ok := expect(script.call("hit", screens, cell, Vector2(96, 40.5)), "move", "centre")
+	ok = ok and expect(script.call("hit", screens, cell, Vector2(49, 40)), "left", "left edge")
+	ok = ok and expect(script.call("hit", screens, cell, Vector2(143, 54)), "bottom_right",
+			"bottom-right corner")
+	return ok
+
+
+func test_drag_rect_min_size() -> bool:
+	var script: Script = load("res://addons/mm_level_editor/world_view.gd")
+	if script == null:
+		printerr("world_view.gd missing or unreadable")
+		return false
+	var result: Variant = script.call("drag_rect", Rect2i(4, 3, 2, 1), "right", Vector2i(-5, 0))
+	return expect(result, Rect2i(4, 3, 1, 1), "right resize clamped to width 1")
+
+
 func test_brush_apply_line_size() -> bool:
 	var script := brush_script()
 	if script == null:

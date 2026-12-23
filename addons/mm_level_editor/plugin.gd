@@ -5,6 +5,7 @@ extends EditorPlugin
 const LEVELS := "res://levels"
 
 var brush: LevelBrush
+var world_view: WorldView
 var _dragging := false
 var _stroke_room: Room
 var _stroke_from := Vector2i.ZERO
@@ -22,15 +23,57 @@ func _enter_tree() -> void:
 	if session != null:
 		brush.set_palette(session.world.palette)
 		brush.color = session.bedrock()
+	world_view = WorldView.new()
+	world_view.name = "WorldView"
+	world_view.visible = false
+	var main_screen := EditorInterface.get_editor_main_screen()
+	if main_screen != null:
+		main_screen.add_child.call_deferred(world_view)
 	scene_changed.connect(_on_scene_changed)
+	resource_saved.connect(_on_resource_saved)
 
 
 func _exit_tree() -> void:
 	if scene_changed.is_connected(_on_scene_changed):
 		scene_changed.disconnect(_on_scene_changed)
+	if resource_saved.is_connected(_on_resource_saved):
+		resource_saved.disconnect(_on_resource_saved)
 	if is_instance_valid(brush):
 		remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, brush)
 		brush.queue_free()
+	if is_instance_valid(world_view):
+		if world_view.get_parent() != null:
+			world_view.get_parent().remove_child(world_view)
+		world_view.free()
+	world_view = null
+
+
+func _has_main_screen() -> bool:
+	return true
+
+
+func _get_plugin_name() -> String:
+	return "World"
+
+
+func _get_plugin_icon() -> Texture2D:
+	var theme := EditorInterface.get_editor_theme()
+	if theme == null:
+		return null
+	return theme.get_icon("World2D", "EditorIcons")
+
+
+func _make_visible(visible: bool) -> void:
+	if not is_instance_valid(world_view):
+		return
+	world_view.visible = visible
+	if visible:
+		world_view.refresh()
+
+
+func _on_resource_saved(_resource: Resource) -> void:
+	if is_instance_valid(world_view):
+		world_view.refresh()
 
 
 func _handles(_o: Object) -> bool:
