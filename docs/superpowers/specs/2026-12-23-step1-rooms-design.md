@@ -179,8 +179,8 @@ reset every room the player leaves, breaking GDD §5 ("matter persists").
    API shape is the builder's call.
 3. **Keep the whole arena loaded.** In arena mode, load every chunk at startup and never
    evict. About 5,300 chunks of 64×64: ~175 MB of cells (GDD §12 already budgets this).
-   Chunk textures and canvas items exist only for chunks near the camera, so off-screen
-   chunks cost memory but no rendering. Startup fills the whole world once.
+   A chunk's texture is created the first time it comes near the camera and is updated only
+   while near it, so unexplored and off-screen chunks cost memory but no rendering. Startup fills the whole world once.
 4. **Sleep away from the player in arena mode.** The simulator already supports an active
    rectangle where everything outside sleeps and later resumes from where it stopped
    (`Simulator::set_active_rect`), but arena mode never sets one. Use the same active
@@ -198,8 +198,8 @@ reset every room the player leaves, breaking GDD §5 ("matter persists").
 - **World scene** (`game/main.tscn`): builds the `PixelWorld` from the loader's result,
   spawns placeholders for words (a labelled 16×8 block, static in this step) and objects
   (an outlined rectangle with its kind), and spawns the player at the start entrance.
-- **Player:** the addon's `PixelCharacter` and `CharacterSystem`, copied into the game
-  (the addon says demo scripts are example data). Walk and a single hard-coded jump; step 2
+- **Player:** the addon's `PixelCharacter` and `CharacterSystem`, used where they sit in
+  our copy of the addon (copying them would declare their `class_name`s twice). Walk and a single hard-coded jump; step 2
   replaces the jump with rules. Hitbox 8×16, numbers from the region docs (run 480 c/s,
   gravity 6400 c/s², jump rise 72c).
 - **Camera:** a plain `Camera2D` following the player, limits set to the world bounds. Room
