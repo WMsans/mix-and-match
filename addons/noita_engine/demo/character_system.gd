@@ -106,6 +106,10 @@ func _on_bodies_stepped() -> void:
 		last_tick_usec = Time.get_ticks_usec() - start
 		return
 
+	for character: PixelCharacter in _characters:
+		if character.body_size != character._turned(character.hitbox_size):
+			character._turn()  # a turn that had no room tries again
+
 	var to_world := _world.get_global_transform().affine_inverse()
 	var to_global := _world.get_global_transform()
 	var sizes := PackedVector2Array()
@@ -233,8 +237,10 @@ func _on_bodies_stepped() -> void:
 	var materials: PackedStringArray = scanned.liquid_material
 
 	# 5. Unstick. A box overlapping solid cells (painted over, or shoved in) rises 1..64
-	#    cells away from its floor; failing that it moves 1..32 cells to either side. Rare, so the long candidate
-	#    lists are affordable, and they all go in one query per direction.
+	#    cells away from its floor; failing that it moves 1..32 cells to either side, but only
+	#    where no solid cell lies between it and the spot (it slides out of the cells it is in,
+	#    never through a wall). Rare, so the long candidate lists are affordable, and they all go
+	#    in one query per direction.
 	var buried := PackedInt32Array()
 	for i: int in count:
 		if solids[i] > 0:
@@ -267,17 +273,22 @@ func _on_bodies_stepped() -> void:
 			var across_owner := PackedInt32Array()
 			for i: int in sideways:
 				var side := _across(_characters[i]._frame)
+				var length := sizes[i].dot(side)  # the box's extent along the move
+				var width := sizes[i] - side * length
 				for k: int in range(1, UNSTICK_SIDE + 1):
 					for dir: int in [-1, 1]:
+						# the spot, then the gap between the box and it (the spot again when they touch)
 						across.append(pos[i] + side * dir * k)
 						across_sizes.append(sizes[i])
+						across.append(pos[i] + side * dir * k * 0.5 if k > length else pos[i] + side * dir * k)
+						across_sizes.append(width + side * (k - length) if k > length else sizes[i])
 						across_owner.append(i)
 			var across_blocked: PackedByteArray = _world.probe_boxes(across, across_sizes, SOLID)
-			for c: int in across_blocked.size():
+			for c: int in across_owner.size():
 				var i := across_owner[c]
-				if across_blocked[c] != 0 or freed.has(i):
+				if across_blocked[2 * c] != 0 or across_blocked[2 * c + 1] != 0 or freed.has(i):
 					continue
-				pos[i] = across[c]
+				pos[i] = across[2 * c]
 				freed[i] = true
 		if not freed.is_empty():
 			scanned = _world.scan_boxes(pos, sizes)  # measure again where they ended up

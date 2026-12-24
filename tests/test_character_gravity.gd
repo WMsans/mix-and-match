@@ -78,3 +78,41 @@ func test_turn_in_narrow_shaft_moves_to_fit() -> bool:
 	var later: Dictionary = world.scan_boxes([c.global_position], [Vector2(c.body_size)])
 	return (was_in_shaft and c.body_size == Vector2i(16, 8) and now.solid[0] == 0 and now.powder[0] == 0
 		and later.solid[0] == 0 and c.is_on_floor())
+
+
+## Review Focus 4: the same turn in a deep 8-wide shaft whose right wall is 2 cells thick, with open
+## space behind it. The turned box would fit 14 cells right, but only through the wall: the
+## character keeps its upright box and stays in the shaft.
+func test_turn_never_jumps_through_thin_wall() -> bool:
+	var img := Fixture.image(256, 256)
+	img.fill_rect(Rect2i(0, 0, 256, 256), Fixture.ROCK)
+	img.fill_rect(Rect2i(100, 40, 8, 80), Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(110, 40, 90, 80), Color(0, 0, 0, 0))
+	var c := PixelCharacter.new()
+	c.position = Vector2(104, 100)
+	var world := Fixture.make(tree, img, c)
+	await Fixture.frames(tree, 20)
+	var settled := absf(c.position.y - 112.0) <= 0.5
+	c.floor_dir = Vector2i(-1, 0)
+	c.gravity_direction = Vector2(-1, 0)
+	await Fixture.frames(tree, 30)
+	var scan: Dictionary = world.scan_boxes([c.global_position], [Vector2(c.body_size)])
+	return settled and c.body_size == Vector2i(8, 16) and c.position.x < 108.0 and scan.solid[0] == 0
+
+
+## Rock painted over a character with 100 rows of rock above it, a dead end on its left and a 2-cell
+## pillar on its right with open tunnel behind: rising fails, and the sideways unstick won't pass the
+## pillar, so it stays where it is.
+func test_unstick_never_passes_a_wall() -> bool:
+	var img := Fixture.image(256, 256)
+	img.fill_rect(Rect2i(0, 0, 256, 256), Fixture.ROCK)
+	img.fill_rect(Rect2i(112, 100, 8, 40), Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(122, 100, 120, 40), Color(0, 0, 0, 0))
+	var c := PixelCharacter.new()
+	c.position = Vector2(116, 132)
+	var world := Fixture.make(tree, img, c)
+	await Fixture.frames(tree, 20)
+	var standing := absf(c.position.y - 132.0) <= 0.5 and c.is_on_floor()
+	world.fill_rect(Rect2i(112, 100, 8, 40), &"rock")
+	await Fixture.frames(tree, 10)
+	return standing and c.position.x < 120.0

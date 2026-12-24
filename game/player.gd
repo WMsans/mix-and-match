@@ -31,8 +31,6 @@ const GRAB_REACH := 16.0
 const THROW_SPEED := 946.0
 ## Up-diagonal throws leave this far above horizontal (70 degrees).
 const UP_DIAGONAL := deg_to_rad(70.0)
-## A carried piece rides this far above the head: its bottom row's centre.
-const CARRY_LIFT := Vector2(0, -12)
 ## A dash or dig moves this fast; Box2D's cap.
 const DASH_SPEED := 960.0
 const DASH_LEN := 32.0
@@ -89,8 +87,6 @@ var _glide_with := &""
 var _grounded := false
 var _held := Node2D.new()
 var _layout := {}
-## A piece reaching below its first word is lifted by this, so it never starts inside the player.
-var _lift := Vector2.ZERO
 var _sprite := ColorRect.new()
 
 
@@ -466,7 +462,6 @@ func _grab_or_release(dir: float) -> void:
 		if w:
 			carried = words.grab(w, dir == 0.0)
 			_layout = words.piece_layout(carried)
-			_lift = Vector2(0, -_layout.values().reduce(func(m: float, o: Vector2) -> float: return maxf(m, o.y), 0.0))
 			_held.queue_redraw()
 		return
 	var piece := carried
@@ -474,7 +469,8 @@ func _grab_or_release(dir: float) -> void:
 	_held.queue_redraw()
 	var held := _held_dir()
 	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
-		words.release(piece, position + _walk_axis() * facing * 12, Vector2.ZERO)
+		var side := _walk_axis() * facing
+		words.release(piece, position + side * _flush(side), Vector2.ZERO)
 		return
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
@@ -484,12 +480,29 @@ func _grab_or_release(dir: float) -> void:
 		aim = Vector2(aim.x * cos(UP_DIAGONAL), -sin(UP_DIAGONAL))  # up-diagonals fly steeper
 	# a word thrown down from above the head would hit the player, so it starts below the feet (and
 	# beside them on the floor, where release moves it out of the ground)
-	var at := position + to_world(CARRY_LIFT + _lift)
+	var at := position + _carry_offset()
 	if aim.y > 0.0:
-		at = position + to_world(Vector2(signf(aim.x) * 12.0, 12.0))
+		var side := to_world(Vector2(signf(aim.x), 0))
+		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
 	words.release(piece, at, to_world(aim.normalized()) * THROW_SPEED)
+
+
+## How far from the player's centre a word's centre sits flush against the hitbox along world axis `d`
+## (words never turn, the hitbox does).
+func _flush(d: Vector2) -> float:
+	return absf(d.dot(Vector2(body_size))) / 2.0 + absf(d.dot(Vector2(Word.SIZE))) / 2.0
+
+
+## Where the carried piece's first word rides, from the player's centre: above the head (away from the
+## floor), with the piece's nearest edge on the hitbox's, so a throw never starts inside the player.
+func _carry_offset() -> Vector2:
+	var up := -gravity_frame
+	var reach := 0.0  # how far the piece extends back towards the player from its first word
+	for o: Vector2 in _layout.values():
+		reach = maxf(reach, -o.dot(up))
+	return up * (_flush(up) + reach)
 
 
 func _draw_held() -> void:
 	for w: Word in carried:
-		Word.draw_tile(_held, to_world(CARRY_LIFT + _lift) + _layout[w], String(w.text), w.glowing, false)
+		Word.draw_tile(_held, _carry_offset() + _layout[w], String(w.text), w.glowing, false)

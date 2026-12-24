@@ -100,10 +100,15 @@ func test_throw_up_is_screen_up() -> bool:
 	if player.carried != [w]:
 		return false
 	await Fixture.frames(tree, 2)
+	var p0 := player.position
 	await _hold([&"move_up", &"grab"], 2)
+	# released on the first of those frames: the word starts clear of the turned hitbox, so it never shoves the player
+	var clear := not Rect2(w.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE).intersects(
+			Rect2(player.position - Vector2(player.body_size) / 2.0, player.body_size))
 	var y0 := w.global_position.y
 	await Fixture.frames(tree, 4)
-	return w.is_inside_tree() and w.global_position.y < y0 - 8.0 and w.linear_velocity.y < 0.0
+	return (clear and w.is_inside_tree() and w.global_position.y < y0 - 8.0 and w.linear_velocity.y < 0.0
+		and absf(player.position.x - p0.x) < 0.5)
 
 
 ## No GRAVITY sentence: the player hangs where it is and the walking keys do nothing.

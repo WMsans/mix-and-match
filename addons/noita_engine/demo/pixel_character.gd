@@ -24,8 +24,8 @@ const FIT_REACH := 16
 
 ## The side the character stands on: (0, 1) down, another cardinal, or (0, 0) with no gravity
 ## (it then keeps its last orientation). A horizontal floor turns `body_size` sideways; if the
-## turned box doesn't fit, the character moves to the nearest spot where it does. The pull
-## itself is `gravity_direction`'s.
+## turned box doesn't fit, the character moves to the nearest spot it can reach where it does, or
+## keeps its box until there is one (see `_turn`). The pull itself is `gravity_direction`'s.
 var floor_dir := Vector2i(0, 1):
 	set(value):
 		floor_dir = value
@@ -33,10 +33,7 @@ var floor_dir := Vector2i(0, 1):
 			return
 		_frame = value
 		proxy_floor = value
-		var size := _turned(hitbox_size)
-		if size != body_size:
-			_fit(size)
-			body_size = size
+		_turn()
 
 ## The last non-zero floor_dir: the frame walls, ceiling and unsticking are read in.
 var _frame := Vector2i(0, 1)
@@ -110,29 +107,49 @@ func _turned(size: Vector2i) -> Vector2i:
 	return size if _frame.x == 0 else Vector2i(size.y, size.x)
 
 
-## A joined character whose box of `size` would overlap blocking cells moves to the nearest
-## free spot 1..FIT_REACH cells away along either axis, against the floor first; it stays put
-## when there is none (CharacterSystem then digs it out).
-func _fit(size: Vector2i) -> void:
+## Turns `body_size` to stand on `_frame` when the turned box has room (see `_fit`); otherwise the
+## box stays as it is, and CharacterSystem calls this again every tick until it turns.
+func _turn() -> void:
+	var size := _turned(hitbox_size)
+	if size != body_size and _fit(size):
+		body_size = size
+
+
+## Room for a box of `size`: true if it fits where the character is, or after moving it to the
+## nearest free spot 1..FIT_REACH cells away along either axis (away from the floor first) that a
+## box no bigger than the old and the new one reaches without meeting a solid cell, so the move never
+## passes through a wall. False, and no move, when there is none. Always true before joining.
+func _fit(size: Vector2i) -> bool:
 	var world := get_world_node()
 	if _system == null or world == null:
-		return
+		return true
 	var at := get_body_position()
 	var box := Vector2(size)
 	if world.probe_boxes([at], [box], CharacterSystem.BLOCKS)[0] == 0:
-		return
+		return true
+	var core := Vector2(mini(size.x, body_size.x), mini(size.y, body_size.y))
 	var up := -Vector2(_frame)
 	var dirs := [up, -up, up.orthogonal(), -up.orthogonal()]
+	var starts := PackedVector2Array()
 	var spots := PackedVector2Array()
 	var boxes := PackedVector2Array()
+	var cores := PackedVector2Array()
 	for k in range(1, FIT_REACH + 1):
 		for d: Vector2 in dirs:
+			starts.append(at)
 			spots.append(at + d * k)
 			boxes.append(box)
+			cores.append(core)
 	var blocked := world.probe_boxes(spots, boxes, CharacterSystem.BLOCKS)
-	var free := blocked.find(0)
-	if free >= 0:
-		teleport(spots[free])
+	var swept: Dictionary = world.sweep_boxes(starts, spots, cores, CharacterSystem.SOLID)
+	if swept.is_empty():
+		return false
+	var stopped: PackedInt32Array = swept.stopped
+	for c: int in spots.size():
+		if blocked[c] == 0 and stopped[c] == 0:
+			teleport(spots[c])
+			return true
+	return false
 
 
 func _on_joined() -> void:
