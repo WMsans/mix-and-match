@@ -1,6 +1,7 @@
 #include "sim_rules.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 #include "rng.h"
@@ -69,43 +70,42 @@ int spread_of(const Mover& m) { return std::min<int>(m.mat.dispersion, MAX_DISPE
 // we started with) or stepped into a target that `step` proved exists.
 Cell* here(Mover& m, int lx, int ly) { return m.nb.cell(lx, ly); }
 
-void move_powder(Mover& m, int& lx, int& ly) {
-	const int v = next_speed(*here(m, lx, ly));
-	const int diag = dir_for(m, SALT_DIAGONAL);
-	if (run(m, lx, ly, 0, 1, v) > 0 || step(m, lx, ly, diag, 1) || step(m, lx, ly, -diag, 1)) {
-		set_cell_velocity(*here(m, lx, ly), v);
-		return;
-	}
-	set_cell_velocity(*here(m, lx, ly), 0);  // settled
-}
-
-void move_liquid(Mover& m, int& lx, int& ly) {
-	const int v = next_speed(*here(m, lx, ly));
-	const int diag = dir_for(m, SALT_DIAGONAL);
-	if (run(m, lx, ly, 0, 1, v) > 0 || step(m, lx, ly, diag, 1) || step(m, lx, ly, -diag, 1)) {
-		set_cell_velocity(*here(m, lx, ly), v);
-		return;
-	}
-	// Nothing below: spread sideways, keeping the fall speed for the next ledge.
+// One mover for powder, liquid and gas: it flows along the rule's direction (dx,dy), each
+// axis in {-1,0,1}. Cardinal d: a straight run of v cells, else the two slips d +- perpendicular
+// (hash-ordered); liquids then spread along the perpendicular, gases jitter along it first.
+// Diagonal d: a straight run, else the slips (dx,0) and (0,dy), and no further spread - the
+// slips walk the cell along floors and walls. (0,0) is still: no fall, spread or jitter.
+void move_flow(Mover& m, int& lx, int& ly, int dx, int dy) {
+	if (dx == 0 && dy == 0) return;
+	const MatClass cls = m.mat.cls;
+	const bool cardinal = dx == 0 || dy == 0;
+	const int px = std::abs(dy), py = std::abs(dx);  // perpendicular (cardinal only)
 	const int side = dir_for(m, SALT_SIDEWAYS);
 	const int spread = spread_of(m);
-	if (run(m, lx, ly, side, 0, spread) == 0) run(m, lx, ly, -side, 0, spread);
-}
-
-void move_gas(Mover& m, int& lx, int& ly) {
 	const int v = next_speed(*here(m, lx, ly));
-	const int diag = dir_for(m, SALT_DIAGONAL);
-	const int side = dir_for(m, SALT_SIDEWAYS);
-	const int spread = spread_of(m);
-	// Jitter: on half the ticks the gas drifts sideways before it rises.
-	if (hash_unit(hash5(m.seed, m.tick, m.wx, m.wy, SALT_GAS_JITTER)) < 0.5f &&
-	    run(m, lx, ly, side, 0, spread) > 0)
+
+	// Gas jitter: on half the ticks the gas drifts sideways before it moves along d.
+	if (cls == MatClass::Gas && cardinal &&
+	    hash_unit(hash5(m.seed, m.tick, m.wx, m.wy, SALT_GAS_JITTER)) < 0.5f &&
+	    run(m, lx, ly, side * px, side * py, spread) > 0)
 		return;
-	if (run(m, lx, ly, 0, -1, v) > 0 || step(m, lx, ly, diag, -1) || step(m, lx, ly, -diag, -1)) {
+
+	const int diag = dir_for(m, SALT_DIAGONAL);
+	const bool moved = run(m, lx, ly, dx, dy, v) > 0 ||
+		(cardinal ? step(m, lx, ly, dx + diag * px, dy + diag * py) ||
+		                step(m, lx, ly, dx - diag * px, dy - diag * py)
+		          : step(m, lx, ly, diag > 0 ? dx : 0, diag > 0 ? 0 : dy) ||
+		                step(m, lx, ly, diag > 0 ? 0 : dx, diag > 0 ? dy : 0));
+	if (moved) {
 		set_cell_velocity(*here(m, lx, ly), v);
 		return;
 	}
-	if (run(m, lx, ly, side, 0, spread) == 0) run(m, lx, ly, -side, 0, spread);
+	if (cls == MatClass::Powder) {
+		set_cell_velocity(*here(m, lx, ly), 0);  // settled
+	} else if (cardinal) {
+		// Blocked along d: spread sideways, keeping the speed for the next ledge.
+		if (run(m, lx, ly, side * px, side * py, spread) == 0) run(m, lx, ly, -side * px, -side * py, spread);
+	}
 }
 
 }  // namespace
@@ -126,9 +126,8 @@ void update_cell(Neighborhood& nb, int lx, int ly, uint32_t tick, uint32_t seed,
 		// The cell is only ever handed to us from nb's centre chunk, so its world position
 		// (the hash key) comes from that chunk's coord.
 		Mover m{nb, mt, def, tick, seed, centre.x * CHUNK + lx, centre.y * CHUNK + ly};
-		if (def.cls == MatClass::Powder) move_powder(m, lx, ly);
-		else if (def.cls == MatClass::Liquid) move_liquid(m, lx, ly);
-		else move_gas(m, lx, ly);
+		const MatterRule& rule = mt.rule(self->mat);
+		move_flow(m, lx, ly, rule.dx, rule.dy);
 	}
 	// Solid: never moves.
 

@@ -85,3 +85,98 @@ func test_unknown_material_ignored() -> bool:
 	world.set_matter_rules({&"nope": {}})
 	world.step(60)
 	return world.get_material_at(Vector2i(128, FLOOR_Y - 1)) == &"sand"
+
+
+## Mean position and count of one material over the whole arena.
+func _centroid(world: PixelWorld, mat: StringName) -> Vector3:
+	var sum := Vector2.ZERO
+	var n := 0
+	for y in 128:
+		for x in 256:
+			if world.get_material_at(Vector2i(x, y)) == mat:
+				sum += Vector2(x, y)
+				n += 1
+	return Vector3(sum.x / maxf(n, 1), sum.y / maxf(n, 1), n)
+
+
+## Every cell position holding `mat`, in scan order.
+func _cells(world: PixelWorld, mat: StringName) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for y in 128:
+		for x in 256:
+			if world.get_material_at(Vector2i(x, y)) == mat:
+				out.append(Vector2(x, y))
+	return out
+
+
+func test_sand_left_moves_left() -> bool:
+	var world := _world()
+	world.fill_rect(Rect2i(120, 60, 10, 10), &"sand")
+	world.set_matter_rules({&"sand": {direction = Vector2i(-1, 0)}})
+	world.step(120)
+	var c := _centroid(world, &"sand")
+	return c.z == 100 and c.x < 12.0 and _count(world, Rect2i(0, 0, 14, 128), &"sand") == 100
+
+
+func test_sand_down_left_pours_diagonally() -> bool:
+	var world := _world()
+	world.fill_rect(Rect2i(120, 20, 10, 10), &"sand")
+	var before := _centroid(world, &"sand")
+	world.set_matter_rules({&"sand": {direction = Vector2i(-1, 1)}})
+	world.step(20)
+	var after := _centroid(world, &"sand")
+	var dx := before.x - after.x
+	var dy := after.y - before.y
+	return dx > 5.0 and dy > 5.0 and absf(dx - dy) < 0.5 * maxf(dx, dy)
+
+
+func test_water_up_rises() -> bool:
+	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(100, 100, 20, 20), Fixture.WATER))
+	world.set_matter_rules({&"water": {direction = Vector2i(0, -1)}})
+	world.step(120)
+	var c := _centroid(world, &"water")
+	return c.z == 400 and c.y < 12.0 and _count(world, Rect2i(0, 0, 256, 14), &"water") == 400
+
+
+func test_still_water_stays() -> bool:
+	var world := _world(_water_column)
+	world.set_matter_rules({&"water": {direction = Vector2i.ZERO}})
+	world.step(60)
+	return _count(world, Rect2i(100, 40, 10, 20), &"water") == 200
+
+
+func test_gas_follows_rule() -> bool:
+	var world := _world()
+	world.fill_rect(Rect2i(120, 50, 6, 6), &"steam")
+	world.set_matter_rules({&"steam": {direction = Vector2i(0, 1)}})
+	world.step(120)
+	var c := _centroid(world, &"steam")
+	return c.z > 0 and c.y > 64.0
+
+
+func test_direction_change_restarts_speed() -> bool:
+	# Isolated drops (no neighbours to block or spread into) so only the speed matters.
+	var world := _world(func(img: Image) -> void:
+		for i in 10:
+			img.set_pixel(100 + 4 * i, 40, Fixture.WATER))
+	world.step(8)  # still falling: each drop carries speed ~8
+	var before := _cells(world, &"water")
+	world.set_matter_rules({&"water": {direction = Vector2i(0, -1)}})
+	world.step(1)
+	var after := _cells(world, &"water")
+	if before.size() != 10 or after.size() != 10:
+		return false
+	for i in 10:  # scan order is row-major, so drops keep their order; the x column is fixed
+		if absf(after[i].y - before[i].y) > 1.0 or after[i].x != before[i].x:
+			return false
+	return true
+
+
+func test_diagonal_water_settles() -> bool:
+	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(120, 60, 12, 12), Fixture.WATER))
+	world.set_matter_rules({&"water": {direction = Vector2i(-1, 1)}})
+	world.step(300)
+	var snap := _cells(world, &"water")
+	world.step(30)
+	return snap == _cells(world, &"water") and snap.size() == 144 \
+			and world.get_material_at(Vector2i(0, FLOOR_Y - 1)) == &"water"
