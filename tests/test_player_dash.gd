@@ -51,3 +51,39 @@ func test_zero_g_dash_stops() -> bool:
 	await _b._hold([&"dash"], 1)
 	await Fixture.frames(tree, 14)
 	return player._state == Player.State.NORMAL and player.velocity.length() < 1.0 and not player._auto_jump
+
+
+## Celeste's DashCooldown: a press right after a dash waits until 0.2 s after the burst began.
+func test_dash_cooldown_delays_press() -> bool:
+	var player := await _setup(["DASH IS 2", "DASH NEEDS GROUND"])
+	player.teleport(Vector2(60, 40))
+	await Fixture.frames(tree, 1)
+	await _b._hold([&"dash"], 1)
+	var burst := -1
+	var second := -1
+	var was_normal := false
+	for i in 40:
+		await Fixture.frames(tree, 1)
+		if burst < 0 and player._freeze < 0.008 and player._state == Player.State.DASH:  # half a tick: float residue
+			burst = i
+		if burst >= 0 and player._state == Player.State.NORMAL and not was_normal:
+			was_normal = true
+			Input.action_press(&"dash")  # pressed the tick the dash ends
+		elif was_normal and Input.is_action_pressed(&"dash"):
+			Input.action_release(&"dash")
+		if was_normal and second < 0 and player._state == Player.State.DASH:
+			second = i
+	Input.action_release(&"dash")
+	return second - burst >= 12 and second - burst <= 14
+
+
+## Celeste's DashRefillCooldown: a ground dash doesn't refill for its first 0.1 s.
+func test_dash_refill_cooldown() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH NEEDS GROUND"])
+	await _b._hold([&"dash"], 1)
+	var charges := []
+	for i in 14:
+		await Fixture.frames(tree, 1)
+		charges.append(player.dash_state.charges)
+	# freeze, then the burst from tick 3: still empty 4 ticks in, refilled by 8
+	return charges[6] == 0 and charges[11] == 1

@@ -62,6 +62,11 @@ const END_DASH_UP_MULT := 0.75
 const DIG_TIME := 5.0 / 60.0
 const DIG_LEN := 32.0
 const DIG_SPEED := DIG_LEN / DIG_TIME
+## Celeste's DashCooldown and DashRefillCooldown: after a dash fires, a button with DASH can't fire again for
+## DASH_COOLDOWN, and the button that fired it doesn't refill for DASH_REFILL_COOLDOWN. Both count from the
+## burst (the freeze holds them). Digs have neither.
+const DASH_COOLDOWN := 0.2
+const DASH_REFILL_COOLDOWN := 0.1
 ## 100 cells per CLIMB charge.
 const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
@@ -125,6 +130,9 @@ var _last_dash := Vector2.ZERO
 ## Celeste's AutoJump: after a dash, the var-jump hold and apex gravity act as if the button were held, until
 ## landing or a jump.
 var _auto_jump := false
+## Seconds left of DASH_COOLDOWN, and of each button word's DASH_REFILL_COOLDOWN.
+var _dash_cooldown := 0.0
+var _refill_cooldown := {&"JUMP": 0.0, &"DASH": 0.0}
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -243,6 +251,10 @@ func touching() -> Array[StringName]:
 
 
 func _physics_process(delta: float) -> void:
+	if not (_state == State.DASH and _freeze >= delta / 2.0):  # Celeste's freeze stops its timers too
+		_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+		for b: StringName in _refill_cooldown:
+			_refill_cooldown[b] = maxf(_refill_cooldown[b] - delta, 0.0)
 	if _lift > 0.0:
 		_lift -= delta
 		_held.queue_redraw()
@@ -425,7 +437,8 @@ func _fall_speed() -> float:
 ## the button runs, and one charge is spent if at least one of them started.
 func _button(name: StringName, input: StringName, state: ButtonState, touched: Array[StringName], delta: float) -> void:
 	var b := rules.button(name)
-	state.refill(b, touched)
+	if _refill_cooldown[name] <= 0.0:
+		state.refill(b, touched)
 	var pressed := Input.is_action_just_pressed(input)
 	if _state == State.DASH and (b.actions.has(&"DASH") or b.actions.has(&"DIG")):
 		# a dash pressed during a dash waits, unbuffered, and fires once it ends: mashing chains every
@@ -444,7 +457,7 @@ func _button(name: StringName, input: StringName, state: ButtonState, touched: A
 		_buffer[name] = BUFFER
 	if _buffer[name] <= 0.0:
 		return
-	if state.charges == 0:
+	if state.charges == 0 or (_dash_cooldown > 0.0 and b.actions.has(&"DASH")):
 		_buffer[name] -= delta
 		return
 	_buffer[name] = 0.0
@@ -463,6 +476,8 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 		&"JUMP":
 			return _jump(b, input)
 		&"DASH":
+			_dash_cooldown = DASH_COOLDOWN
+			_refill_cooldown[StringName(String(input).to_upper())] = DASH_REFILL_COOLDOWN
 			_start_dash(_dash_aim(b), false)
 			return true
 		&"DIG":
