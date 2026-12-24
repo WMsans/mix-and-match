@@ -100,8 +100,7 @@ Celeste's duck (`Ducking`, `NormalUpdate`), with "down" meaning toward the floor
 frame. That is never the walking axis, so it never clashes with walking under sideways gravity.
 
 - **Starts:** holding down on the floor while not rising (Celeste's `Speed.Y >= 0`), or a dash
-  slide, an ultra, or a dash ducking under a gap (below). It squashes the sprite to (1.4, 0.6), and
-  the hitbox shrinks along gravity from 8×16 to 8×9 with the feet kept on the floor (Celeste's
+  slide, an ultra, or a dash ducking under a gap (below). The hitbox shrinks along gravity from 8×16 to 8×9 with the feet kept on the floor (Celeste's
   8×11 → 8×6).
 - **Ducking while carrying drops the word** beside the player, the same set-down that down + grab
   does on the floor (Celeste's `Drop()` on duck). It happens only when the duck starts. *Builder's
@@ -169,8 +168,8 @@ floor snap.
 
 Celeste's `FastMaxFall`, in NORMAL. Holding down in the air while already falling at `MAX_FALL`
 raises the fall cap toward 810 c/s at 1013 c/s². Letting go lowers it back toward 540 at the same
-rate. Past halfway between the two, the sprite stretches toward (0.5, 1.5) (Celeste's sprite
-lerp). Gliding's cap still wins while gliding. Jump reach is unchanged, because fast fall only
+rate. There's no sprite stretch: player squash was removed in `e2d8858`, so the sprite just follows
+the hitbox. Gliding's cap still wins while gliding. Jump reach is unchanged, because fast fall only
 starts at max fall.
 
 ## Left out
