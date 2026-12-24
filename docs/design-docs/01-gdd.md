@@ -206,7 +206,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `X IS SOLID` | stops moving and becomes collidable (walk on water, freeze sand mid-pour). For objects: default |
 | `X IS WEAK` | crumbles when hit by a thrown word or a dash: the universal cracked wall. Works on `DOOR`, `CRATE` too |
 | `X IS HOT` / `COLD` | held at high / low temperature; the simulation does the rest (wood ignites, ice melts, water boils or freezes, lava cools). `CRATE IS HOT` = a pushable fire; `WORD IS HOT` = thrown words burn |
-| `X IS FLOAT` | gravity sentences don't apply to X; its own direction sentences still do. `WORD IS FLOAT` = words hang where thrown (build sentences mid-air) |
+| `X IS FLOAT` | gravity sentences don't apply to X; its own direction sentences still do. `WORD IS FLOAT` = words hang where thrown (build sentences mid-air). Inert on static solids (`ICE`, `ROCK`, `WOOD`, anything `SOLID`) |
 
 **Transforms (permanent, Baba semantics)**
 | Sentence | Effect |
