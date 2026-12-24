@@ -272,6 +272,7 @@ ratio of our run speed to Celeste's. Distances stay as documented.
   - A thrown word crumbles WEAK matter at any speed, because drag leaves a far throw under `IMPACT_SPEED`.
   - Jump and dash presses during the lift wait for it, the same way presses wait during a dash.
   - A grab press during the lift ends it and throws.
+  - An empty-handed grab press with nothing in reach waits 0.1 s (the jump buffer) and grabs the first word that comes into reach. Celeste instead picks up whenever grab is held; a held grab would keep re-grabbing a word just thrown.
   - The lift restores the full velocity the player had, fall included. Celeste cancels the fall, which would allow an air stall.
 - The jump's timing was already Celeste's: apex at 0.34–0.39 s, about 0.7 s in the air. The 72c rise and 144c reach fix it.
 - So the jump's "airy" feel is answered with squash and stretch, not new physics.

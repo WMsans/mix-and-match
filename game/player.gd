@@ -97,6 +97,8 @@ var facing := 1
 var _buffer := {&"JUMP": 0.0, &"DASH": 0.0}
 ## Button word -> dash presses waiting for the running dash to end, at most the charges left.
 var _queued := {&"JUMP": 0, &"DASH": 0}
+## Seconds an empty-handed grab press keeps waiting for a word to come into reach.
+var _grab_buffer := 0.0
 ## Coyote time left; it starts after leaving standing support without firing.
 var _coyote := 0.0
 ## What touching() said while standing, counted as touched during coyote time.
@@ -298,7 +300,12 @@ func _physics_process(delta: float) -> void:
 		_coyote = maxf(_coyote - delta, 0.0)
 	if words:
 		if Input.is_action_just_pressed("grab"):
-			_grab_or_release()
+			_grab_buffer = BUFFER
+		if _grab_buffer > 0.0:
+			_grab_buffer -= delta
+			if not carried.is_empty() or words.nearest_word(position, GRAB_REACH):
+				_grab_buffer = 0.0
+				_grab_or_release()
 		_update_target()
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried

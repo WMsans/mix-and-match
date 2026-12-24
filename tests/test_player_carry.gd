@@ -256,3 +256,30 @@ func test_pickup_holds_still() -> bool:
 	await Fixture.frames(tree, 12)
 	Input.action_release(&"move_right")
 	return still and player.position.x > x0 + 15.0
+
+
+## A grab pressed just before a word comes into reach waits briefly and catches it; one pressed long
+## before does not.
+func test_grab_buffers_briefly() -> bool:
+	var s := _setup(Rect2i(), 40.0)
+	var player: Player = s[0]
+	var w: Word = s[1].add_word(&"2", Vector2(90, 92), &"r")
+	await Fixture.frames(tree, 20)
+	Input.action_press(&"move_right")
+	while player.position.distance_to(w.global_position) > Player.GRAB_REACH + 4.0:
+		await Fixture.frames(tree, 1)
+	var early := player.position.distance_to(w.global_position) > Player.GRAB_REACH
+	await _hold([&"grab"], 1)
+	await Fixture.frames(tree, 6)
+	var caught := player.carried == [w]
+	Input.action_release(&"move_right")
+	# far away: the press is forgotten before the word is reached
+	var s2 := _setup(Rect2i(), 40.0)
+	var p2: Player = s2[0]
+	var w2: Word = s2[1].add_word(&"2", Vector2(140, 92), &"r")
+	await Fixture.frames(tree, 20)
+	await _hold([&"grab"], 1)
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 50)
+	Input.action_release(&"move_right")
+	return early and caught and p2.carried.is_empty() and w2.is_inside_tree()
