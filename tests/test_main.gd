@@ -123,6 +123,15 @@ func test_anchored_word_is_fixed() -> bool:
 	return ok
 
 
+func test_matter_system_present() -> bool:
+	Fixture.write_valid("user://lv/main_matter")
+	var main := _start("user://lv/main_matter")
+	var systems := main.find_children("*", "MatterSystem", true, false)
+	var ok := _expect(systems.size(), 1, "MatterSystems") and _expect(systems[0].world, main.world, "its world")
+	main.free()
+	return ok
+
+
 func test_playtest_levels_valid() -> bool:
 	var names := CheckLevels.material_names(MATERIAL_SET)
 	var result := LevelLoader.load_levels("res://playtest/step2", names)

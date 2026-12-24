@@ -5,6 +5,8 @@ extends Node2D
 ## Links, not positions, are the truth for parsing, so a wobbling sentence reads the same.
 
 signal rules_changed(table: RuleTable)
+## A word struck terrain (not another body) at `speed`.
+signal word_hit_terrain(word: Word, point: Vector2, speed: float)
 
 ## Along the reading axis.
 const SNAP_GAP := 2.0
@@ -410,6 +412,8 @@ func _free_spot(offsets: Array, centre: Vector2) -> Vector2:
 	return centre
 
 
-func _on_hit(other: Object, _point: Vector2, _normal: Vector2, speed: float, struck: Word) -> void:
+func _on_hit(other: Object, point: Vector2, _normal: Vector2, speed: float, struck: Word) -> void:
+	if other == null:
+		word_hit_terrain.emit(struck, point, speed)
 	if other is Word and other.thrown and speed >= KNOCK_SPEED:
 		_knocks.append([struck, other])

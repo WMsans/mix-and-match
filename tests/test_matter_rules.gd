@@ -2,6 +2,8 @@ extends RefCounted
 
 const T := preload("res://tests/world_fixture.gd")
 
+var tree: SceneTree
+
 
 func _m(lines: Array[String]) -> MatterRules:
 	return MatterRules.build(T.table(lines))
@@ -85,3 +87,124 @@ func test_word_direction() -> bool:
 		and _m([g, "WORD IS HOT", "WORD IS NOT SOLID"]).word_hot
 		and _m(["WORD IS HOT", "WORD IS NOT SOLID"]).word_not_solid
 		and not _m(["WORD IS HOT", "WORD IS COLD"]).word_hot and _m(["WORD IS COLD"]).word_cold)
+
+
+# --- live: MatterSystem on a world with words ---------------------------------------------------
+
+## 256x128 world, rock floor rows 100-127 plus optional `paint`, a WordSystem and a MatterSystem.
+func _live(paint: Callable = Callable()) -> MatterSystem:
+	var img := T.image(256, 128)
+	img.fill_rect(Rect2i(0, 100, 256, 28), T.ROCK)
+	if paint.is_valid():
+		paint.call(img)
+	var follow := Node2D.new()
+	follow.position = Vector2(128, 64)
+	var ws := WordSystem.new()
+	ws.world = T.make(tree, img, follow)
+	tree.root.add_child(ws)
+	var ms := MatterSystem.new()
+	ms.world = ws.world
+	ms.words = ws
+	tree.root.add_child(ms)
+	ws.rules_changed.connect(ms.apply)
+	return ms
+
+
+func _count(world: PixelWorld, rect: Rect2i, mat: StringName) -> int:
+	var n := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if world.get_material_at(Vector2i(x, y)) == mat:
+				n += 1
+	return n
+
+
+## Fixed words forming each line, from `top_left`, one line per 10 rows.
+func _sentences(ws: WordSystem, lines: Array[String], top_left: Vector2) -> void:
+	for i in lines.size():
+		var at := top_left + Vector2(0, i * 10)
+		for w in lines[i].split(" "):
+			ws.add_fixed(StringName(w), at)
+			at.x += 17
+
+
+func test_system_applies_world_rules() -> bool:
+	var ms := _live()
+	_sentences(ms.words, ["GRAVITY IS DOWN", "SAND IS LEFT"], Vector2(10, 10))
+	ms.world.fill_rect(Rect2i(200, 50, 2, 2), &"sand")
+	await T.frames(tree, 60)
+	var left := 0
+	var right := 0
+	for y in 100:
+		for x in 256:
+			if ms.world.get_material_at(Vector2i(x, y)) == &"sand":
+				if x < 195:
+					left += 1
+				elif x > 205:
+					right += 1
+	return ms.matter.direction_of(&"sand") == Vector2i(-1, 1) and left == 4 and right == 0
+
+
+func test_word_float_hangs() -> bool:
+	var ms := _live()
+	var w := ms.words.add_word(&"JUMP", Vector2(100, 30), &"r")
+	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS FLOAT"]))
+	await T.frames(tree, 5)
+	var start := w.global_position
+	await T.frames(tree, 60)
+	return w.global_position.distance_to(start) < 2.0
+
+
+func _throw(ms: MatterSystem, w: Word, velocity: Vector2) -> void:
+	ms.words.release(ms.words.grab(w, false), w.global_position, velocity)
+
+
+func test_word_thrown_float_coasts() -> bool:
+	var ms := _live()
+	var w := ms.words.add_word(&"JUMP", Vector2(4, 30), &"r")
+	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS FLOAT"]))
+	await T.frames(tree, 5)
+	var start := w.global_position
+	_throw(ms, w, Vector2(946, 0))
+	await T.frames(tree, 400)
+	var d := w.global_position.x - start.x
+	return d >= 120.0 and d <= 160.0 and absf(w.global_position.y - start.y) < 2.0
+
+
+func test_word_hot_lights_wood() -> bool:
+	var ms := _live(func(img: Image) -> void: img.fill_rect(Rect2i(80, 100, 60, 10), T.WOOD))
+	ms.words.add_word(&"JUMP", Vector2(100, 90), &"r")
+	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS HOT"]))
+	for i in 120:
+		await tree.physics_frame
+		if _count(ms.world, Rect2i(60, 60, 100, 60), &"fire") > 0:
+			return true
+	return false
+
+
+func _wall(img: Image) -> void:
+	img.fill_rect(Rect2i(90, 0, 30, 100), T.ROCK)
+
+
+func test_thrown_word_crumbles_weak() -> bool:
+	var ms := _live(_wall)
+	var w := ms.words.add_word(&"JUMP", Vector2(20, 60), &"r")
+	ms.apply(T.table(["ROCK IS WEAK"]))
+	await T.frames(tree, 5)
+	var zone := Rect2i(84, 40, 40, 40)
+	var before := _count(ms.world, zone, &"rock")
+	_throw(ms, w, Vector2(946, 0))
+	await T.frames(tree, 60)
+	return before - _count(ms.world, zone, &"rock") > 20
+
+
+func test_dropped_word_no_crumble() -> bool:
+	var ms := _live()
+	var w := ms.words.add_word(&"JUMP", Vector2(100, 40), &"r")
+	ms.apply(T.table(["GRAVITY IS DOWN", "ROCK IS WEAK"]))
+	await T.frames(tree, 5)
+	var zone := Rect2i(0, 100, 256, 28)
+	var before := _count(ms.world, zone, &"rock")
+	_throw(ms, w, Vector2.ZERO)
+	await T.frames(tree, 60)
+	return w.global_position.y > 85 and _count(ms.world, zone, &"rock") == before
