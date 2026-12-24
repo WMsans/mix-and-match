@@ -7,7 +7,7 @@ var emits: StringName
 ## Cells/s.
 var rate: float
 var room: StringName
-## Cells owed but not yet placed: at most 1 carried while the cell is blocked.
+## Cells owed but not yet placed: at most 1 carried from one tick to the next.
 var pending := 0.0
 ## Counts the cells placed while SPRING IS <matter> stands, picking its targets in turn.
 var turn := 0

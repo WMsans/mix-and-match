@@ -94,8 +94,12 @@ func test_spring_rate() -> bool:
 	for child: Node in tree.root.get_children():
 		child.free()
 	var slow := await _emitted(6.0)
+	for child: Node in tree.root.get_children():
+		child.free()
+	var gush := await _emitted(120.0)
 	return (_expect(absi(fast - 60) <= 2, true, "rate 60 made %d" % fast)
-		and _expect(absi(slow - 6) <= 1, true, "rate 6 made %d" % slow))
+		and _expect(absi(slow - 6) <= 1, true, "rate 6 made %d" % slow)
+		and _expect(absi(gush - 120) <= 6, true, "rate 120 made %d" % gush))
 
 
 func test_spring_waits_when_blocked() -> bool:

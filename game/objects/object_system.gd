@@ -12,6 +12,9 @@ const SCAN := 540
 const QUERY_MAX := 64
 ## The player's run speed factor while pushing a moving crate.
 const PUSH_SCALE := 0.65
+## A spring's cell, then its neighbours: where it places its cells.
+const AROUND: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1),
+		Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1)]
 
 ## Set before adding to the tree.
 var world: PixelWorld
@@ -189,23 +192,27 @@ func _tick() -> void:
 	_slow_pushing_player()
 
 
-## Each spring of the current room places its owed whole cells while its cell is air: its own matter, or
-## the SPRING IS <matter> targets in turn. A blocked cell stops it, keeping at most one cell owed.
+## Each spring of the current room places its owed whole cells while its cell is air: in its cell, and past
+## one a tick in the air of its 8 neighbours (so a rate over 60/s gushes); its own matter, or the SPRING IS
+## <matter> targets in turn. A blocked cell, or no air left around it, stops it, keeping at most one cell owed.
 func _run_springs(delta: float) -> void:
 	for sp: Spring in _springs:
 		if current_room != &"" and sp.room != current_room:
 			continue
 		sp.pending += sp.rate * delta
-		while sp.pending >= 1.0:
-			if world.get_material_at(sp.cell) != &"air":
-				sp.pending = 1.0
-				break
-			var m := sp.emits
-			if not _rules.spring_into.is_empty():
-				m = _rules.spring_into[sp.turn % _rules.spring_into.size()]
-				sp.turn += 1
-			world.set_cell(sp.cell, m)
-			sp.pending -= 1.0
+		if world.get_material_at(sp.cell) == &"air":
+			for d in AROUND:  # ponytail: at most 9 cells a tick (540/s); throw particles if a spring needs more
+				if sp.pending < 1.0:
+					break
+				if world.get_material_at(sp.cell + d) != &"air":
+					continue
+				var m := sp.emits
+				if not _rules.spring_into.is_empty():
+					m = _rules.spring_into[sp.turn % _rules.spring_into.size()]
+					sp.turn += 1
+				world.set_cell(sp.cell + d, m)
+				sp.pending -= 1.0
+		sp.pending = minf(sp.pending, 1.0)
 
 
 ## The rules' settings on `c`, as MatterSystem.apply sets them on words.
