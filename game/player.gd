@@ -86,6 +86,20 @@ const DUCK_CORRECT_SLIDE := 111.0
 ## Celeste's DodgeSlideSpeedMult: a dash slide (a down-diagonal dash on the floor, or landing from one)
 ## goes sideways this much faster.
 const DASH_SLIDE_MULT := 1.2
+## Celeste's SuperJump: a jump during a sideways dash, on the floor or within SUPER_GRACE of it (JumpGraceTime),
+## leaves at SUPER_JUMP_H (260, scaled) along facing and JUMP_SPEED up; ducked (a hyper) the sideways part is
+## DUCK_SUPER_X times that and the rise DUCK_SUPER_Y.
+const SUPER_GRACE := 0.1
+const SUPER_JUMP_H := 578.0
+const DUCK_SUPER_X := 1.25
+const DUCK_SUPER_Y := 0.5
+## Celeste's SuperWallJump (a wallbounce): a jump during a straight-up dash with a wall within WALL_JUMP_CHECK
+## cells leaves at SUPER_WALL_JUMP_H away (MaxRun + 2 JumpHBoost, scaled) and SUPER_WALL_JUMP_SPEED up (160,
+## scaled like JUMP_SPEED), holding it SUPER_WALL_VAR_TIME.
+const SUPER_WALL_JUMP_H := 378.0
+const SUPER_WALL_JUMP_SPEED := 386.0
+const SUPER_WALL_VAR_TIME := 0.25
+const WALL_JUMP_CHECK := 3
 ## 100 cells per CLIMB charge.
 const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
@@ -162,6 +176,10 @@ var _drop_swallow := 0.0
 var _prev_velocity := Vector2.ZERO
 ## The fall cap fast fall moves between MAX_FALL and FAST_MAX_FALL.
 var _max_fall := MAX_FALL
+## Super grace left (SUPER_GRACE on the floor), and whether a dash started this tick (the press that starts a
+## dash can't also super it: Celeste's DashUpdate first runs the next frame).
+var _grace := 0.0
+var _dash_fresh := false
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -327,6 +345,7 @@ func _physics_process(delta: float) -> void:
 		touched = touched + _remembered
 		v -= gravity_frame * v.dot(gravity_frame)
 	velocity = v
+	_grace = SUPER_GRACE if is_on_floor() else maxf(_grace - delta, 0.0)
 	_button(&"JUMP", &"jump", jump_state, touched, delta)
 	_button(&"DASH", &"dash", dash_state, touched, delta)
 	_place_leaves()
@@ -358,6 +377,7 @@ func _physics_process(delta: float) -> void:
 	_update_duck(delta)  # after grab: down + grab on the same tick sets the word down before ducking
 	_grounded = is_on_floor()
 	_prev_velocity = velocity
+	_dash_fresh = false
 	_fit_sprite()
 
 
@@ -546,6 +566,15 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		away = -_touched_side()
 		if away == Vector2.ZERO:
 			return false
+	if (_state == State.DASH and not _digging and b.direction == Vector2.ZERO and gravity != Vector2i.ZERO
+			and not _dash_fresh and (_super() or _wallbounce())):
+		_jumped_with = input
+		_directed = false
+		_var_speed = velocity.dot(gravity_frame)
+		_var_auto = false
+		_auto_jump = false
+		_grace = 0.0
+		return true
 	_jumped_with = input
 	_directed = b.direction != Vector2.ZERO
 	var jv: Vector2
@@ -567,6 +596,46 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 	var keep := velocity - gravity_frame * velocity.dot(gravity_frame) if not _directed and gravity != Vector2i.ZERO else Vector2.ZERO
 	velocity = keep + jv
 	return true
+
+
+## Celeste's SuperJump, from a sideways dash on the floor or within super grace (needing room to stand, as
+## CanUnDuck); a hyper when ducked. True if it fired; the dash is over.
+func _super() -> bool:
+	if to_frame(_dash).y != 0.0 or not (is_on_floor() or _grace > 0.0) or (_ducking and not _can_stand()):
+		return false
+	var side := _walk_axis() * facing * SUPER_JUMP_H
+	var up := -gravity_frame * JUMP_SPEED
+	if _ducking:
+		side *= DUCK_SUPER_X
+		up *= DUCK_SUPER_Y
+		_unduck()
+	velocity = side + up
+	_var_time = VAR_JUMP_TIME
+	_leave_dash()
+	return true
+
+
+## Celeste's SuperWallJump, from a straight-up dash beside a wall (the right one first, as Celeste checks).
+## True if it fired; the dash is over.
+func _wallbounce() -> bool:
+	if to_frame(_dash) != Vector2(0, -1):
+		return false
+	var world := get_world_node()
+	for side: float in [1.0, -1.0]:
+		var at := global_position + to_world(Vector2(WALL_JUMP_CHECK * side, 0))
+		if world.probe_boxes([at], [Vector2(body_size)], BLOCKS)[0] == 1:
+			velocity = to_world(Vector2(-side * SUPER_WALL_JUMP_H, -SUPER_WALL_JUMP_SPEED))
+			_var_time = SUPER_WALL_VAR_TIME
+			_leave_dash()
+			return true
+	return false
+
+
+## Ends the running dash for a super or wallbounce: none of _end_dash's carry, and no paused rise resumes.
+func _leave_dash() -> void:
+	_set_state(State.NORMAL)
+	_dash = Vector2.ZERO
+	_rise = Vector2.ZERO
 
 
 ## The side of the 1-cell ring around the hitbox a solid, powder or body touches, as a world direction;
@@ -697,6 +766,7 @@ func _start_dash(d: Vector2, dig: bool) -> void:
 	if _state != State.DASH:
 		_rise = gravity_frame * minf((velocity - d * velocity.dot(d)).dot(gravity_frame), 0.0)
 	_before_dash = velocity
+	_dash_fresh = true
 	_set_state(State.DASH)
 	_dash = d
 	_freeze = DASH_FREEZE

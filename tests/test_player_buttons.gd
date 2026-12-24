@@ -78,8 +78,8 @@ func test_running_jump_rises_72() -> bool:
 	return rise >= 70.0 and rise <= 76.0
 
 
-## A jump pressed mid-dash while running right also keeps its 72-cell rise: the dash's
-## horizontal speed must not carry into the rise.
+## A jump pressed mid-dash while running right supers, and a held super still rises the full 72 cells:
+## the horizontal speed must not take from the rise.
 func test_running_dash_jump_rises_72() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
 	Input.action_press(&"move_right")
@@ -92,7 +92,7 @@ func test_running_dash_jump_rises_72() -> bool:
 	for i in 50:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
-		if i == 1:
+		if i == 20:
 			Input.action_release(&"jump")
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")

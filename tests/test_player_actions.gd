@@ -121,17 +121,21 @@ func test_both_actions_one_charge() -> bool:
 	var start := player.position
 	var fewest := await _fewest_jump_charges(player, 3)
 	var top := player.position.y
+	var end_speed := -1.0  # the same press never supers: the dash ends at its own end speed
 	for i in 30:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
-	return fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
+		if end_speed < 0.0 and player._state == Player.State.NORMAL:
+			end_speed = absf(player.velocity.x)
+	return (fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
+			and end_speed <= Player.END_DASH_SPEED + 1.0)
 
 
 ## A jump pressed during an air dash waits and happens when the dash ends (on the ground it supers).
 func test_jump_during_dash_rises() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
-	player.teleport(Vector2(160, 120))
-	await Fixture.frames(tree, 1)
+	player.teleport(Vector2(160, 100))
+	await Fixture.frames(tree, 10)  # past super grace (0.1 s) since leaving the floor
 	var start := player.position
 	Input.action_press(&"dash")
 	await Fixture.frames(tree, 1)

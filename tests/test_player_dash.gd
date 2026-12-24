@@ -87,3 +87,105 @@ func test_dash_refill_cooldown() -> bool:
 		charges.append(player.dash_state.charges)
 	# freeze, then the burst from tick 3: still empty 4 ticks in, refilled by 8
 	return charges[6] == 0 and charges[11] == 1
+
+
+## Dashes holding `dirs`, then 4 frames in (the burst is running) presses and holds jump with `jump_dirs`;
+## returns the velocity 2 frames after the press (a press reaches the player a tick late), which is the
+## tick it jumps.
+func _dash_jump(player: Player, dirs: Array, jump_dirs := []) -> Vector2:
+	for d in dirs:
+		Input.action_press(d)
+	await _b._hold([&"dash"], 1)
+	await Fixture.frames(tree, 4)
+	for d in dirs:
+		Input.action_release(d)
+	for d in jump_dirs:
+		Input.action_press(d)
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 2)
+	var v := player.velocity
+	Input.action_release(&"jump")
+	for d in jump_dirs:
+		Input.action_release(d)
+	return v
+
+
+## Celeste's SuperJump: a jump during a sideways ground dash ends it at SUPER_JUMP_H along facing.
+func test_super() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	var v := await _dash_jump(player, [])
+	return v.x > 570.0 and v.y < -240.0 and player._state == Player.State.NORMAL
+
+
+## Facing follows the walk input, so holding back at the jump supers backwards.
+func test_reverse_super() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	var v := await _dash_jump(player, [], [&"move_left"])
+	return v.x < -570.0
+
+
+## A super while ducked (the dash slide) is a hyper: 1.25x sideways, half the rise, and the duck ends.
+func test_hyper() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	var v := await _dash_jump(player, [&"move_down", &"move_right"], [&"move_right"])
+	return v.x > 715.0 and v.y > -130.0 and v.y < -120.0 and not player._ducking
+
+
+## A wavedash: a down-right air dash lands mid-burst (an ultra, ducked), and a jump then hypers.
+func test_wavedash() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	player.teleport(Vector2(200, 170))
+	await Fixture.frames(tree, 1)
+	Input.action_press(&"move_down")
+	Input.action_press(&"move_right")
+	await _b._hold([&"dash"], 1)
+	for i in 12:
+		await Fixture.frames(tree, 1)
+		if player._ducking:
+			break
+	var slid := player._ducking and player._state == Player.State.DASH
+	Input.action_release(&"move_down")
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 2)
+	var v := player.velocity
+	Input.action_release(&"jump")
+	Input.action_release(&"move_right")
+	return slid and v.x > 650.0
+
+
+## Celeste's SuperWallJump: a jump during an up dash beside a wall (within 3c) bounces away and up.
+func test_wallbounce() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"], 474.0)
+	var v := await _dash_jump(player, [&"move_up"])
+	return v.x < -370.0 and v.y < -370.0
+
+
+## A jump whose button has a rule direction never supers: it waits for the dash's end, as before.
+func test_directed_jump_no_super() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1", "JUMP IS UP"])
+	var v := await _dash_jump(player, [])
+	return player._state == Player.State.DASH and absf(v.x - Player.DASH_SPEED) < 1.0
+
+
+## No jump charge, no super: the dash runs on.
+func test_no_charge_no_super() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	var v := await _dash_jump(player, [])
+	return player._state == Player.State.DASH and absf(v.x - Player.DASH_SPEED) < 1.0
+
+
+## Super grace (Celeste's JumpGraceTime): dashing off the ledge, a jump 3 ticks after leaving it still supers.
+func test_super_off_ledge_grace() -> bool:
+	var player := await _setup(["DASH IS 1", "JUMP IS 1"], 80.0)
+	await _b._hold([&"dash"], 1)
+	for i in 20:
+		await Fixture.frames(tree, 1)
+		if player.position.x > 104.0:
+			break
+	var off := not player.is_on_floor() and player._state == Player.State.DASH
+	await Fixture.frames(tree, 1)
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 2)
+	var v := player.velocity
+	Input.action_release(&"jump")
+	return off and v.x > 570.0
