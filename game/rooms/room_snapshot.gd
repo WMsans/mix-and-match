@@ -55,13 +55,15 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 			e[0].linear_velocity = Vector2.ZERO
 		else:
 			e[0] = objects.add_crate(e[1], e[2], room)
-	# Whatever is in hand is set down first, so every word below is loose in the world.
-	if not player.carried.is_empty():
-		var held := player.carried
+	# Whatever is in hand is set down first, so every word below is loose in the world. Held words count
+	# as in the room wherever release puts them (at the edge, that can be the next room).
+	var held := player.carried
+	if not held.is_empty():
 		player.carried = []
 		p_words.release(held, player.position, Vector2.ZERO)
 	var here := func(w: Variant) -> bool:
-		return is_instance_valid(w) and not (homing and homing.is_homing(w)) and w.is_inside_tree() and _inside(w.global_position)
+		return (is_instance_valid(w) and not (homing and homing.is_homing(w)) and w.is_inside_tree()
+			and (w in held or _inside(w.global_position)))
 	for w in words:  # untyped: a freed key would error on a typed loop variable
 		if here.call(w):
 			_put(p_words, w, words[w])

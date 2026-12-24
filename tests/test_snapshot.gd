@@ -195,6 +195,33 @@ func test_restart_carried_piece_missing_middle() -> bool:
 	return ok
 
 
+## Restart at once after stepping into B still holding the piece, grabbed by its last word, just inside
+## B's left edge: setting it down there would put LIFT and IS in A, but held words count as in the room.
+func test_restart_while_holding_at_edge() -> bool:
+	var main := _start("user://lv/snap_edge", func(room: Room) -> void:
+		_add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 8), false))
+	await _frames(5)
+	var player: Player = main.player
+	var piece := [_word(main, &"LIFT", &"A"), _word(main, &"IS", &"A"), _word(main, &"UP", &"A")]
+	player.teleport(Vector2(74, FLOOR - 20))  # onto UP
+	await _frames(15)
+	await _hold([&"grab"], 2)
+	await _frames(2)
+	var first: Word = player.carried[0] if not player.carried.is_empty() else null
+	player.teleport(Vector2(132, FLOOR - 8))  # just inside B
+	await _frames(3)
+	var entered: StringName = main.tracker.current
+	main.life.restart()
+	var ok := (_expect(first, piece[2], "grabbed by UP") and _expect(entered, &"B", "entered B")
+		and _expect(player.carried.size(), 3, "all three in hand")
+		and _expect(piece.all(func(w: Word) -> bool: return w in player.carried and not w.is_inside_tree()), true, "the piece in hand")
+		and _expect(piece[0].links[Word.RIGHT], piece[1], "LIFT -> IS")
+		and _expect(piece[1].links[Word.RIGHT], piece[2], "IS -> UP"))
+	await _frames(5)
+	main.free()
+	return ok
+
+
 func test_restart_keeps_remote_switch() -> bool:
 	var main := _start("user://lv/snap_remote", func(room: Room) -> void:
 		_add_words(room, [&"LIFT", &"IS"], Vector2(40, 34), true)
