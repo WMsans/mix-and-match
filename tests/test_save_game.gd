@@ -1,0 +1,223 @@
+extends RefCounted
+# Saves: the rooms and the state are written on entering a room and on quit, and a fresh main of the same
+# levels resumes at the room's entrance. Every test saves into its own folder under user://test_save.
+
+const Fixture := preload("res://tests/level_fixture.gd")
+const S := preload("res://tests/test_snapshot.gd")
+const MAIN := preload("res://game/main.tscn")
+
+const H := S.H
+const FLOOR := S.FLOOR
+const A := S.A
+const B := Rect2i(128, 0, 64, H)
+## A's entrance `w` is at feet (8, FLOOR), B's `e` at (184, FLOOR); the player's centre is 8 above.
+const ENTRANCE_A := Vector2(8, FLOOR - 8)
+const ENTRANCE_B := Vector2(184, FLOOR - 8)
+const ROOT := "user://test_save"
+
+var tree: SceneTree
+
+
+func _expect(actual: Variant, expected: Variant, what: String) -> bool:
+	if actual == expected:
+		return true
+	printerr("%s: expected %s, got %s" % [what, expected, actual])
+	return false
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await tree.physics_frame
+
+
+## A main on the fixture levels in `dir`, saving to ROOT/`name`; `edit_a` adds more to room A. The
+## fixture is written once per name: a second main of the same name resumes the first.
+func _main(name: String, edit_a := Callable(), new_game := false, levels := "") -> Node:
+	var dir := levels if levels != "" else "user://lv/save_" + name
+	if not DirAccess.dir_exists_absolute(dir) or edit_a.is_valid():
+		Fixture.write_valid(dir, 3, H)
+		Fixture.edit_room(dir, "A", func(room: Room) -> void:
+			room.get_node("Word").anchored = true
+			S._add_words(room, [&"GRAVITY", &"IS", &"DOWN"], Vector2(80, 4), true)
+			if edit_a.is_valid():
+				edit_a.call(room))
+	var main := MAIN.instantiate()
+	main.levels_dir = dir
+	main.save_dir = "%s/%s" % [ROOT, name]
+	main.new_game = new_game
+	tree.root.add_child(main)
+	return main
+
+
+## Cell coordinates where the two rooms' materials (each cell's first byte; the rest is simulation
+## bookkeeping the first step rewrites) differ left of column `max_x`, first few. A neighbour's active
+## water flows across the border, so a frozen room's edge can change.
+static func _diff(a: PackedByteArray, b: PackedByteArray, width := 128, max_x := 1 << 20) -> Array:
+	var out := []
+	for i in mini(a.size(), b.size()):
+		if i % 8 == 0 and a[i] != b[i] and (i / 8) % width < max_x and out.size() < 6:
+			out.append([(i / 8) % width, (i / 8) / width, a[i], b[i]])
+	return out
+
+
+func _quit(main: Node) -> void:
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+
+static func _clean(name: String) -> void:
+	var save := SaveGame.new()
+	save.dir = "%s/%s" % [ROOT, name]
+	save.clear()
+	DirAccess.remove_absolute(ROOT)
+
+
+## Crosses into B (A is saved as it is then) and settles.
+func _into_b(main: Node) -> void:
+	main.player.teleport(Vector2(170, FLOOR - 8))
+	await _frames(10)
+
+
+func test_save_load_round_trip() -> bool:
+	var main := _main("round", func(room: Room) -> void:
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 20), true)
+		var slot := RoomSlot.new()
+		slot.name = "Slot"
+		slot.position = Vector2(72, 20)
+		room.add_child(slot)
+		S._add_words(room, [&"UP"], Vector2(30, FLOOR - 8), false)
+		S._add_crate(room))
+	var left_a := []  # A's cells as the room is left and B's as it is entered, as the save has them
+	var entered_b := []
+	main.tracker.room_entered.connect(func(id: StringName, _at: Vector2) -> void:
+		if id == &"B":
+			left_a.append(main.world.get_cells(A))
+			entered_b.append(main.world.get_cells(B)))
+	await _frames(5)
+	var up := S._word(main, &"UP", &"A")
+	main.tracker.words.unlink_all(up)
+	up.teleport(Vector2(80, 24))  # into the slot after LIFT IS
+	main.life.objects.crates()[0].teleport(Vector2(30, FLOOR - 8))
+	main.world.fill_rect(Rect2i(60, 40, 10, 6), &"water")
+	await _frames(30)
+	await _into_b(main)
+	await _frames(80)  # the crate and UP are frozen once a second has passed
+	var crate := main.life.objects.crates()[0].rect() as Rect2i
+	var up_at := up.global_position
+	var rules: PackedStringArray = main.tracker.words.rules.describe()
+	var cells_a: PackedByteArray = left_a[0] if left_a.size() == 1 else PackedByteArray()
+	var cells_b: PackedByteArray = entered_b[0] if entered_b.size() == 1 else PackedByteArray()
+	var had_rule: bool = rules.has("LIFT IS UP")
+	_quit(main)
+	main.free()
+	var loaded := _main("round")
+	var diff_b := _diff(loaded.world.get_cells(B), cells_b, 64)  # B simulates from here on
+	await _frames(10)
+	var up2 := S._word(loaded, &"UP", &"A")
+	var ok := (_expect(had_rule, true, "LIFT IS UP before")
+		and _expect(up2.global_position.distance_to(up_at) < 1.5, true, "UP at %s, is %s" % [up_at, up2.global_position])
+		and _expect(up2.slot != null, true, "UP in the slot")
+		and _expect(loaded.life.objects.crates().size(), 1, "one crate")
+		and _expect(absf(loaded.life.objects.crates()[0].rect().position.x - crate.position.x) <= 1, true, "crate at %s, is %s" % [crate, loaded.life.objects.crates()[0].rect()])
+		and _expect(loaded.tracker.words.rules.describe(), rules, "rules")
+		and _expect(_diff(loaded.world.get_cells(A), cells_a, 128, 100), [], "room A cells differ at")
+		and _expect(diff_b, [], "room B cells differ at")
+		and _expect(loaded.tracker.current, &"B", "player's room")
+		and _expect(loaded.player.position.distance_to(ENTRANCE_B) < 1.5, true, "player at %s" % loaded.player.position))
+	_clean("round")
+	return ok
+
+
+func test_resume_at_entry_state() -> bool:
+	var main := _main("entry")
+	var at_entry := []
+	main.tracker.room_entered.connect(func(_id: StringName, _at: Vector2) -> void: at_entry.append(main.world.get_cells(A)))
+	await _frames(2)
+	main.world.fill_rect(Rect2i(20, 20, 60, 30), &"water")
+	main.player.teleport(Vector2(60, 20))
+	await _frames(30)
+	var flooded: PackedByteArray = main.world.get_cells(A)
+	_quit(main)
+	main.free()
+	var loaded := _main("entry")
+	await _frames(3)
+	var entry: PackedByteArray = at_entry[0] if at_entry.size() == 1 else PackedByteArray()
+	var ok := (_expect(entry.size(), A.get_area() * 8, "entry captured")
+		and _expect(flooded != entry, true, "flooded differs")
+		and _expect(_diff(loaded.world.get_cells(A), entry, 128, 100), [], "room as at entry, differs at")
+		and _expect(loaded.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % loaded.player.position))
+	_clean("entry")
+	return ok
+
+
+## B's water flows after the player enters; back in A, B stays as it was left.
+func test_neighbour_spill_kept() -> bool:
+	var main := _main("spill")
+	var left_b := []
+	main.tracker.room_entered.connect(func(id: StringName, _at: Vector2) -> void:
+		if id == &"A":
+			left_b.append(main.world.get_cells(B)))
+	await _frames(2)
+	main.world.fill_rect(Rect2i(129, 30, 4, 20), &"water")
+	await _into_b(main)
+	await _frames(40)
+	main.player.teleport(Vector2(100, FLOOR - 8))
+	await _frames(10)
+	var cells_b: PackedByteArray = left_b[0] if left_b.size() == 1 else PackedByteArray()
+	var back_in: StringName = main.tracker.current
+	_quit(main)
+	main.free()
+	var loaded := _main("spill")
+	await _frames(3)
+	var ok := (_expect(back_in, &"A", "back in A")
+		and _expect(_diff(loaded.world.get_cells(B), cells_b, 64), [], "B as it was left, differs at")
+		and _expect(loaded.world.get_material_at(Vector2i(130, FLOOR - 1)), &"water", "the water that flowed down in B"))
+	_clean("spill")
+	return ok
+
+
+func test_unvisited_room_from_png() -> bool:
+	var main := _main("png")
+	await _frames(5)
+	var cells_b: PackedByteArray = main.world.get_cells(B)
+	_quit(main)
+	main.free()
+	var loaded := _main("png")
+	await _frames(3)
+	var ok := (_expect(FileAccess.file_exists("%s/png/rooms/B.cells" % ROOT), false, "B never saved")
+		and _expect(FileAccess.file_exists("%s/png/rooms/A.cells" % ROOT), true, "A saved")
+		and _expect(_diff(loaded.world.get_cells(B), cells_b, 64), [], "B from the png, differs at"))
+	_clean("png")
+	return ok
+
+
+func test_other_levels_dir_ignored() -> bool:
+	var main := _main("other")
+	await _into_b(main)
+	_quit(main)
+	main.free()
+	var elsewhere := _main("other", Callable(), false, "user://lv/save_other_elsewhere")
+	await _frames(3)
+	var save := SaveGame.new()
+	save.dir = "%s/other" % ROOT
+	var ok := (_expect(save.load_into(elsewhere.world, elsewhere.tracker.map, "user://lv/save_other_nowhere"), {}, "another levels folder")
+		and _expect(elsewhere.tracker.current, &"A", "started at the start room")
+		and _expect(elsewhere.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % elsewhere.player.position))
+	_clean("other")
+	return ok
+
+
+func test_new_game_flag_clears() -> bool:
+	var main := _main("new")
+	await _into_b(main)
+	_quit(main)
+	main.free()
+	var started := FileAccess.file_exists("%s/new/state.bin" % ROOT)
+	var fresh := _main("new", Callable(), true)
+	var cleared := not FileAccess.file_exists("%s/new/state.bin" % ROOT)
+	await _frames(3)
+	var ok := (_expect(started, true, "saved before")
+		and _expect(cleared, true, "cleared on start")
+		and _expect(fresh.tracker.current, &"A", "started over")
+		and _expect(fresh.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % fresh.player.position))
+	_clean("new")
+	return ok

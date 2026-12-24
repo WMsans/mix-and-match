@@ -10,12 +10,12 @@ var room: StringName
 var rect: Rect2i
 var cells: PackedByteArray
 var words := {}  # Word -> centre
-var crates := []  # [Crate or null, Rect2i, matter]; a freed crate is re-created
+var crates := []  # [Crate or null, Rect2i, matter, id]; a freed crate is re-created with its id
 var sliders := {}  # ObjectSlider -> [rect, speed, target]
 var carried: Array[Word] = []
 var respawn: Vector2
 
-var _layout := {}  # carried word -> centre offset from carried[0], as piece_layout gives it
+var layout := {}  # carried word -> centre offset from carried[0], as piece_layout gives it
 
 
 static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words: WordSystem, objects: ObjectSystem,
@@ -29,13 +29,13 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 			s.words[t] = t.global_position
 	for c in objects.crates():
 		if s._inside(c.global_position):
-			s.crates.append([c, c.rect(), c.matter])
+			s.crates.append([c, c.rect(), c.matter, c.id])
 	for sl in objects.sliders():
 		if sl.room == p_room:
 			s.sliders[sl] = [sl.rect, sl.speed, sl.target]
 	s.carried = p_carried.duplicate()
 	if not s.carried.is_empty():
-		s._layout = p_words.piece_layout(s.carried)
+		s.layout = p_words.piece_layout(s.carried)
 	s.respawn = p_respawn
 	return s
 
@@ -54,7 +54,7 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 			e[0].teleport(Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
 			e[0].linear_velocity = Vector2.ZERO
 		else:
-			e[0] = objects.add_crate(e[1], e[2], room)
+			e[0] = objects.add_crate(e[1], e[2], room, e[3])
 	# Whatever is in hand is set down first, so every word below is loose in the world. Held words count
 	# as in the room wherever release puts them (at the edge, that can be the next room).
 	var held := player.carried
@@ -66,7 +66,7 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 			and (w in held or _inside(w.global_position)))
 	for w in words:  # untyped: a freed key would error on a typed loop variable
 		if here.call(w):
-			_put(p_words, w, words[w])
+			put(p_words, w, words[w])
 	var back: Array[Word] = []
 	for w in carried:
 		if here.call(w):
@@ -75,12 +75,12 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		# Laid out apart from everything, the snap pass re-links exactly the piece, which then goes back
 		# into the hands whole. A word cut off from it (its neighbour has left the room) is set down instead.
 		for w in back:
-			_put(p_words, w, ASIDE + _layout[w])
+			put(p_words, w, ASIDE + layout[w])
 		p_words._snap_pass()
 		player.carried = p_words.grab(back[0], true)
 		for w in back:
 			if not w.carried:
-				_put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
+				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
 	player.respawn(respawn)
 
 
@@ -89,7 +89,7 @@ func _inside(p: Vector2) -> bool:
 
 
 ## Unlinked and still at `centre`: the snap pass re-forms its sentences from there.
-static func _put(p_words: WordSystem, w: Word, centre: Vector2) -> void:
+static func put(p_words: WordSystem, w: Word, centre: Vector2) -> void:
 	p_words.unlink_all(w)
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO

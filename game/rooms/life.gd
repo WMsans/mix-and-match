@@ -8,7 +8,8 @@ const FADE := 0.3
 ## Seconds after a death in which nothing kills; the fade's length.
 const GRACE := FADE
 
-## Set before adding.
+## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
+var levels_dir := ""
 var world: PixelWorld
 var map: RoomMap
 var tracker: RoomTracker
@@ -51,6 +52,91 @@ func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 			best = e.distance_to(crossing)
 			feet = e
 	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet)
+
+
+## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
+## as `restart` would find it. Items of this room are as at entry (so is the piece in hand); the rest are
+## live. Words mid-homing are at home. Each item is stored once. Words by index in `words.tiles()`, crates
+## by `Crate.id`, sliders by index in `objects.sliders()`.
+func state() -> Dictionary:
+	var out_words := {}  # index -> centre, or "carried": in hand and not from the entry (it goes home)
+	var tiles := words.tiles()
+	var carried_in := []
+	for i in tiles.size():
+		var w := tiles[i] as Word
+		if w == null:
+			continue
+		if homing.is_homing(w):
+			out_words[i] = Homing.home_centre(w)
+		elif w in snapshot.carried:
+			carried_in.append(i)
+		elif snapshot.words.has(w):
+			out_words[i] = snapshot.words[w]
+		else:
+			out_words[i] = "carried" if w.carried else w.global_position
+	var layout := {}
+	for w in snapshot.layout:
+		layout[tiles.find(w)] = snapshot.layout[w]
+	var out_crates := {}  # id -> rect, or "gone"
+	for id in objects.crates_built:
+		out_crates[id] = "gone"
+	for c in objects.crates():
+		out_crates[c.id] = c.rect()
+	for e: Array in snapshot.crates:
+		out_crates[e[3]] = e[1]
+	var out_sliders := {}  # index -> [rect, speed, target]
+	var sliders := objects.sliders()
+	for i in sliders.size():
+		var sl := sliders[i]
+		out_sliders[i] = snapshot.sliders.get(sl, [sl.rect, sl.speed, sl.target])
+	return {levels_dir = levels_dir, room = snapshot.room, respawn = snapshot.respawn, words = out_words,
+		carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
+
+
+## Puts everything as `state` has it, the player at the respawn point holding the piece it came in with,
+## and takes the entry snapshot. Nothing may be in hand; the rest of the world is as the level built it.
+func apply_state(state: Dictionary) -> void:
+	world.active_cells = map.rect(state.room)  # the other rooms stay as loaded until the tracker's first tick
+	var tiles := words.tiles()
+	for i: int in state.words:
+		var w := tiles[i] as Word if i < tiles.size() else null
+		if w == null:
+			continue
+		var at: Variant = state.words[i]
+		RoomSnapshot.put(words, w, Homing.home_centre(w) if at is String else at)
+	for id: int in state.crates:
+		var crate: Crate = null
+		for c in objects.crates():
+			if c.id == id:
+				crate = c
+		if crate == null:
+			continue
+		var rect: Variant = state.crates[id]
+		if rect is Rect2i:
+			crate.teleport(Vector2(rect.position) + Vector2(rect.size) / 2.0)
+			crate.linear_velocity = Vector2.ZERO
+		else:
+			objects.remove_crate(crate)
+	var sliders := objects.sliders()
+	for i: int in state.sliders:
+		if i < sliders.size():
+			sliders[i].rect = state.sliders[i][0]
+			sliders[i].speed = state.sliders[i][1]
+			sliders[i].target = state.sliders[i][2]
+	# The room is put back to its entry by restore, which also takes the carried-in piece into the hands.
+	var entry := RoomSnapshot.new()
+	entry.room = state.room
+	entry.rect = map.rect(entry.room)
+	entry.cells = world.get_cells(entry.rect)
+	entry.respawn = state.respawn
+	for i: int in state.carried:
+		var w: Word = tiles[i]
+		RoomSnapshot.put(words, w, entry.respawn)  # inside the room, where restore looks for it
+		entry.carried.append(w)
+		entry.layout[w] = state.layout[i]
+	entry.restore(world, words, objects, player, homing)
+	_crossing = player.position
+	snapshot = RoomSnapshot.capture(world, map, entry.room, words, objects, player.carried, entry.respawn)
 
 
 func restart() -> void:

@@ -7,6 +7,8 @@ static var _white := {}  # size -> filled texture
 var matter: StringName
 var size: Vector2i
 var room: StringName
+## Build order, kept when a snapshot re-creates the crate: saves name crates by it.
+var id := 0
 
 
 func _init(p_matter := &"wood", p_size := Vector2i(16, 16), p_room := &"") -> void:

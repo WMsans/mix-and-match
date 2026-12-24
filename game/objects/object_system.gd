@@ -58,9 +58,18 @@ func sliders() -> Array[ObjectSlider]:
 	return _sliders
 
 
-## A crate of `matter` filling `rect` (world cells), a child of this node.
-func add_crate(rect: Rect2i, matter: StringName, room: StringName) -> Crate:
+## Crates added so far (not counting re-creations); the next one's id.
+var crates_built := 0
+
+
+## A crate of `matter` filling `rect` (world cells), a child of this node. `id` is given only when
+## re-creating a crate that was freed.
+func add_crate(rect: Rect2i, matter: StringName, room: StringName, id := -1) -> Crate:
 	var c := Crate.new(matter, rect.size, room)
+	if id < 0:
+		id = crates_built
+		crates_built += 1
+	c.id = id
 	c.position = Vector2(rect.position) + Vector2(rect.size) / 2.0
 	_style(c)
 	add_child(c)
@@ -214,7 +223,7 @@ func _run_crates() -> void:
 			continue
 		if not _rules.crate_into.is_empty():
 			var rect := c.rect()
-			_remove(c)
+			remove_crate(c)
 			_fill(rect, _rules.crate_into)
 			continue
 		_style(c)
@@ -222,7 +231,7 @@ func _run_crates() -> void:
 			world.set_temperature_rect(c.rect().grow(1), temperature)
 
 
-func _remove(c: Crate) -> void:
+func remove_crate(c: Crate) -> void:
 	_crates.erase(c)
 	c.free()
 
@@ -231,7 +240,7 @@ func _remove(c: Crate) -> void:
 func _break(c: Crate) -> void:
 	var rect := c.rect()
 	var matter := c.matter
-	_remove(c)
+	remove_crate(c)
 	if not _rules.crate_leaves.is_empty():
 		_fill(rect, _rules.crate_leaves)
 		return
