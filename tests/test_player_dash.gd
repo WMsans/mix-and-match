@@ -250,3 +250,49 @@ func test_dash_ducks_under_gap() -> bool:
 	await _b._hold([&"dash"], 1)
 	await Fixture.frames(tree, 14)
 	return player.position.x > 300.0 and player._ducking
+
+
+## Only the hold-down duck drops a carried word (Celeste's Drop): a dash slide carries it through.
+func test_dash_slide_keeps_word() -> bool:
+	const Carry := preload("res://tests/test_player_carry.gd")
+	var c := Carry.new()
+	c.tree = tree
+	var s: Array = await c._carrying(200.0)
+	var player: Player = s[0]
+	player.rules = Fixture.table(["GRAVITY IS DOWN", "DASH IS 1"])
+	Input.action_press(&"move_down")
+	Input.action_press(&"move_right")
+	await _b._hold([&"dash"], 1)
+	await Fixture.frames(tree, 5)
+	var ok := player._ducking and player.carried == [s[2]]
+	Input.action_release(&"move_right")
+	Input.action_release(&"move_down")
+	return ok
+
+
+## A gravity change forgets the last dash, so an old up-right dash can't read as down-diagonal under GRAVITY IS UP
+## and ultra on the ceiling (that ultra ducks and stands within one tick, so the record is what shows it).
+func test_gravity_flip_forgets_dash() -> bool:
+	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(0, 0, 512, 100))
+	Input.action_press(&"move_up")
+	Input.action_press(&"move_right")
+	await _b._hold([&"dash"], 1)
+	Input.action_release(&"move_right")
+	Input.action_release(&"move_up")
+	await Fixture.frames(tree, 40)  # landed again
+	var dashed := player._last_dash != Vector2.ZERO
+	player.rules = Fixture.table(["GRAVITY IS UP", "DASH IS 1"])
+	await Fixture.frames(tree, 40)
+	return dashed and player.is_on_floor() and player._last_dash == Vector2.ZERO  # an ultra would have made it (1, 0)
+
+
+## A dig is never redirected by dash tech: a down dig landing with an old down-right dash on record stays down.
+func test_dig_ignores_ultra() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS DIG"])
+	player.teleport(Vector2(240, 178))  # lands two ticks into the dig, three left to go sideways
+	player._last_dash = Vector2(1, 1).normalized()
+	Input.action_press(&"move_down")
+	await _b._hold([&"jump"], 2)
+	await Fixture.frames(tree, 10)
+	Input.action_release(&"move_down")
+	return absf(player.position.x - 240.0) < 2.0

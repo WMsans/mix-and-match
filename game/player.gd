@@ -233,7 +233,10 @@ func set_rules(table: RuleTable) -> void:
 	rules = table
 	matter = MatterRules.build(table)
 	gravity = matter.gravity
+	var was := floor_dir
 	floor_dir = Vector2i(0, gravity.y) if gravity.y != 0 else Vector2i(gravity.x, 0)
+	if floor_dir != was:  # the last dash is in world axes: in a turned frame it could read as down-diagonal
+		_last_dash = Vector2.ZERO
 	gravity_direction = Vector2(gravity).normalized()
 	_fit_sprite()
 
@@ -696,7 +699,7 @@ func _dash_corner() -> void:
 ## Celeste's dash floor snap: within the dash-attack window after a sideways dash, in the air and not rising,
 ## a floor within DASH_FLOOR_SNAP cells pulls the player down onto it.
 func _floor_snap() -> void:
-	if (_dash_attack <= 0.0 or gravity == Vector2i.ZERO or is_on_floor() or _fall_speed() < 0.0
+	if (_dash_attack <= 0.0 or _digging or gravity == Vector2i.ZERO or is_on_floor() or _fall_speed() < 0.0
 			or to_frame(_last_dash).y != 0.0):
 		return
 	var centres := PackedVector2Array()
@@ -751,7 +754,7 @@ func _aim(b: ButtonRules) -> Vector2:
 ## landed mid-dash, the dash's end then leaves a sideways END_DASH_SPEED.
 func _ultra() -> void:
 	var f := to_frame(_last_dash)
-	if (gravity == Vector2i.ZERO or not is_on_floor() or _grounded or f.x == 0.0 or f.y <= 0.0
+	if (gravity == Vector2i.ZERO or _digging or not is_on_floor() or _grounded or f.x == 0.0 or f.y <= 0.0
 			or to_frame(_prev_velocity).y <= 0.0):
 		return
 	_last_dash = to_world(Vector2(signf(f.x), 0))
@@ -763,13 +766,10 @@ func _ultra() -> void:
 	_duck()
 
 
-## Starts a duck: a carried word is set down (Celeste's Drop), then the hitbox shrinks, feet kept.
+## Starts a duck: the hitbox shrinks, feet kept.
 func _duck() -> void:
 	if _ducking:
 		return
-	if not carried.is_empty():
-		_set_down()
-		_drop_swallow = BUFFER
 	hitbox_size = DUCK_SIZE
 	teleport(global_position + gravity_frame * DUCK_DROP)
 	_ducking = true
@@ -804,6 +804,9 @@ func _update_duck(delta: float) -> void:
 		var straight := carried.is_empty() or _held_dir() == Vector2(floor_dir)
 		if (down and straight and _state == State.NORMAL and is_on_floor() and _fall_speed() >= 0.0
 				and _lift <= 0.0 and not _duck_blocked):
+			if not carried.is_empty():  # Celeste's Drop: only this duck, not a dash slide's or an ultra's
+				_set_down()
+				_drop_swallow = BUFFER
 			_duck()
 		return
 	if is_on_floor() and gravity != Vector2i.ZERO:
