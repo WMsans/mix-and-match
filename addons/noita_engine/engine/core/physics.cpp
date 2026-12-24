@@ -566,7 +566,7 @@ void PhysicsWorld::stamp() {
 			continue;  // an unstamped box has no pixels to stamp
 		Body& body = *owned;
 		body.submerged = 0;
-		body.liquid_density = body.sum_x = body.sum_y = body.push_x = body.push_y = 0;
+		body.sum_x = body.sum_y = body.push_x = body.push_y = 0;
 		body.stamped_awake = b2Body_IsAwake(body.id);
 		// Inverse mapping: every cell in the AABB looks up the pixel under its centre, so a
 		// rotated body has no holes.
@@ -595,7 +595,6 @@ void PhysicsWorld::stamp() {
 						body.push_y += under.density * rule.dy / flow;
 					}
 					++body.submerged;
-					body.liquid_density += under.density;
 					body.sum_x += wx + 0.5f;
 					body.sum_y += wy + 0.5f;
 				}

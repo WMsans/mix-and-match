@@ -158,9 +158,9 @@ private:
 		};
 		std::vector<Held> held;  // cells under the stamped pixels
 		bool stamped_awake = false;
-		// From the last stamp: liquid pixels under the body, their summed density and position.
+		// From the last stamp: liquid pixels under the body and their summed position.
 		int submerged = 0;
-		float liquid_density = 0, sum_x = 0, sum_y = 0;
+		float sum_x = 0, sum_y = 0;
 		float push_x = 0, push_y = 0;  // sum of density x unit flow direction of those pixels
 	};
 	struct Terrain {

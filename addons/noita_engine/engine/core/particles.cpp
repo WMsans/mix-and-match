@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 
+#include "generator.h"
 #include "rng.h"
 #include "world_grid.h"
 
@@ -74,7 +75,8 @@ bool ParticlePool::emit_visual(VisualParticle p) {
 bool ParticlePool::passable(int x, int y) const {
 	Cell c{};
 	if (!grid.get(x, y, c) || (c.flags & FLAG_BODY)) return false;
-	const MatClass cls = grid.materials().query_class(c.mat);
+	// The real class, as the cell sim's: a particle is a cell, and NOT SOLID rock still stops cells.
+	const MatClass cls = grid.materials().get(c.mat).cls;
 	return cls == MatClass::Empty || cls == MatClass::Gas;
 }
 
@@ -187,8 +189,10 @@ ExplodeResult explode(WorldGrid& grid, ParticlePool& pool, int cx, int cy, int r
 			Cell product = c;  // what flies; c stays the original, for its spark
 			bool has_product = true;
 			if (style.becomes) {
-				product.mat = style.becomes(c.mat, hash5(seed, salt, x, y, SALT_PRODUCT));
-				has_product = product.mat != NO_MAT;
+				// A HAS product is a fresh cell (its own temperature, no burn), not the removed one renamed.
+				const MatId mat = style.becomes(c.mat, hash5(seed, salt, x, y, SALT_PRODUCT));
+				has_product = mat != NO_MAT;
+				if (has_product) product = spawn_cell(mat, mt, seed, x, y);
 			}
 			// A product is always thrown, whatever its class; a plain blast rolls the dice.
 			const MatClass cls = has_product ? mt.get(product.mat).cls : MatClass::Empty;

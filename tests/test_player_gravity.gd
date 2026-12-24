@@ -134,6 +134,18 @@ func test_zero_g_push_off_drifts() -> bool:
 		and absf(player.position.x - start.x) < 1.0)
 
 
+## Ruling 17: in zero G a surface touched counts as GROUND, so JUMP NEEDS GROUND refills on reaching a wall.
+func test_zero_g_wall_refills_ground_jump() -> bool:
+	var paint := func(img: Image) -> void:
+		img.fill_rect(Rect2i(0, 200, 512, 56), Fixture.ROCK)
+		img.fill_rect(Rect2i(0, 0, 512, 40), Fixture.ROCK)
+	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"], paint, Vector2(240, 192))
+	await _hold([&"jump"], 2)
+	var spent := player.jump_state.charges == 0
+	await Fixture.frames(tree, 120)  # drifts up to the ceiling at row 40
+	return spent and player.position.y < 60.0 and player.jump_state.charges == 1
+
+
 func test_floats_in_water() -> bool:
 	var player := await _setup(["GRAVITY IS DOWN"], _pool, Vector2(200, 80))
 	player.get_world_node().set_matter_rules(player.matter.materials)

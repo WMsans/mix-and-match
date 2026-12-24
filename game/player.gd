@@ -154,9 +154,10 @@ func _held_dir() -> Vector2:
 ## of the 1-cell ring around the hitbox) and the matter in or on that ring.
 func touching() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if is_on_floor():
-		out.append(&"GROUND")
 	var world := get_world_node()
+	# Ruling 17: zero G has no floor, so any surface touched is GROUND
+	if is_on_floor() or (world and gravity == Vector2i.ZERO and _touched_side() != Vector2.ZERO):
+		out.append(&"GROUND")
 	var p := global_position
 	var half := Vector2(body_size) / 2.0
 	var lo := Vector2i((p - half).floor()) - Vector2i.ONE
@@ -185,6 +186,8 @@ func touching() -> Array[StringName]:
 func _physics_process(delta: float) -> void:
 	var v := velocity
 	if _dash != Vector2.ZERO and _dash_time < delta / 2.0:  # done: the burst stops, a rise resumes
+		if not _digging and not _crumbled:  # a wall met on the last tick still crumbles, once
+			_crumble_front()
 		v = _rise
 		_dash = Vector2.ZERO
 	if is_in_liquid():

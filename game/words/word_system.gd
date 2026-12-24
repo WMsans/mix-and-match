@@ -55,6 +55,7 @@ func _notification(what: int) -> void:
 				t.free()  # carried: out of the tree, so nothing else frees it
 
 
+## The word takes no matter settings (gravity, damping, collision) until MatterSystem.apply runs again.
 func add_word(text: StringName, top_left: Vector2, home_room: StringName) -> Word:
 	var w := Word.new()
 	w.text = text

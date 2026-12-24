@@ -1285,11 +1285,11 @@ void PixelWorld::set_matter_rules(const Dictionary &p_rules) {
 	}
 
 	// A material whose direction changed starts from rest: its cells' velocity bits hold
-	// speed along the old direction.
+	// speed along the old direction. So does one SOLID was put on or pulled from ("speed 0").
 	std::vector<uint8_t> turned(table.size(), 0);
 	for (size_t i = 0; i < table.size(); ++i) {
 		const MatterRule &old = table.rule((MatId)i);
-		turned[i] = old.dx != rules[i].dx || old.dy != rules[i].dy;
+		turned[i] = old.dx != rules[i].dx || old.dy != rules[i].dy || old.solid != rules[i].solid;
 	}
 	table.set_rules(std::move(rules));
 

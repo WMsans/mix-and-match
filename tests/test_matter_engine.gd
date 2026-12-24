@@ -180,3 +180,62 @@ func test_diagonal_water_settles() -> bool:
 	world.step(30)
 	return snap == _cells(world, &"water") and snap.size() == 144 \
 			and world.get_material_at(Vector2i(0, FLOOR_Y - 1)) == &"water"
+
+
+## Particles are cells: under ROCK IS NOT SOLID they still stop on rock instead of landing inside it.
+func test_particles_stop_on_not_solid_rock() -> bool:
+	var slab := Rect2i(60, 80, 140, 20)
+	var floor_rect := Rect2i(0, FLOOR_Y, 256, 128 - FLOOR_Y)
+	var world := _world(func(img: Image) -> void: img.fill_rect(slab, Fixture.ROCK))
+	world.set_matter_rules({&"rock": {not_solid = true}, &"sand": {direction = Vector2i(0, 1)}})
+	var slab_rock := _count(world, slab, &"rock")
+	var floor_rock := _count(world, floor_rect, &"rock")
+	world.spawn_particles(&"sand", Vector2(128, 40), Vector2(0, 300), 60, 0.5)
+	world.step(60)
+	return _count(world, slab, &"rock") == slab_rock and _count(world, floor_rect, &"rock") == floor_rock \
+		and _count(world, Rect2i(0, 0, 256, 80), &"sand") > 0
+
+
+## Lowest water row in x 90..119 after 12 ticks of a 10x10 block dropped from the top, under `rules`.
+func _water_drop(rules: Dictionary, cold: bool) -> int:
+	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(100, 0, 10, 10), Fixture.WATER))
+	world.set_matter_rules(rules)
+	if cold:
+		world.set_temperature_rect(Rect2i(100, 0, 10, 10), -50)
+	world.step(12)
+	var lowest := -1
+	for y in 128:
+		for x in range(90, 120):
+			if world.get_material_at(Vector2i(x, y)) == &"water":
+				lowest = maxi(lowest, y)
+	for c: Node in tree.root.get_children():
+		c.free()
+	return lowest
+
+
+## WATER IS COLD + ICE IS WATER: the freeze yields water again, which leaves the cell alone, so cold
+## water falls like warm water instead of restarting from rest every tick.
+func test_cold_water_redirected_freeze_falls() -> bool:
+	var warm := _water_drop({&"water": {direction = Vector2i(0, 1)}}, false)
+	var cold := _water_drop({&"water": {direction = Vector2i(0, 1), hold_temperature = -50}, &"ice": {into = [&"water"]}}, true)
+	return warm > 30 and absi(warm - cold) <= 2
+
+
+## Pulling SOLID restarts the matter from rest: a drop held mid-fall moves at most a cell the tick after.
+func test_release_solid_restarts_speed() -> bool:
+	var world := _world(func(img: Image) -> void:
+		for i in 10:
+			img.set_pixel(100 + 4 * i, 40, Fixture.WATER))
+	world.step(8)  # still falling: each drop carries speed ~8
+	world.set_matter_rules({&"water": {solid = true}})
+	world.step(1)
+	var before := _cells(world, &"water")
+	world.set_matter_rules({})
+	world.step(1)
+	var after := _cells(world, &"water")
+	if before.size() != 10 or after.size() != 10:
+		return false
+	for i in 10:
+		if absf(after[i].y - before[i].y) > 1.0 or after[i].x != before[i].x:
+			return false
+	return true

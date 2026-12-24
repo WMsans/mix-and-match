@@ -11,10 +11,10 @@ var tree: SceneTree
 var _b := Buttons.new()
 
 
-## The player at x 240 facing the wall under `lines`, the engine given the rules' matter settings.
-func _setup(lines: Array[String]) -> Player:
+## The player at `px` (default 240) facing the wall under `lines`, the engine given the rules' matter settings.
+func _setup(lines: Array[String], px := 240.0) -> Player:
 	_b.tree = tree
-	var player := await _b._setup(lines, 240.0, WALL)
+	var player := await _b._setup(lines, px, WALL)
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	await Fixture.frames(tree, 2)
 	return player
@@ -113,3 +113,27 @@ func test_dash_no_crumble_without_weak() -> bool:
 	await _b._hold([&"dash"], 2)
 	await Fixture.frames(tree, 12)
 	return _count(world, WALL, &"rock") == WALL.get_area()
+
+
+## A dash that first meets the wall on its last tick (a 24-cell gap) still crumbles it, once.
+func test_dash_crumbles_weak_on_last_tick() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"], 228.0)
+	var world := player.get_world_node()
+	await _b._hold([&"dash"], 2)
+	await Fixture.frames(tree, 12)
+	var gone := WALL.get_area() - _count(world, WALL, &"rock")
+	return gone >= 60 and gone <= 150 and world.get_material_at(Vector2i(258, 192)) == &"air"
+
+
+## ROCK HAS SAND + SAND IS WATER: what would produce sand produces water, so the dig never leaves sand.
+func test_dig_product_follows_transform() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS DIG", "ROCK IS WEAK", "ROCK HAS SAND", "SAND IS WATER"])
+	var world := player.get_world_node()
+	var area := Rect2i(240, 100, 60, 100)
+	var sand := [0]
+	var check := func() -> void: sand[0] += _count(world, area, &"sand")
+	world.bodies_stepped.connect(check)
+	await _b._hold([&"jump"], 2)
+	await Fixture.frames(tree, 12)
+	world.bodies_stepped.disconnect(check)
+	return sand[0] == 0 and _count(world, area, &"water") > 20

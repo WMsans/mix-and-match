@@ -109,7 +109,12 @@ func diggable(material: StringName, is_powder: bool) -> bool:
 		or materials.get(material, {}).get("weak", false)
 
 
+## Its HAS products, each through its transform as the engine's chemistry does: what would produce
+## X produces X's targets (an even pick among them), not followed further.
 func leaves_of(material: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.assign(materials.get(material, {}).get("leaves", []))
+	for product: StringName in materials.get(material, {}).get("leaves", []):
+		var into: Array = materials.get(product, {}).get("into", [])
+		for m: StringName in (into if not into.is_empty() else [product]):
+			out.append(m)
 	return out

@@ -61,9 +61,11 @@ MatId fire_id(const MaterialTable& mt) {
 
 // A chemistry product at (wx,wy): `into`, or one of its transform targets when its rule has
 // some. Every material a chemistry stage writes goes through here.
+MatId produced(const Chem& c, MatId into, int wx, int wy) {
+	return c.mt.produced(into, hash5(c.seed, c.tick, wx, wy, SALT_PRODUCED));
+}
 Cell make_cell(const Chem& c, MatId into, int wx, int wy) {
-	return spawn_cell(c.mt.produced(into, hash5(c.seed, c.tick, wx, wy, SALT_PRODUCED)), c.mt,
-	                  c.seed, wx, wy);
+	return spawn_cell(produced(c, into, wx, wy), c.mt, c.seed, wx, wy);
 }
 
 // What a melting or burning cell leaves: its rule's HAS pick when it has any, else `into`.
@@ -106,8 +108,9 @@ void transform(Chem& c) {
 		if (exposed || settling) c.nb.mark(c.lx, c.ly);  // try again next tick
 		return;
 	}
-	const MatId target = targets[hash5(c.seed, c.tick, c.wx, c.wy, SALT_TARGET) % targets.size()];
-	c.self = make_cell(c, target, c.wx, c.wy);
+	const MatId target = produced(c, targets[hash5(c.seed, c.tick, c.wx, c.wy, SALT_TARGET) % targets.size()], c.wx, c.wy);
+	if (target == c.self.mat) return;  // redirected back (X IS Y + Y IS X): nothing changes, so no churn
+	c.self = spawn_cell(target, c.mt, c.seed, c.wx, c.wy);
 	c.nb.mark(c.lx, c.ly);  // wakes the 3x3: the cells inside are now exposed
 }
 
@@ -191,8 +194,12 @@ void phase_change(Chem& c) {
 		into = def.low_into;
 	}
 	if (into == NO_MAT) return;
+	into = produced(c, into, c.wx, c.wy);
+	// Redirected back to itself (WATER IS COLD + ICE IS WATER): the cell is untouched, keeping its
+	// speed; a fresh cell would restart from rest every tick and never sleep.
+	if (into == c.self.mat) return;
 	const int16_t temp = c.self.temp;
-	c.self = make_cell(c, into, c.wx, c.wy);
+	c.self = spawn_cell(into, c.mt, c.seed, c.wx, c.wy);
 	if (!melts) c.self.temp = temp;
 	c.nb.mark(c.lx, c.ly);
 }

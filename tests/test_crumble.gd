@@ -119,3 +119,14 @@ func test_not_solid_faded() -> bool:
 	world.set_matter_rules({&"rock": {not_solid = true}})
 	world.step(13)
 	return world.get_color_at(Vector2i(104, 81)).a < 0.5
+
+
+## Ruling 7: a crumble product is a fresh cell at its own temperature, so lava from cold ice stays lava.
+func test_crumble_product_own_temperature() -> bool:
+	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(0, 0, 64, 64), Fixture.ICE))
+	world.set_matter_rules({&"ice": {weak = true, leaves = [&"lava"]}, &"lava": {direction = Vector2i(0, 1)}})
+	var all := Rect2i(0, 0, 256, 128)
+	var rock := _count(world, all, &"rock")
+	var n := world.crumble(Vector2i(32, 32), 8)
+	world.step(90)
+	return n > 0 and _count(world, all, &"lava") >= n * 9 / 10 and _count(world, all, &"rock") == rock

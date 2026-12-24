@@ -198,13 +198,25 @@ func test_thrown_word_crumbles_weak() -> bool:
 	return before - _count(ms.world, zone, &"rock") > 20
 
 
-func test_dropped_word_no_crumble() -> bool:
+## A word set down falls only a few cells: below the impact speed, WEAK rock stays.
+func test_set_down_word_no_crumble() -> bool:
 	var ms := _live()
-	var w := ms.words.add_word(&"JUMP", Vector2(100, 40), &"r")
+	var w := ms.words.add_word(&"JUMP", Vector2(100, 88), &"r")
 	ms.apply(T.table(["GRAVITY IS DOWN", "ROCK IS WEAK"]))
 	await T.frames(tree, 5)
 	var zone := Rect2i(0, 100, 256, 28)
 	var before := _count(ms.world, zone, &"rock")
 	_throw(ms, w, Vector2.ZERO)
 	await T.frames(tree, 60)
-	return w.global_position.y > 85 and _count(ms.world, zone, &"rock") == before
+	return w.global_position.y > 90 and _count(ms.world, zone, &"rock") == before
+
+
+## The spec's impact is a thrown or falling word: one falling 40 cells onto WEAK rock crumbles it.
+func test_falling_word_crumbles_weak() -> bool:
+	var ms := _live()
+	ms.words.add_word(&"JUMP", Vector2(100, 52), &"r")
+	var zone := Rect2i(0, 100, 256, 28)
+	var before := _count(ms.world, zone, &"rock")
+	ms.apply(T.table(["GRAVITY IS DOWN", "ROCK IS WEAK"]))
+	await T.frames(tree, 60)
+	return before - _count(ms.world, zone, &"rock") > 20
