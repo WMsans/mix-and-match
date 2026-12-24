@@ -41,6 +41,7 @@ func _notification(what: int) -> void:
 func _resume() -> void:
 	_save = SaveGame.new()
 	_save.dir = save_dir
+	tracker.room_entered.connect(_on_room_entered)  # after life's: the snapshot is the new room's
 	if new_game:
 		_save.clear()
 	else:
@@ -49,7 +50,6 @@ func _resume() -> void:
 			_save.clear()  # a save that does not fit must not come back with the next state file
 		else:
 			life.apply_state(state)
-	tracker.room_entered.connect(_on_room_entered)  # after life's: the snapshot is the new room's
 
 
 ## Saves the room left and its neighbours as they are, the new room as it was entered, and the state.

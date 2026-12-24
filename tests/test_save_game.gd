@@ -254,6 +254,68 @@ func test_stale_save_ignored() -> bool:
 	return ok
 
 
+## A room's PNG repainted since the save, every count the same: the save is ignored and cleared.
+func test_repainted_png_ignores_save() -> bool:
+	var main := _main("repaint")
+	await _frames(2)
+	main.world.fill_rect(Rect2i(129, 50, 2, 2), &"water")
+	await _into_b(main)
+	_quit(main)
+	main.free()
+	var png := Fixture.room_png("user://lv/save_repaint", "B")
+	var img := Image.load_from_file(png)
+	img.fill_rect(Rect2i(20, 10, 4, 4), Fixture.ROCK)
+	img.save_png(png)
+	var edited := _main("repaint")
+	var wet: StringName = edited.world.get_material_at(Vector2i(129, 50))
+	var painted: StringName = edited.world.get_material_at(Vector2i(150, 12))
+	await _frames(3)
+	var ok := (_expect(wet != &"water", true, "B's saved water not loaded")
+		and _expect(painted, &"rock", "the repainted rock")
+		and _expect(edited.tracker.current, &"A", "started over")
+		and _expect(edited.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % edited.player.position)
+		and _expect(FileAccess.file_exists("%s/repaint/rooms/B.cells" % ROOT), false, "the ignored save's B file cleared"))
+	edited.free()
+	_clean("repaint")
+	return ok
+
+
+## A corrupt state or room file is no save: the game starts fresh, and saves again on the next room entry.
+func test_corrupt_save_starts_fresh() -> bool:
+	var ok := true
+	for bad: String in ["state.bin", "rooms/B.cells"]:
+		var name := "corrupt_" + bad.get_file().get_basename()
+		var main := _main(name)
+		await _frames(2)
+		main.world.fill_rect(Rect2i(60, 40, 10, 6), &"water")  # saved in A's file as A is left
+		await _into_b(main)
+		_quit(main)
+		main.free()
+		var f := FileAccess.open("%s/%s/%s" % [ROOT, name, bad], FileAccess.WRITE)
+		f.store_buffer("not a save".to_utf8_buffer())
+		f.close()
+		var fresh := _main(name)
+		await _frames(3)
+		var started: StringName = fresh.tracker.current
+		var at: Vector2 = fresh.player.position
+		var water := 0
+		for y in range(A.position.y, A.end.y):
+			for x in range(A.position.x, A.end.x):
+				water += 1 if fresh.world.get_material_at(Vector2i(x, y)) == &"water" else 0
+		await _into_b(fresh)
+		fresh.free()  # no quit: the save made on entering B alone must resume there
+		var again := _main(name)
+		await _frames(3)
+		ok = (ok and _expect(started, &"A", bad + ": started over")
+			and _expect(water, 0, bad + ": water cells from the save's A")
+			and _expect(at.distance_to(ENTRANCE_A) < 1.5, true, bad + ": player at %s" % at)
+			and _expect(again.tracker.current, &"B", bad + ": resumed in B, saved after the corrupt file")
+			and _expect(DirAccess.get_files_at("%s/%s/rooms" % [ROOT, name]).has("B.cells.tmp"), false, bad + ": no temp file left"))
+		again.free()
+		_clean(name)
+	return ok
+
+
 ## Presses `actions` for `n` physics frames.
 func _hold(actions: Array, n: int) -> void:
 	for a in actions:
