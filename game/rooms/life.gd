@@ -54,6 +54,11 @@ func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet)
 
 
+## Counts of the words, crates built and doors and lifts: a save fits only a world with the same ones.
+func shape() -> Array:
+	return [words.tiles().size(), objects.crates_built, objects.sliders().size()]
+
+
 ## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
 ## as `restart` would find it. Items of this room are as at entry (so is the piece in hand); the rest are
 ## live. Words mid-homing are at home. Each item is stored once. Words by index in `words.tiles()`, crates
@@ -89,7 +94,7 @@ func state() -> Dictionary:
 	for i in sliders.size():
 		var sl := sliders[i]
 		out_sliders[i] = snapshot.sliders.get(sl, [sl.rect, sl.speed, sl.target])
-	return {levels_dir = levels_dir, room = snapshot.room, respawn = snapshot.respawn, words = out_words,
+	return {levels_dir = levels_dir, shape = shape(), room = snapshot.room, respawn = snapshot.respawn, words = out_words,
 		carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
 
 

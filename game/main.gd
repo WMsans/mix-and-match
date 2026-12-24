@@ -44,7 +44,7 @@ func _resume() -> void:
 	if new_game:
 		_save.clear()
 	else:
-		var state := _save.load_into(world, tracker.map, levels_dir)
+		var state := _save.load_into(world, tracker.map, levels_dir, life.shape())
 		if not state.is_empty():
 			life.apply_state(state)
 	tracker.room_entered.connect(_on_room_entered)  # after life's: the snapshot is the new room's

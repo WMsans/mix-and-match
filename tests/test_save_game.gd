@@ -16,6 +16,7 @@ const ENTRANCE_B := Vector2(184, FLOOR - 8)
 const ROOT := "user://test_save"
 
 var tree: SceneTree
+var _written := {}  # levels dir -> true once this run has written it
 
 
 func _expect(actual: Variant, expected: Variant, what: String) -> bool:
@@ -31,10 +32,11 @@ func _frames(n: int) -> void:
 
 
 ## A main on the fixture levels in `dir`, saving to ROOT/`name`; `edit_a` adds more to room A. The
-## fixture is written once per name: a second main of the same name resumes the first.
+## fixture is written once per levels folder in a run: a second main of the same name resumes the first.
 func _main(name: String, edit_a := Callable(), new_game := false, levels := "") -> Node:
 	var dir := levels if levels != "" else "user://lv/save_" + name
-	if not DirAccess.dir_exists_absolute(dir) or edit_a.is_valid():
+	if not _written.has(dir) or edit_a.is_valid():
+		_written[dir] = true
 		Fixture.write_valid(dir, 3, H)
 		Fixture.edit_room(dir, "A", func(room: Room) -> void:
 			room.get_node("Word").anchored = true
@@ -220,4 +222,23 @@ func test_new_game_flag_clears() -> bool:
 		and _expect(fresh.tracker.current, &"A", "started over")
 		and _expect(fresh.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % fresh.player.position))
 	_clean("new")
+	return ok
+
+
+## The levels changed since the save (a word was added): it is not loaded, rooms included.
+func test_stale_save_ignored() -> bool:
+	var main := _main("stale")
+	await _frames(2)
+	main.world.fill_rect(Rect2i(129, 50, 2, 2), &"water")
+	await _into_b(main)
+	_quit(main)
+	main.free()
+	var water := Vector2i(129, 50)
+	var edited := _main("stale", func(room: Room) -> void: S._add_words(room, [&"UP"], Vector2(30, FLOOR - 8), false))
+	var wet: StringName = edited.world.get_material_at(water)
+	await _frames(3)
+	var ok := (_expect(wet != &"water", true, "B's water not loaded")
+		and _expect(edited.tracker.current, &"A", "started over")
+		and _expect(edited.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % edited.player.position))
+	_clean("stale")
 	return ok

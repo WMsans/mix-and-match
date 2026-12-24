@@ -27,13 +27,14 @@ func save_state(state: Dictionary) -> void:
 	f.store_var(state)
 
 
-## Writes every saved room into `world` and returns the state; {} (nothing written) when there is no save
-## or it is of another levels folder.
-func load_into(world: PixelWorld, map: RoomMap, levels_dir: String) -> Dictionary:
+## Writes every saved room into `world` and returns the state; {} (nothing written) when there is no save,
+## or it is of another levels folder or of other levels' contents: `shape` (counts of what was built, as
+## `Life.shape` gives them) differs from the state's.
+func load_into(world: PixelWorld, map: RoomMap, levels_dir: String, shape := []) -> Dictionary:
 	if not FileAccess.file_exists(_state_path()):
 		return {}
 	var state: Variant = FileAccess.open(_state_path(), FileAccess.READ).get_var()
-	if not state is Dictionary or state.get("levels_dir") != levels_dir:
+	if not state is Dictionary or state.get("levels_dir") != levels_dir or state.get("shape") != shape:
 		return {}
 	for id in map.ids():
 		var path := "%s/%s.cells" % [_rooms_dir(), id]
