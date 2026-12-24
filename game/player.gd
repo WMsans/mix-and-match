@@ -23,7 +23,7 @@ const DIRECTED_NO_CONTROL := 0.15
 ## The fastest fall; above a full jump's landing speed (~500), so a jump's reach is unchanged.
 const MAX_FALL := 540.0
 ## Seconds of air-walk per COYOTE count: 48 cells at run speed.
-const COYOTE_STEP := 48.0 / RUN_SPEED
+const COYOTE_STEP := 0.1
 ## A press without charges waits this long for one.
 const BUFFER := 0.1
 ## Holding the jump button near the apex (speed along gravity under APEX_SPEED) scales gravity by APEX_GRAVITY.
@@ -47,12 +47,6 @@ const THROW_SIDE := Vector2(1, -0.4)
 const THROW_RECOIL := 178.0
 ## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
 const LIFT_TIME := 0.16
-## Squash and stretch (across, along gravity) on a jump and on the hardest landing; a landing squashes by its
-## fall speed over LAND_SQUASH_FALL (Celeste's FastMaxFall, scaled). It eases back at SQUASH_RETURN per second.
-const JUMP_STRETCH := Vector2(0.6, 1.4)
-const LAND_SQUASH := Vector2(1.6, 0.4)
-const LAND_SQUASH_FALL := 533.0
-const SQUASH_RETURN := 1.75
 ## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
 const UP_DIAGONAL := deg_to_rad(55.0)
 ## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves DASH_LEN cells in
@@ -142,9 +136,6 @@ var _sprite := ColorRect.new()
 var _lift := 0.0
 var _lift_from := Vector2.ZERO
 var _lift_speed: Variant = null
-## The sprite's scale across and along gravity, and the last tick's fall speed (for the landing squash).
-var _squash := Vector2.ONE
-var _last_fall := 0.0
 
 
 func _init() -> void:
@@ -169,11 +160,9 @@ func set_rules(table: RuleTable) -> void:
 
 
 func _fit_sprite() -> void:
-	var g := gravity_frame
-	_sprite.size = Vector2(body_size) * (_squash if g.x == 0.0 else Vector2(_squash.y, _squash.x))
-	# position is the box centre; the squashed sprite keeps its feet on the box's floor side
-	var feet := g * (Vector2(body_size) - _sprite.size).dot(g.abs()) / 2.0
-	_sprite.position = feet - _sprite.size / 2.0
+	# position is the box centre
+	_sprite.size = Vector2(body_size)
+	_sprite.position = -_sprite.size / 2.0
 
 
 ## Gravity frame -> world: the frame's down is gravity_frame, its right is that turned a quarter.
@@ -254,8 +243,6 @@ func _physics_process(delta: float) -> void:
 		velocity = _lift_speed
 		_lift_speed = null
 		_lift = 0.0
-	if is_on_floor() and not _grounded:
-		_squash = Vector2.ONE.lerp(LAND_SQUASH, minf(_last_fall / LAND_SQUASH_FALL, 1.0))
 	var v := velocity
 	if _state == State.DASH and _freeze < delta / 2.0 and _dash_time < delta / 2.0:
 		v = _end_dash()
@@ -310,9 +297,6 @@ func _physics_process(delta: float) -> void:
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
 	_grounded = is_on_floor()
-	_last_fall = _fall_speed()
-	var r := SQUASH_RETURN * delta
-	_squash = Vector2(move_toward(_squash.x, 1.0, r), move_toward(_squash.y, 1.0, r))
 	_fit_sprite()
 
 
@@ -498,7 +482,6 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 	_var_time = VAR_JUMP_TIME if gravity != Vector2i.ZERO else 0.0
 	_var_speed = jv.dot(gravity_frame)
 	_var_auto = false
-	_squash = JUMP_STRETCH
 	if _state == State.DASH:  # the dash owns velocity; the jump starts when it ends
 		_rise = jv
 		return true
