@@ -5,7 +5,8 @@ const Fixture := preload("res://tests/world_fixture.gd")
 var tree: SceneTree
 
 
-## 512x128 world, rock floor rows 100-127 (plus an optional rock `ceiling`), a player standing at (`px`, 100), a WordSystem.
+## 512x128 world, rock floor rows 100-127 (plus an optional rock `ceiling`), a player standing at (`px`, 100)
+## under GRAVITY IS DOWN, a WordSystem.
 func _setup(ceiling := Rect2i(), px := 40.0) -> Array:
 	var img := Fixture.image(512, 128)
 	img.fill_rect(Rect2i(0, 100, 512, 28), Fixture.ROCK)
@@ -13,6 +14,7 @@ func _setup(ceiling := Rect2i(), px := 40.0) -> Array:
 	var player := Player.new()
 	player.position = Vector2(px, 92)
 	var world := Fixture.make(tree, img, player)  # adds the player first
+	player.rules = Fixture.table(["GRAVITY IS DOWN"])
 	var ws := WordSystem.new()
 	ws.world = world
 	tree.root.add_child(ws)
@@ -141,7 +143,7 @@ func test_down_throw_in_air_clears_the_player() -> bool:
 	var s := await _carrying(200.0)
 	var player: Player = s[0]
 	var w: Word = s[2]
-	player.rules = Fixture.table(["JUMP IS 1"])  # no count sentence, no jump
+	player.rules = Fixture.table(["GRAVITY IS DOWN", "JUMP IS 1"])  # no count sentence, no jump
 	await _hold([&"jump"], 1)
 	await Fixture.frames(tree, 4)
 	if player.is_on_floor():
@@ -159,7 +161,7 @@ func test_down_diagonal_throw_in_air() -> bool:
 	var s := await _carrying(200.0)
 	var player: Player = s[0]
 	var w: Word = s[2]
-	player.rules = Fixture.table(["JUMP IS 1"])  # no count sentence, no jump
+	player.rules = Fixture.table(["GRAVITY IS DOWN", "JUMP IS 1"])  # no count sentence, no jump
 	await _hold([&"jump"], 1)
 	await Fixture.frames(tree, 4)
 	await _hold([&"move_down", &"move_right", &"grab"], 2)

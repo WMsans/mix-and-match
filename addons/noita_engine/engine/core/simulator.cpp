@@ -4,6 +4,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdlib>
 #include <functional>
 #include <mutex>
 #include <queue>
@@ -15,67 +16,84 @@
 namespace {
 using Clock = std::chrono::steady_clock;
 
-// Simulation order: chunk rows bottom-up, so a chunk runs after the three chunks of the row
-// below it and a falling cell finds the space its neighbour vacated this tick, exactly as the
-// bottom-up line scan inside a chunk does (a stream no longer jams and fans out on a border).
-// Inside a row, chunks run as horizontal pairs whose lines are scanned interleaved, as one
-// strip 128 cells wide: a chunk that ran all its lines before its neighbour would refill the
-// column a border cell just left from above before the neighbour's cells could flow into it
-// sideways, and a liquid front would stand as a wall on every vertical border. The pairing
-// shifts by one chunk every two ticks, so each border is inside a pair half the time, for
-// both scan directions. A cell moves at most 16 cells, well under a chunk, so it never
-// reaches past its 3x3 neighbours, and pairs of one parity in a row are two chunks apart:
-// they can run together.
+// Simulation order. Every direction cells move in runs as its own sweep, one after another
+// (Down, Up, Left, Right), and a sweep scans from downstream up: chunk rows bottom-up for
+// Down, so a chunk runs after the three chunks of the row below it and a falling cell finds
+// the space its neighbour vacated this tick, exactly as the bottom-up line scan inside a chunk
+// does (a stream no longer jams and fans out on a border). Up mirrors it top-down; Left and
+// Right turn it on its side, with chunk columns and cell columns as the lines.
+// Inside a line of chunks, chunks run as pairs across the sweep (horizontal pairs for
+// Down/Up, vertical for Left/Right) whose lines are scanned interleaved, as one strip 128
+// cells wide: a chunk that ran all its lines before its neighbour would refill the column a
+// border cell just left from upstream before the neighbour's cells could flow into it
+// sideways, and a liquid front would stand as a wall on every border along the sweep. The
+// pairing shifts by one chunk every two ticks, so each border is inside a pair half the time,
+// for both scan directions along a line. A cell moves at most 16 cells, well under a chunk,
+// so it never reaches past its 3x3 neighbours, and pairs of one parity in a line are two
+// chunks apart: they can run together.
 int pairing_offset(uint32_t tick) { return (int)((tick >> 1) & 1); }
 
-int pair_of(int chunk_x, int offset) { return floor_div(chunk_x - offset, 2); }
+int pair_of(int across, int offset) { return floor_div(across - offset, 2); }
+
+// A sweep's view of chunk and cell coordinates: `along` is the axis its cells move on,
+// `across` the axis its pairs and lines run on. `reverse`: downstream is the higher
+// coordinate (Down, Right), so the higher chunks and lines run first.
+struct Frame {
+	bool vertical, reverse;
+	explicit Frame(Sweep s) : vertical(s == Sweep::Down || s == Sweep::Up),
+	                          reverse(s == Sweep::Down || s == Sweep::Right) {}
+	int across(ChunkCoord c) const { return vertical ? c.x : c.y; }
+	int rank(ChunkCoord c) const {  // run order of chunk lines, downstream first
+		const int a = vertical ? c.y : c.x;
+		return reverse ? -a : a;
+	}
+};
 
 struct ChunkPair {
-	int y, index;  // chunk row, pair_of() of its chunks
-	Chunk* half[2] = {};  // left, right; null when that chunk is not awake
+	int rank, index;  // Frame::rank of its chunk line, pair_of() of its chunks
+	Chunk* half[2] = {};  // lower, higher across; null when that chunk is not awake
 };
 
 bool runs_before(const ChunkPair& a, const ChunkPair& b) {
-	if (a.y != b.y) return a.y > b.y;
+	if (a.rank != b.rank) return a.rank < b.rank;
 	return (a.index & 1) < (b.index & 1);
 }
 
+// Two pairs touch a common cell only if some chunk of one is within one chunk of some chunk
+// of the other: a pair reaches at most 17 cells (a move, then chemistry) past its own chunks,
+// so pairs with a chunk between them never meet.
+bool near(const ChunkPair& a, const ChunkPair& b) {
+	for (const Chunk* p : a.half)
+		for (const Chunk* q : b.half)
+			if (p && q && std::abs(p->coord.x - q->coord.x) <= 1 && std::abs(p->coord.y - q->coord.y) <= 1)
+				return true;
+	return false;
+}
+
 // Runs the pairs on the pool in an order the sorted list allows: a pair waits only for the
-// pairs it can touch that come before it, the three pairs under it (it falls into them and
-// they rise into it) and, for the second parity, its two same-row neighbours. A pair reaches
-// one chunk past its own two, so pairs further apart touch no common cell and their order
-// cannot change a result: the tick matches the single-threaded walk of the list cell for cell,
-// while rows overlap where the awake chunks are uneven instead of meeting at a barrier.
+// earlier pairs it can touch (near()). Pairs that touch no common cell cannot change each
+// other's result in either order, so the tick matches the single-threaded walk of the list
+// cell for cell, whatever the sweep, while lines overlap where the awake chunks are uneven
+// instead of meeting at a barrier.
 template <class F>
 void run_pairs(JobPool& pool, const std::vector<ChunkPair>& pairs, const F& simulate) {
 	const int n = (int)pairs.size();
-	auto find = [&](int y, int index) {  // pairs are sorted by row, then parity, then index
-		for (int k = 0; k < n; ++k)
-			if (pairs[(size_t)k].y == y && pairs[(size_t)k].index == index) return k;
-		return -1;
-	};
 	std::vector<std::vector<int>> dependents((size_t)n);
 	std::vector<int> pending((size_t)n);  // guarded by `lock` once the workers run
 	std::vector<int> ready;
+	// ponytail: O(n²) dependency scan over awake pairs; index by chunk coord if pair counts grow past a few hundred
 	for (int k = 0; k < n; ++k) {
-		const ChunkPair& p = pairs[(size_t)k];
 		int deps = 0;
-		auto after = [&](int y, int index) {
-			const int d = find(y, index);
-			if (d < 0) return;
-			dependents[(size_t)d].push_back(k);
-			++deps;
-		};
-		for (int di = -1; di <= 1; ++di) after(p.y + 1, p.index + di);
-		if (p.index & 1) {
-			after(p.y, p.index - 1);
-			after(p.y, p.index + 1);
-		}
+		for (int d = 0; d < k; ++d)
+			if (near(pairs[(size_t)d], pairs[(size_t)k])) {
+				dependents[(size_t)d].push_back(k);
+				++deps;
+			}
 		pending[(size_t)k] = deps;
 		if (deps == 0) ready.push_back(k);
 	}
 
-	// Lowest list position first: the bottom rows carry the longest chains of waiting pairs.
+	// Lowest list position first: the downstream lines carry the longest chains of waiting pairs.
 	std::mutex lock;
 	std::condition_variable wake;  // a pair became ready, or the last one finished
 	std::priority_queue<int, std::vector<int>, std::greater<int>> queue(std::greater<int>(), ready);
@@ -127,67 +145,94 @@ void Simulator::tick() {
 	stats_ = SimStats{};
 	stats_.chunks_active = chunks_active;
 
-	// 2. Simulate every chunk that last tick woke, in the order above.
+	// 2. Simulate every chunk that last tick woke, one sweep per direction, in the order above.
 	// SimStats is filled from these relaxed counters once every worker is done.
 	std::atomic<int> chunks{0}, cells{0};
 	const uint32_t seed = grid.seed();
 	const MaterialTable& mt = grid.materials();
-	const bool left_to_right = (tick & 1) == 0;
-
-	auto scan_line = [&](Chunk& c, Neighborhood& nb, int ly) {
-		if (ly < c.cur.y0 || ly > c.cur.y1) return 0;
-		if (left_to_right) {
-			for (int lx = c.cur.x0; lx <= c.cur.x1; ++lx) update_cell(nb, lx, ly, tick, seed, mt);
-		} else {
-			for (int lx = c.cur.x1; lx >= c.cur.x0; --lx) update_cell(nb, lx, ly, tick, seed, mt);
-		}
-		return c.cur.x1 - c.cur.x0 + 1;
-	};
-
-	auto simulate = [&](const ChunkPair& p) {
-		// Scan order: the line runs left to right across both chunks, or right to left.
-		Chunk* order[2] = {p.half[0], p.half[1]};
-		if (!left_to_right) std::swap(order[0], order[1]);
-		Neighborhood nb[2];
-		int top = -1, bottom = CHUNK;
-		for (int h = 0; h < 2; ++h) {
-			if (!order[h]) continue;
-			chunks.fetch_add(1, std::memory_order_relaxed);
-			nb[h].build(grid, order[h]->coord);
-			top = std::max(top, order[h]->cur.y1);
-			bottom = std::min(bottom, order[h]->cur.y0);
-		}
-		int visited = 0;
-		for (int ly = top; ly >= bottom; --ly)
-			for (int h = 0; h < 2; ++h)
-				if (order[h]) visited += scan_line(*order[h], nb[h], ly);
-		cells.fetch_add(visited, std::memory_order_relaxed);
-	};
-
-	// Collect and sort the awake pairs here, before any worker starts: the list is shared, so
-	// it must not be built while the workers run. The single-threaded tick walks the list in
-	// order; run_pairs keeps every order that can matter, so both agree cell for cell.
+	const bool forward = (tick & 1) == 0;  // lines run towards the higher across coordinate
 	const int offset = pairing_offset(tick);
+
 	std::vector<Chunk*> awake;
 	grid.for_each_chunk([&](Chunk& c) {
 		if (!c.cur.empty()) awake.push_back(&c);
 	});
-	std::sort(awake.begin(), awake.end(), [&](const Chunk* a, const Chunk* b) {
-		if (a->coord.y != b->coord.y) return a->coord.y < b->coord.y;
-		return a->coord.x < b->coord.x;
-	});
-	std::vector<ChunkPair> pairs;
-	for (Chunk* c : awake) {
-		const int index = pair_of(c->coord.x, offset);
-		if (pairs.empty() || pairs.back().y != c->coord.y || pairs.back().index != index)
-			pairs.push_back(ChunkPair{c->coord.y, index});
-		pairs.back().half[c->coord.x - offset - 2 * index] = c;
-	}
-	std::stable_sort(pairs.begin(), pairs.end(), runs_before);
-	if (pool == nullptr) {
-		for (const ChunkPair& p : pairs) simulate(p);
-	} else {
-		run_pairs(*pool, pairs, simulate);
+
+	// The first sweep (Down) visits every awake cell: it runs the chemistry of cells that never
+	// move and notes, per chunk, which later sweeps its cells need. A later sweep only visits
+	// those chunks, so with one direction in play the tick is the single sweep it always was.
+	for (int s = 0; s < 4; ++s) {
+		const Sweep sweep = (Sweep)s;
+		const bool first = s == 0;
+		const Frame f(sweep);
+
+		// One line of one chunk, across it in the tick's direction; `l` is the local along
+		// coordinate. Returns the cells visited and ORs the later sweeps they need into `later`.
+		auto scan_line = [&](Chunk& c, Neighborhood& nb, int l, uint8_t& later) {
+			const DirtyRect& r = c.cur;
+			const int lo = f.vertical ? r.x0 : r.y0, hi = f.vertical ? r.x1 : r.y1;
+			if (l < (f.vertical ? r.y0 : r.x0) || l > (f.vertical ? r.y1 : r.x1)) return 0;
+			for (int i = 0; i <= hi - lo; ++i) {
+				const int a = forward ? lo + i : hi - i;
+				later |= f.vertical ? update_cell(nb, a, l, tick, seed, mt, sweep, first)
+				                    : update_cell(nb, l, a, tick, seed, mt, sweep, first);
+			}
+			return hi - lo + 1;
+		};
+
+		auto simulate = [&](const ChunkPair& p) {
+			// Scan order: the line runs across both chunks towards the higher coordinate, or back.
+			Chunk* order[2] = {p.half[0], p.half[1]};
+			if (!forward) std::swap(order[0], order[1]);
+			Neighborhood nb[2];
+			uint8_t later[2] = {};
+			int lo = CHUNK, hi = -1;  // the lines either chunk has dirty
+			for (int h = 0; h < 2; ++h) {
+				if (!order[h]) continue;
+				chunks.fetch_add(1, std::memory_order_relaxed);
+				nb[h].build(grid, order[h]->coord);
+				const DirtyRect& r = order[h]->cur;
+				lo = std::min(lo, f.vertical ? r.y0 : r.x0);
+				hi = std::max(hi, f.vertical ? r.y1 : r.x1);
+			}
+			int visited = 0;
+			for (int i = 0; i <= hi - lo; ++i) {
+				const int l = f.reverse ? hi - i : lo + i;  // downstream line first
+				for (int h = 0; h < 2; ++h)
+					if (order[h]) visited += scan_line(*order[h], nb[h], l, later[h]);
+			}
+			// Only this job touches its chunks' scratch, and the next sweep reads it after the
+			// pool has finished this one.
+			if (first)
+				for (int h = 0; h < 2; ++h)
+					if (order[h]) order[h]->later_sweeps = later[h];
+			cells.fetch_add(visited, std::memory_order_relaxed);
+		};
+
+		// Collect and sort this sweep's pairs here, before any worker starts: the list is shared,
+		// so it must not be built while the workers run. The single-threaded tick walks the list
+		// in order; run_pairs keeps every order that can matter, so both agree cell for cell.
+		std::vector<Chunk*> in_sweep;
+		for (Chunk* c : awake)
+			if (first || (c->later_sweeps >> s) & 1) in_sweep.push_back(c);
+		if (in_sweep.empty()) continue;
+		std::sort(in_sweep.begin(), in_sweep.end(), [&](const Chunk* a, const Chunk* b) {
+			if (f.rank(a->coord) != f.rank(b->coord)) return f.rank(a->coord) < f.rank(b->coord);
+			return f.across(a->coord) < f.across(b->coord);
+		});
+		std::vector<ChunkPair> pairs;
+		for (Chunk* c : in_sweep) {
+			const int rank = f.rank(c->coord), index = pair_of(f.across(c->coord), offset);
+			if (pairs.empty() || pairs.back().rank != rank || pairs.back().index != index)
+				pairs.push_back(ChunkPair{rank, index});
+			pairs.back().half[f.across(c->coord) - offset - 2 * index] = c;
+		}
+		std::stable_sort(pairs.begin(), pairs.end(), runs_before);
+		if (pool == nullptr) {
+			for (const ChunkPair& p : pairs) simulate(p);
+		} else {
+			run_pairs(*pool, pairs, simulate);
+		}
 	}
 
 	stats_.chunks_simulated = chunks.load(std::memory_order_relaxed);

@@ -92,6 +92,13 @@ struct ExplodeStyle {
 	float smoke_chance = 0.0f;
 	uint32_t flash_rgba = 0;  // flash_sparks sparks of this colour burst from the centre
 	int flash_sparks = 0;
+	// Set: only cells whose material it accepts are removed (null = all).
+	std::function<bool(MatId)> only;
+	// Set: a removed cell turns into the material this returns (given its material and a
+	// per-cell hash), and is always thrown as a particle that lands as that material, whatever its
+	// class; NO_MAT = no product, the cell vanishes. Null = the cell keeps its material and the
+	// usual class and dice decide, as in a plain blast.
+	std::function<MatId(MatId, uint32_t)> becomes;
 };
 
 // Removes every loaded, non-air, non-body cell in the blast around (cx, cy): in_blast, minus

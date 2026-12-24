@@ -55,6 +55,13 @@ bool resolve(const std::string& owner, const char* field, const std::string& ref
 
 }  // namespace
 
+MatterRule default_rule(const CompiledMaterial& m) {
+	MatterRule r;
+	if (m.cls == MatClass::Powder || m.cls == MatClass::Liquid) r.dy = 1;
+	else if (m.cls == MatClass::Gas) r.dy = -1;
+	return r;
+}
+
 MatId MaterialTable::id_of(std::string_view name) const { return lookup(name); }
 
 MatId MaterialTable::lookup(std::string_view name) const {
@@ -153,6 +160,7 @@ bool MaterialTable::compile(const std::vector<MaterialDef>& defs,
 		tmp.mats[a].has_reactions = true;
 		tmp.mats[b].has_reactions = true;
 	}
+	for (const CompiledMaterial& m : tmp.mats) tmp.rules.push_back(default_rule(m));
 	out = std::move(tmp);
 	return true;
 }

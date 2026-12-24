@@ -20,8 +20,13 @@ struct BodyProps {
 	float mass = 0;  // 0 = from pixels
 	float gravity_scale = 1, linear_damping = 0, angular_damping = 0;
 	bool lock_rotation = false, terrain_collision = true, can_sleep = true;
+	bool body_collision = true;  // false: meets terrain only, not other bodies
+	float gravity_x = 0, gravity_y = 1;  // direction; the pull is this x gravity x gravity_scale
 	bool cell_proxies = false;
 	int proxy_step_height = 0;
+	// The side the proxies treat as the floor, a cardinal: it gets the long foot reach, and the
+	// walls beside it leave proxy_step_height cells open at that end.
+	int floor_x = 0, floor_y = 1;
 };
 
 // A body's pixels and spawn pose. Box2D works in cells (see PhysicsWorld), y down.
@@ -91,6 +96,8 @@ public:
 	int add_body(const BodyDef& def);
 	// Live: applies to the running b2Body and rebuilds the filter and proxies as needed.
 	void set_props(int handle, const BodyProps& props);
+	// Live: a new w x h for an unstamped box body (a character turning); its mass is kept.
+	void resize_box(int handle, int w, int h);
 	const BodyProps& props(int handle) const;
 	// The pose recorded at the start of the last step.
 	b2Vec2 previous_position(int handle) const;
@@ -151,9 +158,10 @@ private:
 		};
 		std::vector<Held> held;  // cells under the stamped pixels
 		bool stamped_awake = false;
-		// From the last stamp: liquid pixels under the body, their summed density and position.
+		// From the last stamp: liquid pixels under the body and their summed position.
 		int submerged = 0;
-		float liquid_density = 0, sum_x = 0, sum_y = 0;
+		float sum_x = 0, sum_y = 0;
+		float push_x = 0, push_y = 0;  // sum of density x unit flow direction of those pixels
 	};
 	struct Terrain {
 		b2BodyId id;

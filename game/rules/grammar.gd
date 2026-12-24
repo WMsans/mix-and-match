@@ -5,6 +5,7 @@ extends RefCounted
 const BUTTONS: Array[StringName] = [&"JUMP", &"DASH"]
 const MECHANICS: Array[StringName] = [&"COYOTE", &"GRAVITY"]
 const MATTER: Array[StringName] = [&"WATER", &"ICE", &"SAND", &"ROCK", &"WOOD", &"LAVA"]
+const SOLID_MATTER: Array[StringName] = [&"ROCK", &"WOOD", &"ICE"]
 const OBJECTS: Array[StringName] = [&"DOOR", &"LIFT", &"CRATE", &"SPRING", &"WORD"]
 const OPERATORS: Array[StringName] = [&"IS", &"NEEDS", &"HAS"]
 const NUMBERS: Array[StringName] = [&"1", &"2", &"3"]
@@ -45,6 +46,9 @@ static func fits(subject: StringName, op: StringName, value: StringName) -> bool
 		return op == &"IS" and value in DIRECTIONS
 	if subject in MATTER or subject in OBJECTS:
 		if op == &"IS":
+			# Solid matter never moves: directions and FLOAT do nothing to it.
+			if subject in SOLID_MATTER and (value in DIRECTIONS or value == &"FLOAT"):
+				return false
 			return value in DIRECTIONS or value in PROPERTIES or value in MATTER
 		return op == &"HAS" and value in MATTER
 	return false

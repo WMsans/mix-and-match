@@ -72,9 +72,8 @@ bool powder_supported_below(const WorldGrid& grid, int wx, int wy) {
 	for (int i = 0; i < SUPPORT_WALK; ++i) {
 		Cell c{};
 		if (!grid.get(wx, wy + i, c)) return true;  // unloaded counts as solid
-		const CompiledMaterial& m = table.get(c.mat);
-		if (!m.collision_solid || (c.flags & FLAG_BODY)) return false;
-		if (m.cls != MatClass::Powder) return true;
+		if (!table.collides(c.mat) || (c.flags & FLAG_BODY)) return false;
+		if (table.get(c.mat).cls != MatClass::Powder || table.rule(c.mat).solid) return true;  // solid powder never falls
 	}
 	return true;
 }
@@ -82,13 +81,13 @@ bool powder_supported_below(const WorldGrid& grid, int wx, int wy) {
 void chunk_solid_mask(const WorldGrid& grid, const Chunk& chunk, Mask& out) {
 	out.assign((size_t)CHUNK * CHUNK, 0);
 	const MaterialTable& table = grid.materials();
-	auto solid = [&](const Cell& c) { return table.get(c.mat).collision_solid && !(c.flags & FLAG_BODY); };
+	auto solid = [&](const Cell& c) { return table.collides(c.mat) && !(c.flags & FLAG_BODY); };
 	for (int x = 0; x < CHUNK; ++x)
 		for (int y = CHUNK - 1; y >= 0; --y) {  // bottom up, so the support below is known
 			const size_t i = (size_t)y * CHUNK + x;
 			const Cell& c = chunk.cells[i];
 			if (!solid(c)) continue;
-			if (table.get(c.mat).cls == MatClass::Powder) {
+			if (table.get(c.mat).cls == MatClass::Powder && !table.rule(c.mat).solid) {
 				const bool supported = y + 1 < CHUNK ? out[i + CHUNK] != 0
 				                                     : powder_supported_below(grid, chunk.coord.x * CHUNK + x,
 				                                                              chunk.coord.y * CHUNK + CHUNK);

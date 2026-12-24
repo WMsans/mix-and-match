@@ -71,3 +71,21 @@ text = &"1"
 position = Vector2(164, 232)
 script = ExtResource("3_i2ds2")
 text = &"2"
+
+[node name="GravityWord" type="Node2D" parent="." unique_id=1848327943]
+position = Vector2(24, 16)
+script = ExtResource("3_i2ds2")
+text = &"GRAVITY"
+anchored = true
+
+[node name="GravityIs" type="Node2D" parent="." unique_id=1654014185]
+position = Vector2(40, 16)
+script = ExtResource("3_i2ds2")
+text = &"IS"
+anchored = true
+
+[node name="GravityDown" type="Node2D" parent="." unique_id=1024134947]
+position = Vector2(56, 16)
+script = ExtResource("3_i2ds2")
+text = &"DOWN"
+anchored = true

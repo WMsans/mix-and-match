@@ -75,8 +75,16 @@ func build(dir: String) -> bool:
 					words.add_word(child.text, origin + child.position, room.room_id())
 			elif child is RoomSlot:
 				words.add_slot(origin + child.position)
+	var matter := MatterSystem.new()
+	matter.name = "MatterSystem"
+	matter.world = world
+	matter.words = words
+	add_child(matter)
 	player.words = words
+	words.rules_changed.connect(matter.apply)  # before the player's handler
 	words.rules_changed.connect(player.set_rules)
+	matter.apply(words.rules)
+	player.set_rules(words.rules)  # the player and the matter agree from the first frame
 	return true
 
 

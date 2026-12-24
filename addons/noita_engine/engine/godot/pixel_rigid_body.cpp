@@ -89,6 +89,12 @@ void PixelRigidBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_proxy_step_height"), &PixelRigidBody::get_proxy_step_height);
 	ClassDB::bind_method(D_METHOD("set_can_sleep", "value"), &PixelRigidBody::set_can_sleep);
 	ClassDB::bind_method(D_METHOD("get_can_sleep"), &PixelRigidBody::get_can_sleep);
+	ClassDB::bind_method(D_METHOD("set_proxy_floor", "value"), &PixelRigidBody::set_proxy_floor);
+	ClassDB::bind_method(D_METHOD("get_proxy_floor"), &PixelRigidBody::get_proxy_floor);
+	ClassDB::bind_method(D_METHOD("set_gravity_direction", "value"), &PixelRigidBody::set_gravity_direction);
+	ClassDB::bind_method(D_METHOD("get_gravity_direction"), &PixelRigidBody::get_gravity_direction);
+	ClassDB::bind_method(D_METHOD("set_body_collision", "value"), &PixelRigidBody::set_body_collision);
+	ClassDB::bind_method(D_METHOD("get_body_collision"), &PixelRigidBody::get_body_collision);
 
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_texture", "get_texture");
 	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "pixel_material"), "set_pixel_material", "get_pixel_material");
@@ -108,6 +114,9 @@ void PixelRigidBody::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "cell_proxies"), "set_cell_proxies", "get_cell_proxies");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "proxy_step_height"), "set_proxy_step_height", "get_proxy_step_height");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "can_sleep"), "set_can_sleep", "get_can_sleep");
+	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2I, "proxy_floor"), "set_proxy_floor", "get_proxy_floor");
+	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "gravity_direction"), "set_gravity_direction", "get_gravity_direction");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "body_collision"), "set_body_collision", "get_body_collision");
 
 	BIND_ENUM_CONSTANT(SHAPE_HULL);
 	BIND_ENUM_CONSTANT(SHAPE_CIRCLE);
@@ -127,11 +136,12 @@ void PixelRigidBody::set_texture(const Ref<Texture2D> &p_value) {
 }
 
 // A definition that was refused may become valid once the shape or the mass is set.
-// Only applies at join: BodyProps has no size field, and rebuilding the shape of a joined body
-// would mean restamping its cells, so the joined body keeps the shape it joined with.
+// A joined box (no texture, so nothing stamped) takes the new size live; a joined pixel body
+// keeps the shape it joined with, since rebuilding it would mean restamping its cells.
 void PixelRigidBody::set_body_size(const Vector2i &p_value) {
 	if (!B2_IS_NULL(body()) && body_size != p_value) {
-		UtilityFunctions::push_warning("PixelRigidBody.body_size only applies at join; the shape is fixed once joined");
+		if (texture.is_null()) get_world()->get_physics()->resize_box(handle, p_value.x, p_value.y);
+		else UtilityFunctions::push_warning("PixelRigidBody.body_size only applies at join for a textured body");
 	}
 	body_size = p_value;
 	refused = false;

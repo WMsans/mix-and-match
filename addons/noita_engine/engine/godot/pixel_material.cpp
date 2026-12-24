@@ -21,6 +21,9 @@ uint8_t to_uint8(int p_value) { return (uint8_t)(p_value < 0 ? 0 : p_value > UIN
 // -1 is the GDScript-visible "never"/"none"; the core spells it NO_TEMP.
 int16_t temp_or_none(int p_value) { return p_value < 0 ? NO_TEMP : to_int16(p_value); }
 
+// low_temperature can be below zero (water freezes at -5), so its "never" is below absolute zero.
+int16_t low_temp_or_none(int p_value) { return p_value < -273 ? NO_TEMP : to_int16(p_value); }
+
 // A 16x16 texture as the 256-texel vector; a wrong size pushes an error and leaves it empty,
 // so the material renders with its plain colour.
 std::vector<uint32_t> texture_pixels(const Ref<Texture2D> &p_tex, const StringName &p_name,
@@ -153,7 +156,7 @@ MaterialDef PixelMaterial::to_def() const {
 	d.burns_into = to_std(burns_into);
 	d.high_temp = temp_or_none(high_temperature);
 	d.high_into = to_std(high_into);
-	d.low_temp = temp_or_none(low_temperature);
+	d.low_temp = low_temp_or_none(low_temperature);
 	d.low_into = to_std(low_into);
 	d.lifetime = to_uint8(lifetime);
 	d.decays_into = to_std(decays_into);

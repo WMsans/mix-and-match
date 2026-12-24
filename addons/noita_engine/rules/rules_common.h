@@ -27,6 +27,7 @@ struct Chem {
 	int wx, wy;
 };
 
-// The cell's chemistry for this tick, in stage order: reaction, heat exchange, phase
-// change, burn, decay.
+// The cell's chemistry for this tick, in stage order: held temperature, transform, reaction,
+// heat exchange, phase change, burn, decay. A stage that changes the cell's material is
+// stamped by update_cell; one that writes a neighbour must stamp it itself.
 void run_chemistry(Chem& c);

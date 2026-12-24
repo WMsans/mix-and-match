@@ -24,7 +24,7 @@ int handle_of(b2BodyId id) { return (int)(reinterpret_cast<intptr_t>(b2Body_GetU
 b2Filter body_filter(const BodyProps& props, int handle) {
 	b2Filter filter = {};
 	filter.categoryBits = CAT_BODY;
-	filter.maskBits = CAT_BODY;
+	filter.maskBits = props.body_collision ? CAT_BODY : 0;
 	// Collision needs both directions: terrain masks CAT_BODY only, so a body that drops
 	// CAT_TERRAIN from its own mask never meets it.
 	if (props.terrain_collision) filter.maskBits |= CAT_TERRAIN;
@@ -64,7 +64,7 @@ ChunkRect chunks_around(b2AABB box, int margin) {
 PhysicsWorld::PhysicsWorld(WorldGrid& grid, float gravity) : grid(grid), gravity(gravity) {
 	b2SetLengthUnitsPerMeter(10.0f);  // before b2DefaultWorldDef, which reads it
 	b2WorldDef def = b2DefaultWorldDef();
-	def.gravity = {0.0f, gravity};
+	def.gravity = {0.0f, 0.0f};  // each body gets its own pull in step()
 	// Nothing moves further in a tick than the margin terrain shapes are kept around bodies,
 	// so a body can't step into a chunk whose shapes were never built (960 cells/s).
 	def.maximumLinearSpeed = BODY_SHAPE_MARGIN / PHYSICS_DT;
@@ -201,10 +201,26 @@ void PhysicsWorld::set_props(int handle, const BodyProps& props) {
 	std::vector<b2ShapeId> shapes((size_t)b2Body_GetShapeCount(body.id));
 	const int n = b2Body_GetShapes(body.id, shapes.data(), (int)shapes.size());
 	for (int i = 0; i < n; ++i) b2Shape_SetFilter(shapes[i], filter);
-	if (props.cell_proxies != old.cell_proxies || props.proxy_step_height != old.proxy_step_height) {
+	if (props.cell_proxies != old.cell_proxies || props.proxy_step_height != old.proxy_step_height ||
+	    props.floor_x != old.floor_x || props.floor_y != old.floor_y) {
 		destroy_proxies(body);
 		if (props.cell_proxies) create_proxies(body, handle);
 	}
+	b2Body_SetAwake(body.id, true);
+}
+
+void PhysicsWorld::resize_box(int handle, int w, int h) {
+	if (!has_body(handle) || w <= 0 || h <= 0) return;
+	Body& body = *bodies[(size_t)handle];
+	b2ShapeId shape;
+	if (!body.pixels.empty() || (body.w == w && body.h == h) || b2Body_GetShapes(body.id, &shape, 1) != 1) return;
+	wake_footprint(body);
+	const b2Polygon box = b2MakeBox(w * 0.5f, h * 0.5f);
+	b2Shape_SetPolygon(shape, &box);  // leaves the mass as it was
+	body.w = w;
+	body.h = h;
+	destroy_proxies(body);
+	if (body.props.cell_proxies) create_proxies(body, handle);
 	b2Body_SetAwake(body.id, true);
 }
 
@@ -412,6 +428,9 @@ void PhysicsWorld::step() {
 
 	for (const std::unique_ptr<Body>& body : bodies) {
 		if (!body || !b2Body_IsEnabled(body->id)) continue;
+		// A force like Box2D's own gravity, and like it leaves a sleeping body asleep.
+		const float pull = gravity * body->props.gravity_scale * b2Body_GetMass(body->id);
+		b2Body_ApplyForceToCenter(body->id, {body->props.gravity_x * pull, body->props.gravity_y * pull}, false);
 		if (body->submerged > 0) apply_buoyancy(*body);
 		const b2Vec2 p = b2Body_GetPosition(body->id);
 		body->prev_x = p.x;
@@ -442,10 +461,10 @@ void PhysicsWorld::step() {
 	stats_.physics_ms = ms_since(start);
 }
 
-// The nearest blocking cells around the box: the highest floor within FOOT_REACH under any
-// column, the lowest ceiling and the nearest wall column within PROXY_REACH (walls only count
-// above proxy_step_height). The floor proxy sits at the real floor, not at the box's feet, so
-// walking down a slope or off a ledge still falls to the ground.
+// The nearest blocking cells around the box: the nearest floor within FOOT_REACH, the other
+// sides within PROXY_REACH, where the floor is the props' floor side and the walls beside it
+// only count beyond proxy_step_height from it. The floor proxy sits at the real floor, not at
+// the box's feet, so walking down a slope or off a ledge still falls to the ground.
 void PhysicsWorld::place_proxies(Body& body) {
 	constexpr int FOOT_REACH = 4, PROXY_REACH = 2;
 	constexpr uint32_t BLOCKS = RAY_SOLID | RAY_POWDER;
@@ -453,28 +472,31 @@ void PhysicsWorld::place_proxies(Body& body) {
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	const int x0 = (int)std::floor(p.x - body.w * 0.5f + 1e-4f), x1 = (int)std::floor(p.x + body.w * 0.5f - 1e-4f);
 	const int y0 = (int)std::floor(p.y - body.h * 0.5f + 1e-4f), y1 = (int)std::floor(p.y + body.h * 0.5f - 1e-4f);
+	const int fx = body.props.floor_x, fy = body.props.floor_y, step = body.props.proxy_step_height;
 	auto row_blocked = [&](int y) {
-		for (int x = x0; x <= x1; ++x)
+		for (int x = x0 + (fx < 0 ? step : 0); x <= x1 - (fx > 0 ? step : 0); ++x)
 			if (cell_blocks(grid, x, y, BLOCKS)) return true;
 		return false;
 	};
 	auto column_blocked = [&](int x) {
-		for (int y = y0; y <= y1 - body.props.proxy_step_height; ++y)
+		for (int y = y0 + (fy < 0 ? step : 0); y <= y1 - (fy > 0 ? step : 0); ++y)
 			if (cell_blocks(grid, x, y, BLOCKS)) return true;
 		return false;
 	};
+	const int below = fy > 0 ? FOOT_REACH : PROXY_REACH, above = fy < 0 ? FOOT_REACH : PROXY_REACH;
+	const int left = fx < 0 ? FOOT_REACH : PROXY_REACH, right = fx > 0 ? FOOT_REACH : PROXY_REACH;
 	int floor_row = y1 + 1;
-	while (floor_row <= y1 + FOOT_REACH && !row_blocked(floor_row)) ++floor_row;
-	set_proxy(body, 0, floor_row <= y1 + FOOT_REACH, p.x, (float)floor_row);
+	while (floor_row <= y1 + below && !row_blocked(floor_row)) ++floor_row;
+	set_proxy(body, 0, floor_row <= y1 + below, p.x, (float)floor_row);
 	int ceiling_row = y0 - 1;
-	while (ceiling_row >= y0 - PROXY_REACH && !row_blocked(ceiling_row)) --ceiling_row;
-	set_proxy(body, 1, ceiling_row >= y0 - PROXY_REACH, p.x, (float)(ceiling_row + 1));
+	while (ceiling_row >= y0 - above && !row_blocked(ceiling_row)) --ceiling_row;
+	set_proxy(body, 1, ceiling_row >= y0 - above, p.x, (float)(ceiling_row + 1));
 	int left_col = x0 - 1;
-	while (left_col >= x0 - PROXY_REACH && !column_blocked(left_col)) --left_col;
-	set_proxy(body, 2, left_col >= x0 - PROXY_REACH, (float)(left_col + 1), p.y);
+	while (left_col >= x0 - left && !column_blocked(left_col)) --left_col;
+	set_proxy(body, 2, left_col >= x0 - left, (float)(left_col + 1), p.y);
 	int right_col = x1 + 1;
-	while (right_col <= x1 + PROXY_REACH && !column_blocked(right_col)) ++right_col;
-	set_proxy(body, 3, right_col <= x1 + PROXY_REACH, (float)right_col, p.y);
+	while (right_col <= x1 + right && !column_blocked(right_col)) ++right_col;
+	set_proxy(body, 3, right_col <= x1 + right, (float)right_col, p.y);
 }
 
 void PhysicsWorld::set_proxy(Body& body, int side, bool on, float x, float y) {
@@ -488,10 +510,15 @@ void PhysicsWorld::set_proxy(Body& body, int side, bool on, float x, float y) {
 // The proxies: kinematic segments parked by place_proxies. Same positive group as their body
 // (always collide), mask 0 (nothing else), no friction (game code owns movement feel).
 void PhysicsWorld::create_proxies(Body& body, int handle) {
-	const float half_w = body.w * 0.5f, half_h = body.h * 0.5f;
-	const float wall_bottom = std::max(-half_h + 1.0f, half_h - (float)body.props.proxy_step_height);
-	const b2Segment segments[4] = {{{-half_w, 0}, {half_w, 0}}, {{-half_w, 0}, {half_w, 0}},
-	                               {{0, -half_h}, {0, wall_bottom}}, {{0, -half_h}, {0, wall_bottom}}};
+	// A wall beside the floor stops proxy_step_height short of it (keeping at least one cell).
+	auto span = [&](float half, int floor) {
+		const float open = std::min((float)body.props.proxy_step_height, 2.0f * half - 1.0f);
+		return std::pair<float, float>{floor < 0 ? -half + open : -half, floor > 0 ? half - open : half};
+	};
+	const auto [left, right] = span(body.w * 0.5f, body.props.floor_x);
+	const auto [top, bottom] = span(body.h * 0.5f, body.props.floor_y);
+	const b2Segment segments[4] = {{{left, 0}, {right, 0}}, {{left, 0}, {right, 0}},
+	                               {{0, top}, {0, bottom}}, {{0, top}, {0, bottom}}};
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	for (int side = 0; side < 4; ++side) {
 		b2BodyDef pd = b2DefaultBodyDef();
@@ -516,13 +543,13 @@ void PhysicsWorld::destroy_proxies(Body& body) {
 	for (bool& on : body.proxy_on) on = false;
 }
 
-// Archimedes on the liquid the last stamp covered, at its centroid (so a tipped crate rights
-// itself), plus drag in proportion to how much of the body is under.
+// Archimedes on the liquid the last stamp covered, pushing against the way it flows (a still
+// liquid gives none), at its centroid (so a tipped crate rights itself), plus drag in proportion to how much of the body is under.
 void PhysicsWorld::apply_buoyancy(Body& body) {
 	constexpr float LIQUID_DRAG = 2.0f;  // per second
 	const float fraction = (float)body.submerged / (float)body.opaque;
 	const b2Vec2 centroid = {body.sum_x / body.submerged, body.sum_y / body.submerged};
-	b2Body_ApplyForce(body.id, {0.0f, -body.liquid_density * gravity}, centroid, true);
+	b2Body_ApplyForce(body.id, {-body.push_x * gravity, -body.push_y * gravity}, centroid, true);
 	const float mass = b2Body_GetMass(body.id);
 	b2Body_ApplyForceToCenter(body.id, b2MulSV(-LIQUID_DRAG * fraction * mass, b2Body_GetLinearVelocity(body.id)),
 	                          true);
@@ -539,7 +566,7 @@ void PhysicsWorld::stamp() {
 			continue;  // an unstamped box has no pixels to stamp
 		Body& body = *owned;
 		body.submerged = 0;
-		body.liquid_density = body.sum_x = body.sum_y = 0;
+		body.sum_x = body.sum_y = body.push_x = body.push_y = 0;
 		body.stamped_awake = b2Body_IsAwake(body.id);
 		// Inverse mapping: every cell in the AABB looks up the pixel under its centre, so a
 		// rotated body has no holes.
@@ -558,10 +585,16 @@ void PhysicsWorld::stamp() {
 				Cell& cell = chunk->at(floor_mod(wx, CHUNK), floor_mod(wy, CHUNK));
 				if (cell.flags & FLAG_BODY) continue;  // another body got here first
 				const CompiledMaterial& under = mt.get(cell.mat);
-				if (under.cls == MatClass::Solid) continue;  // terrain stays; Box2D separates them
-				if (under.cls == MatClass::Liquid) {
+				const MatClass cls = mt.query_class(cell.mat);  // a rule can make rock passable, water terrain
+				if (cls == MatClass::Solid) continue;  // terrain stays; Box2D separates them
+				if (cls == MatClass::Liquid) {
+					const MatterRule& rule = mt.rule(cell.mat);
+					const float flow = std::sqrt((float)(rule.dx * rule.dx + rule.dy * rule.dy));
+					if (flow > 0) {
+						body.push_x += under.density * rule.dx / flow;
+						body.push_y += under.density * rule.dy / flow;
+					}
 					++body.submerged;
-					body.liquid_density += under.density;
 					body.sum_x += wx + 0.5f;
 					body.sum_y += wy + 0.5f;
 				}

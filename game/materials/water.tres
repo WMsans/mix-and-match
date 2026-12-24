@@ -10,3 +10,5 @@ light_opacity = 0.3
 conductivity = 0.6
 high_temperature = 100
 high_into = &"steam"
+low_temperature = -5
+low_into = &"ice"

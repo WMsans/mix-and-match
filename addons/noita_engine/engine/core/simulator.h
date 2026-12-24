@@ -8,7 +8,7 @@ class JobPool;
 
 struct SimStats {
 	int chunks_simulated = 0;
-	int cells_updated = 0;  // cells the tick visited (dirty cells, air included)
+	int cells_updated = 0;  // cell visits this tick over all sweeps (dirty cells, air included)
 	int chunks_active = 0;  // chunks inside the active rect (all loaded when there is none)
 	double sim_ms = 0;
 };

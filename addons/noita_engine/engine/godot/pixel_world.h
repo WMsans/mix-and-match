@@ -122,6 +122,15 @@ class PixelWorld : public Node2D {
 	// RGBA8 bytes per (material, burning, crust, shade): the values cell_color() gives, so a
 	// chunk upload is one table lookup per cell instead of float colour maths.
 	std::vector<uint32_t> cell_rgba;
+	// What a material's cells show of its SOLID / NOT SOLID / WEAK rules. A change spreads over
+	// LOOK_FRAMES ticks by shade: on frame k, cells with shade < 256 * k / LOOK_FRAMES show
+	// `look_to`, the rest still `look_from`.
+	struct Look {
+		bool solid = false, not_solid = false, weak = false;
+		bool operator==(const Look &o) const { return solid == o.solid && not_solid == o.not_solid && weak == o.weak; }
+	};
+	std::vector<Look> look_from, look_to;
+	std::vector<uint8_t> look_frame;  // per material; LOOK_FRAMES = settled
 	PackedByteArray pixels;
 	std::vector<Chunk *> upload_chunks;   // this frame's dirty chunks
 	std::vector<uint32_t> upload_pixels;  // their RGBA8 pixels, CHUNK * CHUNK per chunk
@@ -176,6 +185,9 @@ class PixelWorld : public Node2D {
 
 	MatId material_id(const StringName &p_material) const;
 	Color cell_color(const Cell &p_cell) const;
+	Look look_of(MatId p_id) const;
+	void rebuild_look(MatId p_id);  // this material's cell_rgba entries, for its current frame
+	void advance_looks();
 	void tick_world();
 	void sync_bodies();
 	void create_particle_view();
@@ -341,6 +353,9 @@ public:
 	void unregister_body(int p_handle);  // the Box2D body and its node slot
 
 	bool set_cell(const Vector2i &p_pos, const StringName &p_material);
+	// Per-material matter rules (see MatterRule); materials not in the dictionary get the
+	// default rule. Call between ticks.
+	void set_matter_rules(const Dictionary &p_rules);
 	StringName get_material_at(const Vector2i &p_pos) const;
 	// The colour the chunk image draws for that cell; transparent when unloaded or air.
 	Color get_color_at(const Vector2i &p_pos) const;
@@ -365,6 +380,11 @@ public:
 	                           int p_count, float p_spread, float p_lifetime, float p_gravity_scale = 1.0f,
 	                           bool p_collides = true);
 	int explode(const Vector2i &p_position, int p_radius, float p_power);
+	// Removes WEAK cells (see set_matter_rules) in a ragged disc and returns how many; cells of
+	// a material with `leaves` become a thrown product that lands as cells, the rest spray sparks.
+	int crumble(const Vector2i &p_position, int p_radius);
+	// Sets the temperature (degrees C) of every loaded non-air, non-body cell in the rect.
+	void set_temperature_rect(const Rect2i &p_rect, int p_temperature);
 	// Hits on terrain carry "position", "material", "normal" (cells) and a null "collider";
 	// hits on a body carry the body as "collider" and the exact "point".
 	Dictionary raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask = RAY_SOLID | RAY_POWDER | RAY_BODIES) const;

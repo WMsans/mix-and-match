@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_kt1f7"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_mbax0"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_b8xq7"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_mbax0"]
+
+[node name="S3-10" type="Node2D" unique_id=1834594905]
+script = ExtResource("1_kt1f7")
+screens = Rect2i(9, 0, 1, 1)
+
+[node name="S60_0_WORD" type="Node2D" parent="." unique_id=355686053]
+position = Vector2(100, 60)
+script = ExtResource("2_mbax0")
+text = &"WORD"
+anchored = true
+
+[node name="S60_1_IS" type="Node2D" parent="." unique_id=958036201]
+position = Vector2(116, 60)
+script = ExtResource("2_mbax0")
+text = &"IS"
+anchored = true
+
+[node name="S60_slot" type="Node2D" parent="." unique_id=1634596294]
+position = Vector2(133, 60)
+script = ExtResource("3_b8xq7")
+
+[node name="S100_0_WORD" type="Node2D" parent="." unique_id=1549783888]
+position = Vector2(100, 100)
+script = ExtResource("2_mbax0")
+text = &"WORD"
+anchored = true
+
+[node name="S100_1_IS" type="Node2D" parent="." unique_id=1443460877]
+position = Vector2(116, 100)
+script = ExtResource("2_mbax0")
+text = &"IS"
+anchored = true
+
+[node name="S100_slot" type="Node2D" parent="." unique_id=1190945502]
+position = Vector2(133, 100)
+script = ExtResource("3_b8xq7")
+
+[node name="L0_FLOAT" type="Node2D" parent="." unique_id=188807440]
+position = Vector2(40, 232)
+script = ExtResource("2_mbax0")
+text = &"FLOAT"
+
+[node name="L1_HOT" type="Node2D" parent="." unique_id=1922467182]
+position = Vector2(60, 232)
+script = ExtResource("2_mbax0")
+text = &"HOT"
+
+[node name="w" type="Node2D" parent="." unique_id=1723518102]
+position = Vector2(20, 240)
+script = ExtResource("4_mbax0")

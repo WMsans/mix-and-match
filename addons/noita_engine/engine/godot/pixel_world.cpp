@@ -55,6 +55,15 @@ constexpr float EXPLODE_FIRE_CHANCE = 0.06f;
 constexpr float EXPLODE_SMOKE_CHANCE = 0.12f;
 constexpr uint32_t EXPLODE_FLASH_COLOR = 0xFFB03CFF;
 constexpr int EXPLODE_FLASH_PER_RADIUS = 6;
+// A crumble: a ragged hole, debris thrown gently (cells/tick), no fire.
+constexpr float CRUMBLE_RIM_NOISE = 0.35f;
+constexpr float CRUMBLE_POWER = 0.6f;
+// A rule's look spreads over this many ticks; cracks mark cells with shade below CRACK_SHADE.
+constexpr int LOOK_FRAMES = 12;
+constexpr int CRACK_SHADE = 40;
+constexpr float SHEEN = 0.25f;       // share lightened toward white
+constexpr float NOT_SOLID_ALPHA = 0.45f;
+constexpr float CRACK_DARKEN = 0.5f;
 
 // The batched grid queries' shared input check: one size per box, rounded to whole cells, each
 // one inside 1..MAX_QUERY_BOX. Reports why and returns false on anything else.
@@ -89,6 +98,7 @@ bool read_query_sizes(const char *p_name, const PackedVector2Array &p_sizes, int
 
 void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_cell", "pos", "material"), &PixelWorld::set_cell);
+	ClassDB::bind_method(D_METHOD("set_matter_rules", "rules"), &PixelWorld::set_matter_rules);
 	ClassDB::bind_method(D_METHOD("get_material_at", "pos"), &PixelWorld::get_material_at);
 	ClassDB::bind_method(D_METHOD("get_color_at", "pos"), &PixelWorld::get_color_at);
 	ClassDB::bind_method(D_METHOD("fill_rect", "rect", "material"), &PixelWorld::fill_rect);
@@ -100,6 +110,8 @@ void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("spawn_particles", "material", "position", "velocity", "count", "spread"), &PixelWorld::spawn_particles);
 	ClassDB::bind_method(D_METHOD("spawn_visual_particles", "color", "position", "velocity", "count", "spread", "lifetime", "gravity_scale", "collides"), &PixelWorld::spawn_visual_particles, DEFVAL(1.0f), DEFVAL(true));
 	ClassDB::bind_method(D_METHOD("explode", "position", "radius", "power"), &PixelWorld::explode);
+	ClassDB::bind_method(D_METHOD("crumble", "position", "radius"), &PixelWorld::crumble);
+	ClassDB::bind_method(D_METHOD("set_temperature_rect", "rect", "temperature"), &PixelWorld::set_temperature_rect);
 	ClassDB::bind_method(D_METHOD("raycast", "from", "to", "mask"), &PixelWorld::raycast, DEFVAL(RAY_SOLID | RAY_POWDER | RAY_BODIES));
 	ClassDB::bind_method(D_METHOD("sweep_boxes", "from", "to", "sizes", "mask"), &PixelWorld::sweep_boxes);
 	ClassDB::bind_method(D_METHOD("probe_boxes", "centres", "sizes", "mask"), &PixelWorld::probe_boxes);
@@ -270,18 +282,13 @@ void PixelWorld::_ready() {
 		palette[i].crust = &material.crust_rgba;
 	}
 	cell_rgba.assign(palette.size() * 2 * 2 * 256, 0u);
-	for (size_t m = 0; m < palette.size(); ++m)
-		for (int burning = 0; burning < 2; ++burning)
-			for (int crust = 0; crust < 2; ++crust)
-				for (int shade = 0; shade < 256; ++shade) {
-					Cell cell{};
-					cell.mat = (MatId)m;
-					cell.flags = (uint8_t)((burning ? FLAG_BURNING : 0) | (crust ? FLAG_CRUST : 0));
-					cell.shade = (uint8_t)shade;
-					const Color color = cell_color(cell);
-					const uint8_t px[4] = {to_byte(color.r), to_byte(color.g), to_byte(color.b), to_byte(color.a)};
-					memcpy(&cell_rgba[(((m * 2 + burning) * 2 + crust) * 256) + shade], px, sizeof(px));
-				}
+	look_from.assign(palette.size(), Look{});
+	look_to.assign(palette.size(), Look{});
+	look_frame.assign(palette.size(), (uint8_t)LOOK_FRAMES);
+	for (size_t m = 0; m < palette.size(); ++m) {
+		look_from[m] = look_to[m] = look_of((MatId)m);
+		rebuild_look((MatId)m);
+	}
 	rebuild_light_palette();
 
 	// The pool must outlive the simulator, which is why the node owns both.
@@ -397,6 +404,52 @@ void PixelWorld::_process(double) {
 	build_light_frame();
 }
 
+PixelWorld::Look PixelWorld::look_of(MatId p_id) const {
+	const MatterRule &r = table.rule(p_id);
+	return {r.solid, r.not_solid, r.weak};
+}
+
+// Sheen lightens solid powder/liquid, NOT SOLID fades, cracks darken the low-shade cells of
+// WEAK matter. Unrelated to what the cells do; only to what they show.
+void PixelWorld::rebuild_look(MatId p_id) {
+	const MatClass cls = table.get(p_id).cls;
+	const bool loose = cls == MatClass::Powder || cls == MatClass::Liquid;
+	const int reached = 256 * look_frame[p_id] / LOOK_FRAMES;
+	for (int burning = 0; burning < 2; ++burning)
+		for (int crust = 0; crust < 2; ++crust)
+			for (int shade = 0; shade < 256; ++shade) {
+				Cell cell{};
+				cell.mat = p_id;
+				cell.flags = (uint8_t)((burning ? FLAG_BURNING : 0) | (crust ? FLAG_CRUST : 0));
+				cell.shade = (uint8_t)shade;
+				Color color = cell_color(cell);
+				const Look look = shade < reached ? look_to[p_id] : look_from[p_id];
+				if (look.solid && loose) color = color.lerp(Color(1, 1, 1, color.a), SHEEN);
+				if (look.weak && shade < CRACK_SHADE) {
+					color.r *= 1.0f - CRACK_DARKEN;
+					color.g *= 1.0f - CRACK_DARKEN;
+					color.b *= 1.0f - CRACK_DARKEN;
+				}
+				if (look.not_solid) color.a *= NOT_SOLID_ALPHA;
+				const uint8_t px[4] = {to_byte(color.r), to_byte(color.g), to_byte(color.b), to_byte(color.a)};
+				memcpy(&cell_rgba[(((size_t)p_id * 2 + burning) * 2 + crust) * 256 + shade], px, sizeof(px));
+			}
+}
+
+// One tick of every spreading look; the chunks redraw while any is moving.
+void PixelWorld::advance_looks() {
+	bool moved = false;
+	for (size_t m = 0; m < look_frame.size(); ++m) {
+		if (look_frame[m] >= LOOK_FRAMES) continue;
+		++look_frame[m];
+		rebuild_look((MatId)m);
+		moved = true;
+	}
+	if (!moved) return;
+	for (const ChunkCoord &coord : loaded)
+		if (Chunk *chunk = grid->find(coord)) chunk->render_dirty.store(true);
+}
+
 void PixelWorld::_physics_process(double) {
 	if (simulating && sim) tick_world();
 }
@@ -405,6 +458,7 @@ void PixelWorld::_physics_process(double) {
 // and the particles (sand piles on them, water flows around them, debris bounces off them
 // instead of landing inside them) and lifted out again.
 void PixelWorld::tick_world() {
+	advance_looks();
 	if (arena_resident) {  // here rather than in _process, so step() honours it too
 		const Vector2i cell = target_cell();
 		const ChunkRect active = ChunkRect::around(chunk_of(cell.x, cell.y), active_radius.x < 0 ? 0 : active_radius.x,
@@ -1191,6 +1245,78 @@ bool PixelWorld::set_cell(const Vector2i &p_pos, const StringName &p_material) {
 	return grid->set(p_pos.x, p_pos.y, id);
 }
 
+namespace {
+// Material names to ids; an unknown name is reported and skipped.
+void read_materials(const MaterialTable &p_table, const Variant &p_names, std::vector<MatId> &r_out) {
+	const Array names = p_names;
+	for (int i = 0; i < names.size(); ++i) {
+		const MatId id = p_table.id_of(String(names[i]).utf8().get_data());
+		if (id == NO_MAT) UtilityFunctions::push_error("PixelWorld.set_matter_rules: unknown material '" + String(names[i]) + "'");
+		else r_out.push_back(id);
+	}
+}
+} // namespace
+
+void PixelWorld::set_matter_rules(const Dictionary &p_rules) {
+	if (!grid) return;
+	std::vector<MatterRule> rules;
+	for (size_t i = 0; i < table.size(); ++i) rules.push_back(default_rule(table.get((MatId)i)));
+	const Array names = p_rules.keys();
+	for (int i = 0; i < names.size(); ++i) {
+		const MatId id = table.id_of(String(names[i]).utf8().get_data());
+		if (id == NO_MAT) {
+			UtilityFunctions::push_error("PixelWorld.set_matter_rules: unknown material '" + String(names[i]) + "'");
+			continue;
+		}
+		const Dictionary spec = p_rules[names[i]];
+		MatterRule &r = rules[id];
+		if (spec.has("direction")) {
+			const Vector2i dir = spec["direction"];
+			r.dx = (int8_t)CLAMP(dir.x, -1, 1);
+			r.dy = (int8_t)CLAMP(dir.y, -1, 1);
+		}
+		r.solid = spec.get("solid", false);
+		r.not_solid = spec.get("not_solid", false);
+		r.weak = spec.get("weak", false);
+		r.unfix = spec.get("unfix", false);
+		if (spec.has("hold_temperature")) r.hold_temp = (int16_t)CLAMP((int)spec["hold_temperature"], -273, 5000);
+		if (spec.has("into")) read_materials(table, spec["into"], r.into);
+		if (spec.has("leaves")) read_materials(table, spec["leaves"], r.leaves);
+	}
+
+	// A material whose direction changed starts from rest: its cells' velocity bits hold
+	// speed along the old direction. So does one SOLID was put on or pulled from ("speed 0").
+	std::vector<uint8_t> turned(table.size(), 0);
+	for (size_t i = 0; i < table.size(); ++i) {
+		const MatterRule &old = table.rule((MatId)i);
+		turned[i] = old.dx != rules[i].dx || old.dy != rules[i].dy || old.solid != rules[i].solid;
+	}
+	table.set_rules(std::move(rules));
+
+	// A material whose look changed spreads the new one from the start. A change during a
+	// spread restarts it from the target it was heading for, not from what is on screen.
+	for (size_t i = 0; i < table.size(); ++i) {
+		const Look now = look_of((MatId)i);
+		if (now == look_to[i]) continue;
+		look_from[i] = look_to[i];
+		look_to[i] = now;
+		look_frame[i] = 0;
+		rebuild_look((MatId)i);
+	}
+
+	// Every loaded chunk wakes whole (a sleeping one keeps the mark until it wakes); shapes
+	// and looks are rebuilt because collision and class may have changed.
+	grid->for_each_chunk([&](Chunk &chunk) {
+		for (Cell &cell : chunk.cells)
+			if (cell.mat < turned.size() && turned[cell.mat]) set_cell_velocity(cell, 0);
+		chunk.mark_next(0, 0);
+		chunk.mark_next(CHUNK - 1, CHUNK - 1);
+		chunk.render_dirty.store(true);
+		chunk.shape_dirty.store(true);
+		chunk.light_dirty.store(true);
+	});
+}
+
 StringName PixelWorld::get_material_at(const Vector2i &p_pos) const {
 	if (!grid) return StringName();
 	Cell cell{};
@@ -1324,6 +1450,39 @@ int PixelWorld::explode(const Vector2i &p_position, int p_radius, float p_power)
 	return ::explode(*grid, *particles, p_position.x, p_position.y, p_radius, p_power / TICKS_PER_SECOND,
 	                 sim->tick_count(), style)
 	    .removed;
+}
+
+int PixelWorld::crumble(const Vector2i &p_position, int p_radius) {
+	if (!particles) return 0;
+	if (p_radius > MAX_EXPLODE_RADIUS) {
+		UtilityFunctions::push_error(vformat("PixelWorld.crumble: radius %d is over the limit of %d", p_radius, MAX_EXPLODE_RADIUS));
+		return 0;
+	}
+	ExplodeStyle style;
+	style.spark_color = [this](const Cell &p_cell) { return cell_color(p_cell).to_rgba32(); };
+	style.rim_noise = CRUMBLE_RIM_NOISE;
+	style.only = [this](MatId p_id) { return table.rule(p_id).weak; };
+	style.becomes = [this](MatId p_id, uint32_t p_hash) {
+		const std::vector<MatId> &leaves = table.rule(p_id).leaves;
+		if (leaves.empty()) return NO_MAT;
+		return table.produced(leaves[p_hash % leaves.size()], p_hash >> 8);
+	};
+	return ::explode(*grid, *particles, p_position.x, p_position.y, p_radius, CRUMBLE_POWER, sim->tick_count(), style)
+	    .removed;
+}
+
+void PixelWorld::set_temperature_rect(const Rect2i &p_rect, int p_temperature) {
+	if (!grid) return;
+	const int16_t temp = (int16_t)CLAMP(p_temperature, -273, 5000);
+	for (int y = p_rect.position.y; y < p_rect.position.y + p_rect.size.y; ++y)
+		for (int x = p_rect.position.x; x < p_rect.position.x + p_rect.size.x; ++x) {
+			Chunk *chunk = grid->find(chunk_of(x, y));
+			if (!chunk) continue;
+			Cell &cell = chunk->at(floor_mod(x, CHUNK), floor_mod(y, CHUNK));
+			if (cell.mat == MAT_AIR || (cell.flags & FLAG_BODY)) continue;
+			cell.temp = temp;
+			grid->wake(x, y);
+		}
 }
 
 Dictionary PixelWorld::raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask) const {

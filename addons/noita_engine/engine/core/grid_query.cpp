@@ -29,7 +29,7 @@ bool cell_blocks(const WorldGrid& grid, int x, int y, uint32_t mask) {
 	Cell c{};
 	if (!grid.get(x, y, c)) return true;
 	if (c.flags & FLAG_BODY) return false;
-	return (class_bit(grid.materials().get(c.mat).cls) & mask) != 0;
+	return (class_bit(grid.materials().query_class(c.mat)) & mask) != 0;
 }
 
 bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask) {
@@ -106,7 +106,7 @@ BoxScan scan_box(const WorldGrid& grid, float x, float y, int w, int h) {
 		for (int cx = c.x0; cx <= c.x1; ++cx) {
 			Cell cell{};
 			if (!grid.get(cx, cy, cell) || (cell.flags & FLAG_BODY)) continue;
-			switch (mt.get(cell.mat).cls) {
+			switch (mt.query_class(cell.mat)) {
 				case MatClass::Solid: ++out.solid; break;
 				case MatClass::Powder: ++out.powder; break;
 				case MatClass::Liquid:
@@ -135,7 +135,7 @@ int displace_box(WorldGrid& grid, ParticlePool& pool, float x, float y, int w, i
 		for (int cx = c.x0; cx <= c.x1 && displaced < max_cells; ++cx) {
 			Cell cell{};
 			if (!grid.get(cx, cy, cell) || (cell.flags & FLAG_BODY)) continue;
-			if (!(class_bit(mt.get(cell.mat).cls) & mask)) continue;
+			if (!(class_bit(mt.query_class(cell.mat)) & mask)) continue;
 			grid.set(cx, cy, MAT_AIR);
 			float cell_vx = vx;
 			if (outward) cell_vx = cx + 0.5f < x ? -std::fabs(vx) : std::fabs(vx);

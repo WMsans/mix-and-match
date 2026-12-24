@@ -38,7 +38,7 @@ RayHit raycast(const WorldGrid& grid, float x0, float y0, float x1, float y1, ui
 		Cell c{};
 		if (!grid.get(x, y, c)) {
 			out.unloaded = true;
-		} else if (!(class_bit(grid.materials().get(c.mat).cls) & mask)) {
+		} else if (!(class_bit(grid.materials().query_class(c.mat)) & mask)) {
 			return false;
 		} else {
 			out.mat = c.mat;

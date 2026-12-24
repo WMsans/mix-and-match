@@ -9,7 +9,8 @@ var tree: SceneTree
 
 
 ## 512x256 world: rock floor rows 200-255, a 64-high ledge at x 0..100, a wall from x=480 (plus an
-## optional rock `block`); the player standing at `px` (on the ledge when px < 100) with `lines` as rules.
+## optional rock `block`); the player standing at `px` (on the ledge when px < 100) with `lines` and
+## GRAVITY IS DOWN as rules.
 func _setup(lines: Array[String], px := 240.0, block := Rect2i()) -> Player:
 	var img := Fixture.image(512, 256)
 	img.fill_rect(Rect2i(0, 200, 512, 56), Fixture.ROCK)
@@ -19,7 +20,9 @@ func _setup(lines: Array[String], px := 240.0, block := Rect2i()) -> Player:
 	var player := Player.new()
 	player.position = Vector2(px, LEDGE_Y if px < 100.0 else FLOOR_Y)
 	Fixture.make(tree, img, player)
-	player.rules = Fixture.table(lines)
+	var rules: Array[String] = ["GRAVITY IS DOWN"]
+	rules.append_array(lines)
+	player.rules = Fixture.table(rules)
 	await Fixture.frames(tree, 10)
 	return player
 
@@ -287,15 +290,17 @@ func test_carrying_the_one_disables_jump() -> bool:
 	tree.root.add_child(ws)
 	player.words = ws
 	ws.rules_changed.connect(player.set_rules)
+	for spec: Array in [[&"GRAVITY", 300], [&"IS", 316], [&"DOWN", 332]]:
+		ws.add_fixed(spec[0], Vector2(spec[1], 20))
 	ws.add_word(&"JUMP", Vector2(200, 192), &"r")
 	var is_ := ws.add_word(&"IS", Vector2(217, 192), &"r")
 	var one := ws.add_word(&"1", Vector2(234, 192), &"r")
 	await Fixture.frames(tree, 30)
-	var live := player.rules.describe() == PackedStringArray(["JUMP IS 1"])
+	var live := player.rules.describe() == PackedStringArray(["GRAVITY IS DOWN", "JUMP IS 1"])
 	await _hold([&"move_left", &"grab"], 2)  # moving pulls just the one
 	await _hold([&"move_right"], 10)
 	await Fixture.frames(tree, 10)
-	var held := player.carried == [one] and player.rules.describe().is_empty() and player.jump_state.charges == 0
+	var held := player.carried == [one] and player.rules.describe() == PackedStringArray(["GRAVITY IS DOWN"]) and player.jump_state.charges == 0
 	var y0 := player.position.y
 	await _tap(&"jump")
 	await Fixture.frames(tree, 18)
@@ -305,6 +310,6 @@ func test_carrying_the_one_disables_jump() -> bool:
 	ws.release(player.carried, is_.global_position + Vector2(16, 0), Vector2.ZERO)
 	player.carried = []
 	await Fixture.frames(tree, 30)
-	var back := player.rules.describe() == PackedStringArray(["JUMP IS 1"])
+	var back := player.rules.describe() == PackedStringArray(["GRAVITY IS DOWN", "JUMP IS 1"])
 	var rise: float = (await _peak(player, 20))[0]
 	return live and held and grounded and back and rise > 40.0

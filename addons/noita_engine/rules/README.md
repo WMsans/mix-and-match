@@ -1,6 +1,7 @@
 # Simulation rules
 
-Every tick, `update_cell()` runs one cell's movement and then its chemistry. Most new
+Every tick, `update_cell()` runs one cell's movement and then its chemistry, in the sweep
+of the cell's direction (`Sweep`, `sweep_of`; cells that never move in the first). Most new
 rules are data, not code: add a `PixelMaterial` or `PixelReaction` `.tres` to a
 `PixelMaterialSet` and the existing code picks it up. See
 `demo/resources/materials/default_set.tres` for the example set and the `.tres` files next
@@ -8,9 +9,9 @@ to it for what each material and reaction looks like.
 
 ## What each file owns
 
-- `sim_rules.h` — the one entry point the simulator calls: `update_cell()`.
+- `sim_rules.h` — the one entry point the simulator calls: `update_cell()`, and `Sweep`.
 - `movement.cpp` — `update_cell()` and the movement: `passable`, `step`, `run`, `dir_for`,
-  `next_speed`, `spread_of`, `move_powder`, `move_liquid`, `move_gas`.
+  `next_speed`, `spread_of`, `move_flow`.
 - `chemistry.cpp` — `run_chemistry()` and its stages: `react`, `exchange_heat`,
   `phase_change`, `burn`, `decay`.
 - `rules_common.h` — the `Mover` and `Chem` structs and the `run_chemistry()` declaration

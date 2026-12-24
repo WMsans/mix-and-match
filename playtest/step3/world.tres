@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/world_data.gd" id="1_kqtah"]
+
+[resource]
+script = ExtResource("1_kqtah")
+grid_size = Vector2i(11, 1)
+palette = Dictionary[Color, StringName]({
+Color(0.5019608, 0.5019608, 0.5019608, 1): &"rock",
+Color(0.1254902, 0.1254902, 0.1254902, 1): &"bedrock",
+Color(0.8784314, 0.7529412, 0.3764706, 1): &"sand",
+Color(0.1882353, 0.3764706, 0.8784314, 1): &"water",
+Color(0.6509804, 0.8509804, 0.9490196, 1): &"ice",
+Color(0.5490196, 0.3411765, 0.1607843, 1): &"wood",
+Color(0.8509804, 0.2509804, 0.0509804, 1): &"lava"
+})
+start_room = &"S3-01"
+start_entrance = &"w"

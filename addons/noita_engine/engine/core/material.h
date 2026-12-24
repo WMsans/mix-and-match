@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "cell.h"
@@ -81,6 +82,23 @@ struct Reaction {
 	int16_t min_temp, max_temp;
 };
 
+// What a sentence makes of a material at runtime. The engine never sees words: the game
+// pushes these through PixelWorld.set_matter_rules, and compile() starts every material at
+// default_rule.
+struct MatterRule {
+	int8_t dx = 0, dy = 0;          // net direction, each -1/0/1; (0,0) = still
+	bool solid = false;             // X IS SOLID: powders/liquids stop and collide
+	bool not_solid = false;         // X IS NOT SOLID: nothing collides with X
+	bool weak = false;              // crumbles
+	bool unfix = false;             // NOT HOT: ignore fixed_temp
+	int16_t hold_temp = NO_TEMP;    // HOT/COLD
+	std::vector<MatId> into;        // transform targets
+	std::vector<MatId> leaves;      // HAS targets
+};
+
+// Powder/liquid fall (0,1), gas rises (0,-1), everything else stays put.
+MatterRule default_rule(const CompiledMaterial& m);
+
 class MaterialTable {
 public:
 	// Air (id 0, Empty, density 0) is implicit; defs get ids 1..n in order.
@@ -111,10 +129,43 @@ public:
 	}
 	size_t size() const { return mats.size(); }
 
+	// An out-of-range id reads as air's rule.
+	const MatterRule& rule(MatId id) const {
+		static const MatterRule kNone{};
+		if (rules.empty()) return kNone;
+		return rules[id < rules.size() ? id : 0];
+	}
+	// Replaces every rule; ignored unless rules.size() == size().
+	void set_rules(std::vector<MatterRule> new_rules) {
+		if (new_rules.size() == mats.size()) rules = std::move(new_rules);
+	}
+	// What a chemistry product becomes: one of `into`'s transform targets (picked by `hash`)
+	// when its rule has any, else `into` itself. The targets are not followed further.
+	MatId produced(MatId into, uint32_t hash) const {
+		const MatterRule& r = rule(into);
+		return r.into.empty() ? into : r.into[hash % r.into.size()];
+	}
+	// Terrain collision: solid powder/liquid collide like terrain, NOT SOLID turns it off.
+	bool collides(MatId id) const {
+		const CompiledMaterial& m = get(id);
+		const MatterRule& r = rule(id);
+		if (r.not_solid) return false;
+		return m.collision_solid || (r.solid && (m.cls == MatClass::Powder || m.cls == MatClass::Liquid));
+	}
+	// What character queries see: NOT SOLID reads as air, solid powder/liquid as terrain.
+	MatClass query_class(MatId id) const {
+		const CompiledMaterial& m = get(id);
+		const MatterRule& r = rule(id);
+		if (r.not_solid) return MatClass::Empty;
+		if (r.solid && (m.cls == MatClass::Powder || m.cls == MatClass::Liquid)) return MatClass::Solid;
+		return m.cls;
+	}
+
 private:
 	MatId lookup(std::string_view name) const;
 
 	std::vector<CompiledMaterial> mats;  // index = MatId, 0 = air
+	std::vector<MatterRule> rules;       // parallel to mats
 	std::vector<Reaction> rxs;           // both orientations of every pair
 	std::vector<int32_t> rxn_index;      // size n*n, index into rxs, -1 = none
 };
