@@ -8,6 +8,7 @@ const CheckLevels := preload("res://tools/check_levels.gd")
 var levels_dir := "res://playtest/step2"
 var world: PixelWorld
 var player: Player
+var tracker: RoomTracker
 
 @onready var _errors: Label = $UI/Errors
 
@@ -110,6 +111,15 @@ func build(dir: String) -> bool:
 	homing.words = words
 	homing.world_rect = Rect2i(Vector2i.ZERO, data.world_size())
 	add_child(homing)
+	tracker = RoomTracker.new()
+	tracker.name = "RoomTracker"
+	tracker.world = world
+	tracker.map = RoomMap.build(data, result.rooms)
+	tracker.player = player
+	tracker.words = words
+	tracker.objects = objects
+	tracker.homing = homing
+	add_child(tracker)
 	player.words = words
 	player.objects = objects
 	words.rules_changed.connect(matter.apply)  # before the player's handler

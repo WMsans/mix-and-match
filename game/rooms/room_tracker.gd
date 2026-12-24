@@ -1,0 +1,49 @@
+class_name RoomTracker
+extends Node
+## Knows which room the player is in and lets only that room simulate: the world's active rect follows
+## the player, and bodies outside the room freeze a second after they leave it.
+
+signal room_entered(id: StringName, crossing: Vector2)
+
+## Seconds a body keeps simulating after it leaves the room.
+const GRACE := 1.0
+
+## Set before adding.
+var world: PixelWorld
+var map: RoomMap
+var player: Player
+var words: WordSystem
+var objects: ObjectSystem
+var homing: Homing
+
+var current := &""
+
+var _outside := {}  # body -> seconds since its centre was last in the room
+
+
+func _physics_process(delta: float) -> void:
+	var id := map.room_at(player.position)
+	if id != &"" and id != current:
+		current = id
+		world.active_cells = map.rect(id)
+		objects.enter_room(id)
+		homing.room_rect = map.rect(id)
+		room_entered.emit(id, player.position)
+	if current == &"":
+		return
+	var room := map.rect(current)
+	var live := {}
+	for body in objects.bodies():
+		if body == player or (body is Word and homing.is_homing(body)):
+			continue  # homing owns a fading word's pause
+		live[body] = true
+		if room.has_point(Vector2i(body.global_position.floor())):
+			_outside[body] = 0.0  # a body released inside is inside, too
+			body.paused = false
+			continue
+		_outside[body] = _outside.get(body, GRACE) + delta
+		if _outside[body] >= GRACE:
+			body.paused = true
+	for body in _outside.keys():  # untyped: a freed key would error on a typed loop variable
+		if not live.has(body):
+			_outside.erase(body)
