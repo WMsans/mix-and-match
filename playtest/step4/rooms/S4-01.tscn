@@ -6,59 +6,77 @@
 [ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_308qx"]
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="5_bql5m"]
 
-[node name="S4-01" type="Node2D" unique_id=1048009021]
+[node name="S4-01" type="Node2D" unique_id=1408162664]
 script = ExtResource("1_4h358")
 screens = Rect2i(0, 0, 1, 1)
 
-[node name="G_GRAVITY" type="Node2D" parent="." unique_id=914720493]
+[node name="G_GRAVITY" type="Node2D" parent="." unique_id=429472375]
 position = Vector2(24, 16)
 script = ExtResource("2_4n6nu")
 text = &"GRAVITY"
 anchored = true
 
-[node name="G_IS" type="Node2D" parent="." unique_id=1335021134]
+[node name="G_IS" type="Node2D" parent="." unique_id=1402562789]
 position = Vector2(40, 16)
 script = ExtResource("2_4n6nu")
 text = &"IS"
 anchored = true
 
-[node name="G_DOWN" type="Node2D" parent="." unique_id=427384940]
+[node name="G_DOWN" type="Node2D" parent="." unique_id=466363643]
 position = Vector2(56, 16)
 script = ExtResource("2_4n6nu")
 text = &"DOWN"
 anchored = true
 
-[node name="Door" type="Node2D" parent="." unique_id=1584562687]
+[node name="Door" type="Node2D" parent="." unique_id=1277471204]
 position = Vector2(236, 190)
 script = ExtResource("3_fc62g")
 size = Vector2i(8, 50)
 track = Vector2i(-50, 0)
 
-[node name="D_DOOR" type="Node2D" parent="." unique_id=652113826]
+[node name="J_JUMP" type="Node2D" parent="." unique_id=1080893225]
+position = Vector2(24, 48)
+script = ExtResource("2_4n6nu")
+text = &"JUMP"
+anchored = true
+
+[node name="J_IS" type="Node2D" parent="." unique_id=444957114]
+position = Vector2(40, 48)
+script = ExtResource("2_4n6nu")
+text = &"IS"
+anchored = true
+
+[node name="J_1" type="Node2D" parent="." unique_id=1879790158]
+position = Vector2(56, 48)
+script = ExtResource("2_4n6nu")
+text = &"1"
+anchored = true
+
+[node name="D_DOOR" type="Node2D" parent="." unique_id=1201390720]
 position = Vector2(60, 196)
 script = ExtResource("2_4n6nu")
 text = &"DOOR"
 anchored = true
 
-[node name="D_IS" type="Node2D" parent="." unique_id=2006198410]
+[node name="D_IS" type="Node2D" parent="." unique_id=361967067]
 position = Vector2(76, 196)
 script = ExtResource("2_4n6nu")
 text = &"IS"
 anchored = true
 
-[node name="D_slot" type="Node2D" parent="." unique_id=260812465]
+[node name="D_slot" type="Node2D" parent="." unique_id=1312526591]
 position = Vector2(93, 196)
 script = ExtResource("4_308qx")
 
-[node name="L_UP" type="Node2D" parent="." unique_id=1087372823]
+[node name="L_UP" type="Node2D" parent="." unique_id=70556731]
 position = Vector2(40, 232)
 script = ExtResource("2_4n6nu")
 text = &"UP"
 
-[node name="w" type="Node2D" parent="." unique_id=851075863]
+[node name="w" type="Node2D" parent="." unique_id=1154953075]
 position = Vector2(20, 240)
 script = ExtResource("5_bql5m")
 
-[node name="e" type="Node2D" parent="." unique_id=765405983]
+[node name="e" type="Node2D" parent="." unique_id=200005768]
 position = Vector2(400, 240)
 script = ExtResource("5_bql5m")

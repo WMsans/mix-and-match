@@ -293,8 +293,9 @@ func test_step4_die_holding_up_raises_the_bridge() -> bool:
 	return ok
 
 
-## S4-03: a loose DOWN brings the risen lift back, so a player left below it is never stuck.
-func test_step4_down_brings_the_lift_back() -> bool:
+## The slider in isolation (rules built by hand, so S4-05's standing LIFT IS UP* is not in the table):
+## LIFT IS DOWN brings a risen lift back. With UP also standing the sum is zero and the lift stays put.
+func test_step4_lift_down_in_isolation_and_net_zero() -> bool:
 	var main := _start("res://playtest/step4")
 	await _frames(5)
 	var objects: ObjectSystem = main.find_children("*", "ObjectSystem", true, false)[0]
@@ -302,18 +303,65 @@ func test_step4_down_brings_the_lift_back() -> bool:
 	for s in objects.sliders():
 		if s.room == &"S4-03":
 			lift = s
-	main.player.teleport(Vector2(2 * 480 + 40, 232))
-	var sentence := Sentence.new()
-	sentence.subject = &"LIFT"
-	sentence.op = &"IS"
-	sentence.value = &"UP"
-	sentence.live = true
-	objects.apply(RuleTable.build([sentence] as Array[Sentence]))
+	main.player.teleport(Vector2(2 * 480 + 20, 232))
+	var up := Sentence.new()
+	up.subject = &"LIFT"
+	up.op = &"IS"
+	up.value = &"UP"
+	up.live = true
+	var down := Sentence.new()
+	down.subject = &"LIFT"
+	down.op = &"IS"
+	down.value = &"DOWN"
+	down.live = true
+	objects.apply(RuleTable.build([up] as Array[Sentence]))
 	await _frames(120)
-	var up: bool = lift.rect.position.y == 130
-	sentence.value = &"DOWN"
-	objects.apply(RuleTable.build([sentence] as Array[Sentence]))
+	var risen: bool = lift.rect.position.y == 130
+	objects.apply(RuleTable.build([up, down] as Array[Sentence]))
+	await _frames(60)
+	var stays: bool = lift.rect.position.y == 130
+	objects.apply(RuleTable.build([down] as Array[Sentence]))
 	await _frames(120)
-	var ok := _expect(up, true, "lift rose") and _expect(lift.rect.position.y, 240, "lift back down")
+	var ok := (_expect(risen, true, "lift rose") and _expect(stays, true, "UP and DOWN cancel: the lift stays")
+		and _expect(lift.rect.position.y, 240, "DOWN alone brings it back"))
 	main.free()
 	return ok
+
+
+## Drives the real player with input from S4-03's west entrance to S4-04: hold right, hop when on the floor
+## (the jump is held through the rise). `lift_frozen` clears the object rules so the lift never leaves the
+## floor and the stairs alone must do it. Boot state otherwise: S4-05's LIFT IS UP* is formed.
+func _drive_s4_03(lift_frozen: bool) -> int:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	if lift_frozen:
+		main.find_children("*", "ObjectSystem", true, false)[0].apply(RuleTable.build([]))
+	main.player.teleport(Vector2(2 * 480 + 20, 232))
+	Input.action_press("move_right")
+	var reached := -1
+	var held := 0
+	for i in 900:
+		await tree.physics_frame
+		if main.player.is_on_floor():
+			held += 1
+			if held % 12 < 8:
+				Input.action_press("jump")
+			else:
+				Input.action_release("jump")
+		elif main.player.velocity.y > 0:
+			Input.action_release("jump")
+		if main.tracker.map.room_at(main.player.global_position) == &"S4-04":
+			reached = i
+			break
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	main.free()
+	return reached
+
+
+func test_step4_stairs_lead_to_the_ledge_and_next_room() -> bool:
+	return _expect(await _drive_s4_03(false) >= 0, true, "reached S4-04 from boot state")
+
+
+func test_step4_stairs_need_no_lift() -> bool:
+	return _expect(await _drive_s4_03(true) >= 0, true, "reached S4-04 with the lift down")
