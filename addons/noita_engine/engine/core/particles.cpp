@@ -17,6 +17,7 @@ constexpr uint32_t SALT_SPARK = 104;
 constexpr uint32_t SALT_LIFE = 105;
 constexpr uint32_t SALT_RAG = 106;
 constexpr uint32_t SALT_GAS = 107;
+constexpr uint32_t SALT_PRODUCT = 108;
 constexpr uint32_t SALT_LOBE = 110;   // 110..112
 constexpr uint32_t SALT_FLASH = 120;  // 120.., three per flash spark
 
@@ -73,7 +74,7 @@ bool ParticlePool::emit_visual(VisualParticle p) {
 bool ParticlePool::passable(int x, int y) const {
 	Cell c{};
 	if (!grid.get(x, y, c) || (c.flags & FLAG_BODY)) return false;
-	const MatClass cls = grid.materials().get(c.mat).cls;
+	const MatClass cls = grid.materials().query_class(c.mat);
 	return cls == MatClass::Empty || cls == MatClass::Gas;
 }
 
@@ -179,13 +180,20 @@ ExplodeResult explode(WorldGrid& grid, ParticlePool& pool, int cx, int cy, int r
 			const int x = cx + dx, y = cy + dy;
 			Cell c{};
 			if (!grid.get(x, y, c) || c.mat == MAT_AIR || (c.flags & FLAG_BODY)) continue;
+			if (style.only && !style.only(c.mat)) continue;
 			++result.removed;
 			grid.set(x, y, MAT_AIR);
 			cleared.push_back({dx, dy});
-			const MatClass cls = mt.get(c.mat).cls;
+			Cell product = c;  // what flies; c stays the original, for its spark
+			bool has_product = true;
+			if (style.becomes) {
+				product.mat = style.becomes(c.mat, hash5(seed, salt, x, y, SALT_PRODUCT));
+				has_product = product.mat != NO_MAT;
+			}
+			const MatClass cls = has_product ? mt.get(product.mat).cls : MatClass::Empty;
 			const bool is_loose = cls == MatClass::Powder || cls == MatClass::Liquid;
 			if (is_loose && hash_unit(hash5(seed, salt, x, y, SALT_THROW)) < EXPLODE_THROW_CHANCE) {
-				loose.push_back({dx, dy, c});
+				loose.push_back({dx, dy, product});
 			} else {
 				++result.vanished;
 				if (spark_color) gone.push_back({dx, dy, c});
