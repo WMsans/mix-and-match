@@ -61,3 +61,21 @@ text = &"COYOTE"
 position = Vector2(352, 112)
 script = ExtResource("3_gkpm6")
 text = &"GLIDE"
+
+[node name="GravityWord" type="Node2D" parent="." unique_id=458401992]
+position = Vector2(24, 16)
+script = ExtResource("3_gkpm6")
+text = &"GRAVITY"
+anchored = true
+
+[node name="GravityIs" type="Node2D" parent="." unique_id=1060647479]
+position = Vector2(40, 16)
+script = ExtResource("3_gkpm6")
+text = &"IS"
+anchored = true
+
+[node name="GravityDown" type="Node2D" parent="." unique_id=1076489788]
+position = Vector2(56, 16)
+script = ExtResource("3_gkpm6")
+text = &"DOWN"
+anchored = true

@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_eslrt"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_ui33r"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_m7qoo"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_ui33r"]
+
+[node name="S3-06" type="Node2D" unique_id=2049080670]
+script = ExtResource("1_eslrt")
+screens = Rect2i(5, 0, 1, 1)
+
+[node name="S60_0_LAVA" type="Node2D" parent="." unique_id=959427795]
+position = Vector2(100, 60)
+script = ExtResource("2_ui33r")
+text = &"LAVA"
+anchored = true
+
+[node name="S60_1_IS" type="Node2D" parent="." unique_id=598420381]
+position = Vector2(116, 60)
+script = ExtResource("2_ui33r")
+text = &"IS"
+anchored = true
+
+[node name="S60_slot" type="Node2D" parent="." unique_id=294464045]
+position = Vector2(133, 60)
+script = ExtResource("3_m7qoo")
+
+[node name="S110_0_LAVA" type="Node2D" parent="." unique_id=1447842093]
+position = Vector2(100, 110)
+script = ExtResource("2_ui33r")
+text = &"LAVA"
+anchored = true
+
+[node name="S110_1_IS" type="Node2D" parent="." unique_id=1785979200]
+position = Vector2(116, 110)
+script = ExtResource("2_ui33r")
+text = &"IS"
+anchored = true
+
+[node name="S110_slot" type="Node2D" parent="." unique_id=1706496818]
+position = Vector2(133, 110)
+script = ExtResource("3_m7qoo")
+
+[node name="L0_COLD" type="Node2D" parent="." unique_id=1678153332]
+position = Vector2(40, 232)
+script = ExtResource("2_ui33r")
+text = &"COLD"
+
+[node name="L1_NOT" type="Node2D" parent="." unique_id=2132284264]
+position = Vector2(60, 232)
+script = ExtResource("2_ui33r")
+text = &"NOT"
+
+[node name="L2_HOT" type="Node2D" parent="." unique_id=1805728726]
+position = Vector2(80, 232)
+script = ExtResource("2_ui33r")
+text = &"HOT"
+
+[node name="w" type="Node2D" parent="." unique_id=1596189192]
+position = Vector2(20, 240)
+script = ExtResource("4_ui33r")

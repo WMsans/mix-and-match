@@ -22,6 +22,22 @@ func _start(dir: String) -> Node:
 	return main
 
 
+## Fixture rooms carry no sentences, and no gravity sentence means zero G: anchor GRAVITY IS DOWN in room A,
+## and pin its loose word, which would otherwise fall into the player's way.
+func _with_gravity(dir: String) -> void:
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.get_node("Word").anchored = true
+		var x := 80.0
+		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
+			var word := RoomWord.new()
+			word.name = String(text)
+			word.text = text
+			word.anchored = true
+			word.position = Vector2(x, 4)
+			room.add_child(word)
+			x += 16.0)
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await tree.physics_frame
@@ -41,6 +57,7 @@ func test_bad_levels_show_errors() -> bool:
 
 func test_player_lands_on_floor() -> bool:
 	Fixture.write_valid("user://lv/main_ok")
+	_with_gravity("user://lv/main_ok")
 	var main := _start("user://lv/main_ok")
 	await _frames(120)
 	var player: PixelCharacter = main.player
@@ -52,6 +69,7 @@ func test_player_lands_on_floor() -> bool:
 
 func test_player_walks_into_next_room() -> bool:
 	Fixture.write_valid("user://lv/main_ok")
+	_with_gravity("user://lv/main_ok")
 	var main := _start("user://lv/main_ok")
 	Input.action_press("move_right")
 	await _frames(60)
@@ -138,6 +156,11 @@ func test_playtest_levels_valid() -> bool:
 	return _expect(result.ok(), true, "errors: %s" % ", ".join(result.errors))
 
 
+func test_step3_playtest_levels_valid() -> bool:
+	var result := LevelLoader.load_levels("res://playtest/step3", CheckLevels.material_names(MATERIAL_SET))
+	return _expect(result.ok(), true, "errors: %s" % ", ".join(result.errors))
+
+
 func test_playtest_words_stay_home() -> bool:
 	var main := _start("res://playtest/step2")
 	await _frames(2)
@@ -150,5 +173,24 @@ func test_playtest_words_stay_home() -> bool:
 				ok = _expect(w.global_position, home, "%s (%s) stayed home" % [w.text, w.home_room])
 			if w.slot:
 				ok = _expect(w.slot, null, "%s (%s) not in a slot" % [w.text, w.home_room])
+	main.free()
+	return ok
+
+
+## Before the first snap pass nothing is linked, so the starting rules are empty: the player starts in
+## zero G like the matter, not in its default gravity.
+func test_player_starts_with_the_rules() -> bool:
+	Fixture.write_valid("user://lv/main_ok")
+	var main := _start("user://lv/main_ok")
+	var ok := (_expect(main.player.gravity, Vector2i.ZERO, "player gravity at build")
+		and _expect(main.find_children("*", "MatterSystem", true, false)[0].matter.gravity, Vector2i.ZERO, "matter gravity at build"))
+	main.free()
+	return ok
+
+
+func test_c01_gravity_is_down() -> bool:
+	var main := _start("res://levels")
+	await _frames(3)
+	var ok := _expect(main.player.gravity, Vector2i(0, 1), "player gravity")
 	main.free()
 	return ok

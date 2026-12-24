@@ -63,3 +63,21 @@ anchored = true
 [node name="Slot10" type="Node2D" parent="." unique_id=571843196]
 position = Vector2(330, 126)
 script = ExtResource("4_mclf3")
+
+[node name="GravityWord" type="Node2D" parent="." unique_id=1889259436]
+position = Vector2(24, 16)
+script = ExtResource("3_1vv7k")
+text = &"GRAVITY"
+anchored = true
+
+[node name="GravityIs" type="Node2D" parent="." unique_id=1091003192]
+position = Vector2(40, 16)
+script = ExtResource("3_1vv7k")
+text = &"IS"
+anchored = true
+
+[node name="GravityDown" type="Node2D" parent="." unique_id=268092483]
+position = Vector2(56, 16)
+script = ExtResource("3_1vv7k")
+text = &"DOWN"
+anchored = true

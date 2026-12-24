@@ -84,6 +84,7 @@ func build(dir: String) -> bool:
 	words.rules_changed.connect(matter.apply)  # before the player's handler
 	words.rules_changed.connect(player.set_rules)
 	matter.apply(words.rules)
+	player.set_rules(words.rules)  # the player and the matter agree from the first frame
 	return true
 
 
