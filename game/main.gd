@@ -92,7 +92,11 @@ func build(dir: String) -> bool:
 			if child is RoomDoor or child is RoomLift:
 				objects.add_slider(&"DOOR" if child is RoomDoor else &"LIFT", Rect2i(origin + Vector2i(child.position), child.size),
 						child.axis, child.bolted, child.track, room.room_id())
+			elif child is RoomCrate:
+				child.visible = false
+				objects.add_crate(Rect2i(origin + Vector2i(child.position), child.size), child.matter, room.room_id())
 	player.words = words
+	player.objects = objects
 	words.rules_changed.connect(matter.apply)  # before the player's handler
 	words.rules_changed.connect(objects.apply)
 	words.rules_changed.connect(player.set_rules)

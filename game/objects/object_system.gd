@@ -9,6 +9,8 @@ signal player_crushed
 const SCAN := 540
 ## PixelWorld's largest query box side (MAX_QUERY_BOX in the engine).
 const QUERY_MAX := 64
+## The player's run speed factor while pushing a moving crate.
+const PUSH_SCALE := 0.65
 
 ## Set before adding to the tree.
 var world: PixelWorld
@@ -18,6 +20,9 @@ var player: Player
 var current_room := &""
 
 var _sliders: Array[ObjectSlider] = []
+var _crates: Array[Crate] = []
+## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
+var _breaks: Array[Crate] = []
 var _rules := ObjectRules.build(RuleTable.build([]))
 ## The side bodies stand on, as the player reads it from MatterRules.gravity: (0, 0) in zero G.
 var _floor := Vector2i.ZERO
@@ -50,15 +55,55 @@ func sliders() -> Array[ObjectSlider]:
 	return _sliders
 
 
+## A crate of `matter` filling `rect` (world cells), a child of this node.
+func add_crate(rect: Rect2i, matter: StringName, room: StringName) -> Crate:
+	var c := Crate.new(matter, rect.size, room)
+	c.position = Vector2(rect.position) + Vector2(rect.size) / 2.0
+	_style(c)
+	add_child(c)
+	c.hit.connect(_on_crate_hit.bind(c))
+	_crates.append(c)
+	return c
+
+
+func crates() -> Array[Crate]:
+	return _crates
+
+
+## Enters room `id`: only its objects run, and its crates dissolve at once if the rules say so.
+func enter_room(id: StringName) -> void:
+	current_room = id
+	_run_crates()
+
+
+## The nouns a refill condition can name that `box` touches.
+func touched_nouns(box: Rect2) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for c: Crate in _crates:
+		if box.intersects(Rect2(c.rect())):
+			out.append(&"CRATE")
+			break
+	return out
+
+
+## Breaks `crate` on the next tick if CRATE IS WEAK (a thrown word or a dash hit it).
+func break_crate(crate: Crate) -> void:
+	if _rules.crate_weak and not crate in _breaks:
+		_breaks.append(crate)
+
+
 func apply(table: RuleTable) -> void:
 	_rules = ObjectRules.build(table)
 	var g := MatterRules.build(table).gravity
 	_floor = Vector2i(0, g.y) if g.y != 0 else Vector2i(g.x, 0)
 
 
-## Every body a door or lift can carry or push: the loose words in the tree and the player.
+## Every body a door or lift can carry or push: the crates, the loose words in the tree and the player.
 func bodies() -> Array[PixelRigidBody]:
 	var out: Array[PixelRigidBody] = []
+	for c: Crate in _crates:
+		if c.is_inside_tree():
+			out.append(c)
 	for t in words.tiles():
 		if t is Word and not t.carried and t.is_inside_tree():
 			out.append(t)
@@ -76,6 +121,88 @@ func _tick() -> void:
 			s.gone = true
 		elif not s.bolted and (s.kind == &"DOOR" or s.track != Vector2i.ZERO):  # a trackless lift has no travel
 			_slide(s, delta)
+	_run_crates()
+	_slow_pushing_player()
+
+
+## The rules' settings on `c`, as MatterSystem.apply sets them on words.
+func _style(c: Crate) -> void:
+	c.gravity_direction = Vector2(_rules.crate_direction).normalized()
+	c.linear_damping = MatterRules.STILL_DAMPING if _rules.crate_direction == Vector2i.ZERO else 0.0
+	c.body_collision = not _rules.crate_not_solid
+
+
+## Every tick, for the crates of the current room: break the marked ones, then style, heat or dissolve each.
+func _run_crates() -> void:
+	for c: Crate in _breaks:
+		if is_instance_valid(c) and c in _crates:
+			_break(c)
+	_breaks.clear()
+	var temperature := MatterRules.HOT_TEMP if _rules.crate_hot else MatterRules.COLD_TEMP
+	for c: Crate in _crates.duplicate():
+		if current_room != &"" and c.room != current_room:
+			continue
+		if not _rules.crate_into.is_empty():
+			var rect := c.rect()
+			_remove(c)
+			_fill(rect, _rules.crate_into)
+			continue
+		_style(c)
+		if _rules.crate_hot or _rules.crate_cold:
+			world.set_temperature_rect(c.rect().grow(1), temperature)
+
+
+func _remove(c: Crate) -> void:
+	_crates.erase(c)
+	c.free()
+
+
+## Breaks into its HAS matter, or into a puff of its own colour.
+func _break(c: Crate) -> void:
+	var rect := c.rect()
+	var matter := c.matter
+	_remove(c)
+	if not _rules.crate_leaves.is_empty():
+		_fill(rect, _rules.crate_leaves)
+		return
+	for m: PixelMaterial in world.material_set.materials:
+		if m.get_material_name() == matter:
+			world.spawn_visual_particles(m.color, Vector2(rect.get_center()), Vector2(0, -80), 24, PI, 0.6)
+
+
+## Fills `rect` with `matter`: one target is the whole rect, several are picked per cell by a hash of it.
+func _fill(rect: Rect2i, matter: Array[StringName]) -> void:
+	if matter.size() == 1:
+		world.fill_rect(rect, matter[0])
+		return
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			world.set_cell(Vector2i(x, y), matter[hash(Vector2i(x, y)) % matter.size()])
+
+
+func _on_crate_hit(other: Object, _point: Vector2, _normal: Vector2, speed: float, c: Crate) -> void:
+	if other is Word and other.thrown and speed >= MatterSystem.IMPACT_SPEED:
+		break_crate(c)
+
+
+## Walking into a crate that is moving slows the player to PUSH_SCALE.
+func _slow_pushing_player() -> void:
+	if player == null:
+		return
+	player.run_scale = 1.0
+	if _floor == Vector2i.ZERO:
+		return
+	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)
+	var held := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	var walk := signf(held.dot(axis))
+	if walk == 0.0:
+		return
+	var box := _box(player)
+	box.position += axis * walk
+	for c: Crate in _crates:
+		if box.intersects(Rect2(c.rect())) and c.linear_velocity.length() > 1.0:
+			player.run_scale = PUSH_SCALE
+			return
 
 
 func _slide(s: ObjectSlider, delta: float) -> void:
@@ -155,15 +282,30 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	return true
 
 
-## 1 for each body whose box, moved by `step`, would overlap solid cells.
+## 1 for each body whose box, moved by `step`, would overlap solid cells. A box over the engine's query
+## size is probed in pieces.
 func _blocked(list: Array[PixelRigidBody], step: Vector2i) -> PackedByteArray:
 	var centres := PackedVector2Array()
 	var sizes := PackedVector2Array()
-	for b in list:
-		var box := _box(b)
-		centres.append(box.get_center() + Vector2(step))
-		sizes.append(box.size)
-	return world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID) if list else PackedByteArray()
+	var owners := PackedInt32Array()
+	for i in list.size():
+		var box := _box(list[i])
+		box.position += Vector2(step)
+		for y in range(0, int(box.size.y), QUERY_MAX):
+			for x in range(0, int(box.size.x), QUERY_MAX):
+				var piece := Vector2(minf(QUERY_MAX, box.size.x - x), minf(QUERY_MAX, box.size.y - y))
+				centres.append(box.position + Vector2(x, y) + piece / 2.0)
+				sizes.append(piece)
+				owners.append(i)
+	var out := PackedByteArray()
+	out.resize(list.size())
+	if list.is_empty():
+		return out
+	var hits := world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID)
+	for k in owners.size():
+		if hits[k] == 1:
+			out[owners[k]] = 1
+	return out
 
 
 ## A body's box, snapped to whole cells: a body resting a hair into its floor still fits beside it.

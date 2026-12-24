@@ -67,6 +67,10 @@ enum State { NORMAL, DASH, CLIMB }
 ## Follows the player; main.gd sets its limits to the world bounds.
 var camera := Camera2D.new()
 var words: WordSystem
+## Optional: the room objects (crates), for what touching() reports and what slows a push.
+var objects: ObjectSystem
+## Scales RUN_SPEED; ObjectSystem lowers it while the player pushes a crate.
+var run_scale := 1.0
 var rules := RuleTable.build([]): set = set_rules
 ## The rules' matter settings, rebuilt with them.
 var matter := MatterRules.build(rules)
@@ -205,6 +209,8 @@ func touching() -> Array[StringName]:
 	if world == null:
 		return out
 	var nouns := [NOUNS.get(get_liquid_material())]  # inside the box only liquid stays; powder is knocked out
+	if objects:
+		nouns.append_array(objects.touched_nouns(Rect2(p - half - Vector2.ONE, Vector2(body_size) + Vector2(2, 2))))
 	for y in range(lo.y, hi.y + 1):
 		for x in range(lo.x, hi.x + 1, 1 if y == lo.y or y == hi.y else hi.x - lo.x):
 			nouns.append(NOUNS.get(world.get_material_at(Vector2i(x, y))))
@@ -282,7 +288,7 @@ func _run(v: Vector2, dir: float, delta: float) -> Vector2:
 	var s := v.dot(axis)
 	var mult := 1.0 if is_on_floor() else AIR_MULT
 	var rate := RUN_REDUCE if absf(s) > RUN_SPEED and signf(s) == dir else RUN_ACCEL
-	return v + axis * (move_toward(s, dir * RUN_SPEED, rate * mult * delta) - s)
+	return v + axis * (move_toward(s, dir * RUN_SPEED * run_scale, rate * mult * delta) - s)
 
 
 ## NORMAL's vertical: the var-jump hold, apex gravity, the fall cap (the glide's while gliding) and the
@@ -595,6 +601,8 @@ func _blink(d: Vector2) -> bool:
 func _on_hit(other: Object, _point: Vector2, _normal: Vector2, _speed: float) -> void:
 	if _state == State.DASH and other is Word and words:
 		words.knock(other)
+	if _state == State.DASH and other is Crate and objects:
+		objects.break_crate(other)
 
 
 ## Rising into a ceiling that blocks only the outer CORNER cells of the head: slide out sideways.
