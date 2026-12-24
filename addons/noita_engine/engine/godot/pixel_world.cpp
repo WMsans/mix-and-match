@@ -89,6 +89,7 @@ bool read_query_sizes(const char *p_name, const PackedVector2Array &p_sizes, int
 
 void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_cell", "pos", "material"), &PixelWorld::set_cell);
+	ClassDB::bind_method(D_METHOD("set_matter_rules", "rules"), &PixelWorld::set_matter_rules);
 	ClassDB::bind_method(D_METHOD("get_material_at", "pos"), &PixelWorld::get_material_at);
 	ClassDB::bind_method(D_METHOD("get_color_at", "pos"), &PixelWorld::get_color_at);
 	ClassDB::bind_method(D_METHOD("fill_rect", "rect", "material"), &PixelWorld::fill_rect);
@@ -1189,6 +1190,67 @@ bool PixelWorld::set_cell(const Vector2i &p_pos, const StringName &p_material) {
 	const MatId id = material_id(p_material);
 	if (id == NO_MAT) return false;
 	return grid->set(p_pos.x, p_pos.y, id);
+}
+
+namespace {
+// Material names to ids; an unknown name is reported and skipped.
+void read_materials(const MaterialTable &p_table, const Variant &p_names, std::vector<MatId> &r_out) {
+	const Array names = p_names;
+	for (int i = 0; i < names.size(); ++i) {
+		const MatId id = p_table.id_of(String(names[i]).utf8().get_data());
+		if (id == NO_MAT) UtilityFunctions::push_error("PixelWorld.set_matter_rules: unknown material '" + String(names[i]) + "'");
+		else r_out.push_back(id);
+	}
+}
+} // namespace
+
+void PixelWorld::set_matter_rules(const Dictionary &p_rules) {
+	if (!grid) return;
+	std::vector<MatterRule> rules;
+	for (size_t i = 0; i < table.size(); ++i) rules.push_back(default_rule(table.get((MatId)i)));
+	const Array names = p_rules.keys();
+	for (int i = 0; i < names.size(); ++i) {
+		const MatId id = table.id_of(String(names[i]).utf8().get_data());
+		if (id == NO_MAT) {
+			UtilityFunctions::push_error("PixelWorld.set_matter_rules: unknown material '" + String(names[i]) + "'");
+			continue;
+		}
+		const Dictionary spec = p_rules[names[i]];
+		MatterRule &r = rules[id];
+		if (spec.has("direction")) {
+			const Vector2i dir = spec["direction"];
+			r.dx = (int8_t)CLAMP(dir.x, -1, 1);
+			r.dy = (int8_t)CLAMP(dir.y, -1, 1);
+		}
+		r.solid = spec.get("solid", false);
+		r.not_solid = spec.get("not_solid", false);
+		r.weak = spec.get("weak", false);
+		r.unfix = spec.get("unfix", false);
+		if (spec.has("hold_temperature")) r.hold_temp = (int16_t)CLAMP((int)spec["hold_temperature"], -273, 5000);
+		if (spec.has("into")) read_materials(table, spec["into"], r.into);
+		if (spec.has("leaves")) read_materials(table, spec["leaves"], r.leaves);
+	}
+
+	// A material whose direction changed starts from rest: its cells' velocity bits hold
+	// speed along the old direction.
+	std::vector<uint8_t> turned(table.size(), 0);
+	for (size_t i = 0; i < table.size(); ++i) {
+		const MatterRule &old = table.rule((MatId)i);
+		turned[i] = old.dx != rules[i].dx || old.dy != rules[i].dy;
+	}
+	table.set_rules(std::move(rules));
+
+	// Every loaded chunk wakes whole (a sleeping one keeps the mark until it wakes); shapes
+	// and looks are rebuilt because collision and class may have changed.
+	grid->for_each_chunk([&](Chunk &chunk) {
+		for (Cell &cell : chunk.cells)
+			if (cell.mat < turned.size() && turned[cell.mat]) set_cell_velocity(cell, 0);
+		chunk.mark_next(0, 0);
+		chunk.mark_next(CHUNK - 1, CHUNK - 1);
+		chunk.render_dirty.store(true);
+		chunk.shape_dirty.store(true);
+		chunk.light_dirty.store(true);
+	});
 }
 
 StringName PixelWorld::get_material_at(const Vector2i &p_pos) const {

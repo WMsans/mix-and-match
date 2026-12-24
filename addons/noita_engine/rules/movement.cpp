@@ -23,6 +23,7 @@ bool passable(const Mover& m, const Cell& target) {
 	if (target.flags & FLAG_BODY) return false;  // a stamped body pixel is a wall
 	const CompiledMaterial& t = m.mt.get(target.mat);
 	if (t.cls == MatClass::Empty) return true;
+	if (m.mt.rule(target.mat).solid) return false;  // solid matter never gives way
 	if (t.cls != MatClass::Liquid && t.cls != MatClass::Gas) return false;
 	return m.mat.cls == MatClass::Gas ? t.density > m.mat.density : t.density < m.mat.density;
 }
@@ -119,7 +120,9 @@ void update_cell(Neighborhood& nb, int lx, int ly, uint32_t tick, uint32_t seed,
 
 	const ChunkCoord centre = nb.c[1][1]->coord;
 	const CompiledMaterial& def = mt.get(self->mat);
-	if (def.cls == MatClass::Powder || def.cls == MatClass::Liquid || def.cls == MatClass::Gas) {
+	// X IS SOLID matter never moves, but its chemistry below still runs.
+	const bool held = mt.rule(self->mat).solid;
+	if (!held && (def.cls == MatClass::Powder || def.cls == MatClass::Liquid || def.cls == MatClass::Gas)) {
 		// The cell is only ever handed to us from nb's centre chunk, so its world position
 		// (the hash key) comes from that chunk's coord.
 		Mover m{nb, mt, def, tick, seed, centre.x * CHUNK + lx, centre.y * CHUNK + ly};

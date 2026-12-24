@@ -341,6 +341,9 @@ public:
 	void unregister_body(int p_handle);  // the Box2D body and its node slot
 
 	bool set_cell(const Vector2i &p_pos, const StringName &p_material);
+	// Per-material matter rules (see MatterRule); materials not in the dictionary get the
+	// default rule. Call between ticks.
+	void set_matter_rules(const Dictionary &p_rules);
 	StringName get_material_at(const Vector2i &p_pos) const;
 	// The colour the chunk image draws for that cell; transparent when unloaded or air.
 	Color get_color_at(const Vector2i &p_pos) const;
