@@ -128,7 +128,7 @@ They did, and they come in here *(director: option A)*.
   | `X IS WEAK` | crumbles on a thrown-word or dash impact, like `WEAK` matter (step 3): a ragged hole in its cells. A broken object stays broken |
   | `X IS HOT` / `COLD` | its cells are held at that temperature; the simulation does the rest |
   | `X HAS Y` | crumbled cells become Y, like matter |
-  | `X IS <matter>` | every door (or lift) in the world becomes cells of that matter, permanently; the object is gone |
+  | `X IS <matter>` | while it stands, every door (or lift) in the current room becomes cells of that matter, permanently; doors in paused rooms convert when you enter, as step 3 does for matter |
   | `X IS X` | protects from `X IS <matter>` |
   | `DOOR IS LIFT`, `LIFT IS DOOR`, `X IS FLOAT`, `X IS SOLID` | inert: don't glow, do nothing *(designer call: region docs use no object-to-object transforms; objects are always solid and gravity never moves them)* |
 
@@ -151,7 +151,7 @@ They did, and they come in here *(director: option A)*.
   | `CRATE IS HOT` / `COLD` | the crate holds that temperature and heats or cools the cells around it, like `WORD IS HOT`. It never burns away itself: a pushable fire |
   | `CRATE IS WEAK` | a thrown word or a dash hitting it fast enough breaks the whole crate. It leaves nothing, unless `CRATE HAS Y` |
   | `CRATE HAS Y` | a broken crate becomes Y cells filling its rectangle |
-  | `CRATE IS <matter>` | every crate in the world becomes cells of that matter filling its rectangle, permanently |
+  | `CRATE IS <matter>` | while it stands, every crate in the current room becomes cells of that matter filling its rectangle, permanently; crates in paused rooms convert when you enter |
   | `CRATE IS CRATE` | protects from `CRATE IS <matter>` |
   | `CRATE IS NOT SOLID` | player and words pass through crates (same as `WORD IS NOT SOLID`) |
 - **Lost crates:** a crate is not a word and has no home. A crate pushed into lava stays there
@@ -224,15 +224,20 @@ The region docs use "grate" for two things:
   `home_pos`). A word placed in a slot has that slot as home.
 - **Lost:** a loose word is lost when:
   - it touches lava: at once;
-  - it has been fully covered by liquid, or fully buried in matter, for **2 s** *(designer call;
-    GDD says "several seconds")*;
+  - it has sat **at least 32 cells deep** in liquid, or fully buried in matter (powder or any
+    solid cells, including `SOLID` water), for **2 s** *(depth from the centre doc's "≥32c
+    depth"; 2 s is a designer call for "several seconds")*;
   - its centre leaves the world rectangle.
-  A carried word is never lost (it's in your hands). Anchored words never move and are never lost.
+- **Never lost** *(designer call, from the region docs: WL-1a★'s home slot is on a lakebed)*:
+  a word at its home position, a word in a slot, a word linked to an anchored word, a carried
+  word, an anchored word. Loss checks run only in the current room (paused rooms are paused).
 - **Going home:** the word fades out over a short beat and pops in at home *(builder tunes;
   under 0.5 s total)*. If it was snapped in a group, it unlinks first; the rest of the group
   stays. Its home room may be paused; homing happens anyway.
 - **Occupied home:** the homing word takes its home; whatever word sits there is pushed to the
-  nearest free floor spot (GDD §3.1).
+  nearest free floor spot (GDD §3.1). Powder and liquid cells there are shoved out
+  (`displace_cells`); a crate there is pushed aside like any body. A word at home is never
+  lost, so homing into a flooded or lava-filled slot can't loop *(designer call)*.
 - **Death:** the carried piece goes home at once. A carried group splits and each word goes to
   its own home (GDD §3.1).
 - **Rules:** the rule table re-parses as soon as the word lands home, so its sentence's rule is
@@ -244,11 +249,16 @@ The region docs use "grate" for two things:
 
 - **Causes:** the player touches lava, overlaps a crusher, or is crushed by a door or lift.
 - **Order:** the carried piece homes, the rule table updates, then the player reappears at the
-  room's **respawn point**: the room's entrance marker nearest to where the player entered
-  this room *(designer call; rooms can have several entrances)*. The world is otherwise
-  unchanged: no reset. A short fade covers it.
+  room's **respawn point**. The world is otherwise unchanged: no reset (home puzzles depend on
+  matter staying as it is). A short fade covers it.
+- **Respawn point** *(designer call)*: the room's entrance marker nearest to where the player
+  crossed into the room. The same point is used for death, restart and loading a save, so
+  the player never resumes mid-air at a border.
+- **Unsafe respawn** *(designer call)*: if that marker is in lava, a crusher or solid cells
+  (the player flooded it, a door closed over it), the next-nearest safe marker is used. If none
+  is safe, death acts as a restart: the room returns to its entry snapshot first.
 - **Respawn counts as entering** the room: it takes a new entry snapshot (GDD §6 proposal), so
-  a later restart returns here.
+  a later restart returns here. It's taken only after a safe respawn.
 
 ## Restart
 
@@ -256,13 +266,20 @@ The region docs use "grate" for two things:
   ~0.5 s, builder tunes).
 - **Entry snapshot:** taken each time the player enters a room (crossing in, respawn, loading a
   save): the room's cells, every word and crate inside it (position, links, slot), every door
-  and lift in it (position, motion), and what the player is carrying.
-- **Restore:** writes the cells back, puts words, crates, doors and lifts back, re-parses
-  rules, and puts the player at the entry point with the piece they carried in. A room-native
-  word the player is holding goes back to its entry position (GDD §6). Rule changes made in
-  other rooms stay.
+  and lift in it (position, motion), and the piece the player is carrying.
+- **Restore** *(designer call on the edge cases)*:
+  - cells written back; doors and lifts put back;
+  - **words**: each snapshot word that is in the room now (or in the player's hands) goes back
+    to its snapshot position; the carried-in piece returns to the player's hands if still in
+    the room (GDD §6). A word that has left the room since (thrown out, or gone home elsewhere)
+    stays where it is: restart never undoes a remote switch. A word that arrived after entry
+    (homed in) stays where it is;
+  - **crates**: every snapshot crate goes back to its snapshot position **wherever it is now**,
+    even if pushed into a neighbouring room. Crates have no rules effect, so this is safe, and
+    it means a stopper or crate shoved somewhere useless is always recoverable;
+  - the player goes to the respawn point; rules re-parse. Rule changes made in other rooms stay.
 - **Known gap** *(designer call)*: matter that flowed out into a neighbouring room isn't pulled
-  back, and a word thrown out of the room stays where it went (it's no longer in the room).
+  back.
 
 ## Saves
 
@@ -273,9 +290,10 @@ The region docs use "grate" for two things:
     room and its neighbours. The **current room is always saved as its entry snapshot**, not
     its live cells, so a quit mid-puzzle resumes exactly like a restart. Rooms never visited
     have no file and load from the level PNG.
-  - **State file:** every word (position, links, slot, home), every crate (position, alive or
-    converted), every door and lift (position), the current room, its respawn point, the
-    carried piece, the current room's entry snapshot.
+  - **State file:** the current room's entry snapshot (its words, crates, doors, lifts and the
+    carried piece as they were at entry), plus every word, crate, door and lift elsewhere at
+    its live position, the current room and its respawn point. Each item is stored once: items
+    in the entry snapshot aren't stored again live *(designer call)*.
 - **Load:** build the world from the levels folder, overlay the saved room files, apply the
   state, re-parse rules, put the player at the saved room's entry point with its entry
   snapshot (= restart state) *(director: resume at the room entrance)*.
@@ -350,7 +368,8 @@ exposed in C++.
 
 - **NW-10's stopper is "pushed up from below".** A rock crate falls, so it can't be pushed up.
   The room needs reshaping so the stopper is pushed sideways (or ridden up on a lift).
-- **Every `CRATE` sentence now reaches every stopper.** `CRATE IS WATER` dissolves all of them;
+- **Every `CRATE` sentence now reaches every stopper.** While `CRATE IS WATER` stands, every
+  stopper in each room you enter dissolves;
   `CRATE IS WEAK` + a thrown word breaks them; `CRATE IS LEFT` slides them. The region audits
   (02-world §8) need a stopper line.
 - **Grates:** "viewing grate", "sand grate", "floor grate" and "crusher grate" are all the
