@@ -353,12 +353,29 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		if blocked[j]:
 			player_crushed.emit()
 		else:
-			pushed[j].teleport(pushed[j].global_position + Vector2(step))
+			_carry(pushed[j], step, s.rect)
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
 	for j in riders.size():
 		if not blocked[j]:
 			riders[j].teleport(riders[j].global_position + Vector2(step))
 	return true
+
+
+## Moves pushed body `b` by `step`, ahead of `rect` (the slider, already moved). The slider's collider
+## lags its cells by a few ticks, so nothing in Box2D holds `b` up: speed toward the slider is dropped and
+## a body that gravity sank into its leading side is set back flush, or it would end up inside it.
+func _carry(b: PixelRigidBody, step: Vector2i, rect: Rect2i) -> void:
+	var d := Vector2(step)
+	var half := _box(b).size / 2.0
+	var p := b.global_position + d
+	if step.x != 0:
+		p.x = minf(p.x, rect.position.x - half.x) if step.x < 0 else maxf(p.x, rect.end.x + half.x)
+	else:
+		p.y = minf(p.y, rect.position.y - half.y) if step.y < 0 else maxf(p.y, rect.end.y + half.y)
+	b.teleport(p)
+	var toward := b.linear_velocity.dot(d)
+	if toward < 0.0:
+		b.linear_velocity -= d * toward
 
 
 ## 1 for each body whose box can't move by `step`: it would overlap solid cells, or a grate that stops a

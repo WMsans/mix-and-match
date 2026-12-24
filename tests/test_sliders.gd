@@ -320,7 +320,7 @@ func test_chain_pushes_two_words() -> bool:
 ## A lift rising under a drop grate (passable downward only): the word riding it stops under the grate.
 func test_lift_rider_stays_below_drop_grate() -> bool:
 	_setup()
-	var grate := Rect2i(90, 186, 60, 4)  # rows 186-189, 2 cells over the word
+	var grate := Rect2i(90, 120, 60, 4)  # rows 120-123, a 66-cell ride over the word
 	objects.add_grate(grate, true, &"A")
 	_lift(Vector2i(100, 200))
 	var word := words.add_word(&"ROCK", Vector2(108, 192), &"A")  # on the lift's top, row 200
@@ -331,7 +331,46 @@ func test_lift_rider_stays_below_drop_grate() -> bool:
 	for i in 180:
 		await tree.physics_frame
 		highest = minf(highest, word.position.y - Word.SIZE.y / 2.0)
-	return _expect(highest >= grate.end.y - 0.5, true, "word top reached %.2f (grate ends at %d)" % [highest, grate.end.y])
+	var lift: ObjectSlider = objects.sliders()[0]
+	return (_expect(highest >= grate.end.y - 0.5, true, "word top reached %.2f (grate ends at %d)" % [highest, grate.end.y])
+		and _expect(lift.rect.position.y, grate.end.y + 8, "lift stops a word's height under the grate")
+		and _expect(absf(word.position.y - (lift.rect.position.y - 4.0)) <= 0.5, true, "word y %.2f rides the lift top %d" % [word.position.y, lift.rect.position.y]))
+
+
+## A body resting on a lift rides it UP to the track end, on its top all the way (gravity never sinks it
+## into the lift's cells while their collider lags).
+func _rides_up(body: PixelRigidBody, half: float) -> bool:
+	var lift: ObjectSlider = objects.sliders()[0]
+	_rules([])
+	await Fixture.frames(tree, 20)
+	_rules(["LIFT IS UP"])
+	var worst := 0.0
+	for i in 180:
+		await tree.physics_frame
+		var gap := body.position.y - (lift.rect.position.y - half)
+		if absf(gap) > absf(worst):
+			worst = gap
+	return (_expect(lift.offset(), -120, "lift offset")
+		and _expect(absf(body.position.y - (80.0 - half)) <= 0.5, true, "body y %.2f on the lift top 80" % body.position.y)
+		and _expect(absf(worst) <= 3.0, true, "worst gap to the lift top %.2f" % worst))
+
+
+func test_word_rides_lift_up() -> bool:
+	_setup()
+	_lift(Vector2i(100, 200))
+	return await _rides_up(words.add_word(&"ROCK", Vector2(108, 192), &"A"), Word.SIZE.y / 2.0)
+
+
+func test_crate_rides_lift_up() -> bool:
+	_setup()
+	_lift(Vector2i(100, 200))
+	return await _rides_up(objects.add_crate(Rect2i(108, 184, 16, 16), &"rock", &"A"), 8.0)
+
+
+func test_player_rides_lift_up() -> bool:
+	_setup(Callable(), Vector2(116, 192))
+	_lift(Vector2i(100, 200))
+	return await _rides_up(player, player.body_size.y / 2.0)
 
 
 ## Trackless doors stop at a grate: a two-way one from the side, a drop grate when rising into it; falling, a
