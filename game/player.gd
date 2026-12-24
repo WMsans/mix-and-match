@@ -80,9 +80,9 @@ var _digging := false
 var _rise := Vector2.ZERO
 ## Whether this dash has crumbled what blocked it.
 var _crumbled := false
-## Bore products waiting for their cell to clear the hitbox: [cell, material], and the next one to pick.
+## Bore products waiting for the player to pass their cell: [cell, material]. A cell's product is picked
+## by a hash of the cell.
 var _leaves := []
-var _leaf_next := 0
 ## Climbing seconds left, and the input action holding the climb (&"" when none).
 var _climb := 0.0
 var _climb_with := &""
@@ -376,20 +376,25 @@ func _bore(offset: Vector2) -> void:
 			world.set_cell(cell, &"air")
 			var leaves := matter.leaves_of(material)
 			if not leaves.is_empty():
-				_leaves.append([cell, leaves[_leaf_next % leaves.size()]])
-				_leaf_next += 1
+				_leaves.append([cell, leaves[hash(cell) % leaves.size()]])
 
 
-## Places the queued bore products on the cells now outside the hitbox, where nothing else has moved in.
+## Places the queued bore products on the cells the player has left: wholly behind the hitbox's
+## trailing edge along the running dash (any clear cell once it is over), where nothing else has moved in.
 func _place_leaves() -> void:
 	var world := get_world_node()
-	var box := Rect2(global_position - Vector2(body_size) / 2.0, Vector2(body_size))
+	var size := Vector2(body_size)
+	var box := Rect2(global_position - size / 2.0, size)
+	var d := _dash.normalized()
+	var trailing := global_position.dot(d) - absf(d.dot(size)) / 2.0
 	var kept := []
 	for entry: Array in _leaves:
-		if box.has_point(Vector2(entry[0]) + Vector2(0.5, 0.5)):
+		var cell: Vector2i = entry[0]
+		var passed := true if d == Vector2.ZERO else (Vector2(cell) + Vector2(0.5, 0.5)).dot(d) + 0.5 <= trailing
+		if not passed or Rect2(Vector2(cell), Vector2.ONE).intersects(box):
 			kept.append(entry)
-		elif world.get_material_at(entry[0]) == &"air":
-			world.set_cell(entry[0], entry[1])
+		elif world.get_material_at(cell) == &"air":
+			world.set_cell(cell, entry[1])
 	_leaves = kept
 
 

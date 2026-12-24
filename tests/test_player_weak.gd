@@ -71,6 +71,31 @@ func test_dig_products_behind() -> bool:
 	return behind > 0 and ahead == 0
 
 
+## ROCK HAS SAND: at no tick of the dig (sampled after the bodies move, before the cells do) is there
+## product ahead of the player's front edge (cells placed ahead are pushed out and lost), the cells it
+## left hold sand (177 of the 192 bored behind it; placing ahead leaves 64), and the dig still reaches its full 32 cells.
+func test_dig_products_not_ahead() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP IS DIG", "ROCK IS WEAK", "ROCK HAS SAND"])
+	var world := player.get_world_node()
+	var ahead := [0]
+	var check := func() -> void:
+		var edge := ceili(player.get_body_position().x + player.body_size.x / 2.0)
+		ahead[0] += _count(world, Rect2i(edge, 100, 100, 100), &"sand")
+	world.bodies_stepped.connect(check)
+	await _b._hold([&"jump"], 2)
+	await Fixture.frames(tree, 12)
+	world.bodies_stepped.disconnect(check)
+	return ahead[0] == 0 and _count(world, Rect2i(240, 100, 60, 100), &"sand") >= 120 and player.position.x >= 268.0
+
+
+## Two products: each cell picks one, so a dig leaves both.
+func test_dig_two_products() -> bool:
+	var player := await _dig(["JUMP IS 1", "JUMP IS DIG", "ROCK IS WEAK", "ROCK HAS WATER", "ROCK HAS SAND"])
+	var world := player.get_world_node()
+	var area := Rect2i(240, 100, 60, 100)
+	return _count(world, area, &"water") > 20 and _count(world, area, &"sand") > 20
+
+
 func test_dash_crumbles_weak() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"])
 	var world := player.get_world_node()
