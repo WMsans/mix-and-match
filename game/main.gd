@@ -104,6 +104,12 @@ func build(dir: String) -> bool:
 					objects.add_crusher(rect, room.room_id())
 				else:
 					objects.add_grate(rect, child.drop, room.room_id())
+	var homing := Homing.new()
+	homing.name = "Homing"
+	homing.world = world
+	homing.words = words
+	homing.world_rect = Rect2i(Vector2i.ZERO, data.world_size())
+	add_child(homing)
 	player.words = words
 	player.objects = objects
 	words.rules_changed.connect(matter.apply)  # before the player's handler

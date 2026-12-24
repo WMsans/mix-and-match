@@ -381,7 +381,7 @@ func piece_layout(piece: Array[Word]) -> Dictionary:
 ## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits.
 func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 	var layout := piece_layout(piece)
-	var at := _free_spot(layout.values(), centre)
+	var at := free_spot(layout.values(), centre)
 	for w in piece:
 		add_child(w)
 		w.global_position = at + layout[w]
@@ -394,7 +394,7 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`.
 ## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
-func _free_spot(offsets: Array, centre: Vector2) -> Vector2:
+func free_spot(offsets: Array, centre: Vector2) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
 			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
