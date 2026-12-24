@@ -22,6 +22,12 @@ const DIRECTED_JUMP_SPEED := 327.0
 const DIRECTED_NO_CONTROL := 0.15
 ## The fastest fall; above a full jump's landing speed (~500), so a jump's reach is unchanged.
 const MAX_FALL := 540.0
+## Celeste's FastMaxFall: holding down while falling at MAX_FALL raises the cap to FAST_MAX_FALL (240/160 of
+## it) at FAST_MAX_ACCEL (FastMaxAccel 300, scaled the same way); letting go lowers it back as fast.
+const FAST_MAX_FALL := 810.0
+const FAST_MAX_ACCEL := 1013.0
+## Box2D's cap on a body's total speed (physics.cpp maximumLinearSpeed); fast fall gives way to it.
+const MAX_SPEED := 960.0
 ## Seconds of air-walk per COYOTE count: 48 cells at run speed.
 const COYOTE_STEP := 0.1
 ## A press without charges waits this long for one.
@@ -154,6 +160,8 @@ var _duck_blocked := false
 ## it doesn't pick the word straight back up).
 var _drop_swallow := 0.0
 var _prev_velocity := Vector2.ZERO
+## The fall cap fast fall moves between MAX_FALL and FAST_MAX_FALL.
+var _max_fall := MAX_FALL
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -374,7 +382,7 @@ func _run(v: Vector2, dir: float, delta: float) -> Vector2:
 	return v + axis * (move_toward(s, dir * RUN_SPEED, rate * mult * delta) - s)
 
 
-## NORMAL's vertical: the var-jump hold, apex gravity, the fall cap (the glide's while gliding) and the
+## NORMAL's vertical: the var-jump hold, apex gravity, the fall cap (the glide's while gliding, raised by fast fall) and the
 ## air-walk. Returns the gravity scale for this tick (Box2D adds the gravity after it).
 func _update_normal(delta: float) -> float:
 	if _glide_with and ((is_on_floor() and not _grounded) or not Input.is_action_pressed(_glide_with)):
@@ -392,7 +400,11 @@ func _update_normal(delta: float) -> float:
 		_var_time -= delta
 	if g > 0.0 and held and absf(_fall_speed()) < APEX_SPEED:
 		g = APEX_GRAVITY
-	var cap := GLIDE_FALL if _glide_with else MAX_FALL
+	var fast := _down_held() and _fall_speed() >= MAX_FALL - 1.0
+	_max_fall = move_toward(_max_fall, FAST_MAX_FALL if fast else MAX_FALL, FAST_MAX_ACCEL * delta)
+	# fast fall never pushes the total past Box2D's cap, which would trim the speed across gravity too
+	var across := to_frame(velocity).x
+	var cap := GLIDE_FALL if _glide_with else minf(_max_fall, sqrt(maxf(MAX_SPEED * MAX_SPEED - across * across, 0.0)))
 	var room := cap - _fall_speed()
 	if room < 0.0:
 		velocity += gravity_frame * room

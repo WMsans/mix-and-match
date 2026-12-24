@@ -162,3 +162,58 @@ func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
 			if world.get_material_at(Vector2i(x, y)) != material:
 				return false
 	return true
+
+
+## 512x1024: a rock floor rows 1000-1023, the player falling from (px, 40) under GRAVITY IS DOWN.
+func _tall(px := 256.0) -> Player:
+	var img := Fixture.image(512, 1024)
+	img.fill_rect(Rect2i(0, 1000, 512, 24), Fixture.ROCK)
+	var player := Player.new()
+	player.position = Vector2(px, 40)
+	Fixture.make(tree, img, player)
+	player.rules = Fixture.table(["GRAVITY IS DOWN"])
+	await Fixture.frames(tree, 1)
+	return player
+
+
+func _fastest(player: Player, n: int) -> float:
+	var fastest := 0.0
+	for i in n:
+		await Fixture.frames(tree, 1)
+		fastest = maxf(fastest, player.velocity.y)
+	return fastest
+
+
+## Celeste's FastMaxFall: holding down at max fall raises the cap to 810; without it the cap stays 540.
+func test_fast_fall_reaches_810() -> bool:
+	var player := await _tall()
+	Input.action_press(&"move_down")
+	var fast := await _fastest(player, 50)
+	Input.action_release(&"move_down")
+	player = await _tall()
+	var normal := await _fastest(player, 50)
+	return fast >= 805.0 and fast <= 811.0 and normal <= 541.0
+
+
+## Letting go eases the cap back to 540 at FAST_MAX_ACCEL (270/1013 s, under 20 frames).
+func test_fast_fall_eases_back() -> bool:
+	var player := await _tall()
+	Input.action_press(&"move_down")
+	for i in 60:
+		await Fixture.frames(tree, 1)
+		if player.velocity.y >= 805.0:
+			break
+	var reached := player.velocity.y >= 805.0
+	Input.action_release(&"move_down")
+	await Fixture.frames(tree, 20)
+	return reached and player.velocity.y <= 541.0
+
+
+## Box2D caps total speed at 960: fast fall gives way, so the sideways speed is never trimmed.
+func test_fast_fall_keeps_sideways_speed() -> bool:
+	var player := await _tall()
+	player._max_fall = Player.FAST_MAX_FALL
+	player.velocity = Vector2(700, 700)
+	await _b._hold([&"move_down", &"move_right"], 1)
+	var reduced := 700.0 - Player.RUN_REDUCE * Player.AIR_MULT / 60.0
+	return player.velocity.x >= reduced - 1.0 and player.velocity.length() <= 960.5
