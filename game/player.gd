@@ -67,6 +67,19 @@ const DIG_SPEED := DIG_LEN / DIG_TIME
 ## burst (the freeze holds them). Digs have neither.
 const DASH_COOLDOWN := 0.2
 const DASH_REFILL_COOLDOWN := 0.1
+## Celeste's duck: the hitbox shrinks from STAND_SIZE to DUCK_SIZE (8x11 -> 8x6), its centre dropping DUCK_DROP
+## towards the floor so the feet stay put. Ducked on the floor, speed across gravity bleeds off at
+## DUCK_FRICTION; stuck under a ceiling and still, it slides out at DUCK_CORRECT_SLIDE to room within
+## DUCK_CORRECT cells (DuckCorrectSlide 50, scaled).
+const STAND_SIZE := Vector2i(8, 16)
+const DUCK_SIZE := Vector2i(8, 9)
+const DUCK_DROP := (STAND_SIZE.y - DUCK_SIZE.y) / 2.0
+const DUCK_FRICTION := 1111.0
+const DUCK_CORRECT := 4
+const DUCK_CORRECT_SLIDE := 111.0
+## Celeste's DodgeSlideSpeedMult: a dash slide (a down-diagonal dash on the floor, or landing from one)
+## goes sideways this much faster.
+const DASH_SLIDE_MULT := 1.2
 ## 100 cells per CLIMB charge.
 const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
@@ -133,6 +146,14 @@ var _auto_jump := false
 ## Seconds left of DASH_COOLDOWN, and of each button word's DASH_REFILL_COOLDOWN.
 var _dash_cooldown := 0.0
 var _refill_cooldown := {&"JUMP": 0.0, &"DASH": 0.0}
+## Ducking (DUCK_SIZE); whether a pickup made while ducked keeps the duck from starting again until down is
+## let go; and last tick's velocity (the landing check of the ultra).
+var _ducking := false
+var _duck_blocked := false
+## Seconds a grab press is still swallowed after a duck set the carried word down (down + grab sets down,
+## it doesn't pick the word straight back up).
+var _drop_swallow := 0.0
+var _prev_velocity := Vector2.ZERO
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -310,11 +331,13 @@ func _physics_process(delta: float) -> void:
 		State.CLIMB:
 			g = _update_climb(delta)
 	_corner_correction(delta)
+	_ultra()
 	gravity_scale = g
 	if not is_on_floor():
 		_coyote = maxf(_coyote - delta, 0.0)
 	if words:
-		if Input.is_action_just_pressed("grab"):
+		_drop_swallow = maxf(_drop_swallow - delta, 0.0)
+		if Input.is_action_just_pressed("grab") and _drop_swallow <= 0.0:
 			_grab_buffer = BUFFER
 		if _grab_buffer > 0.0:
 			_grab_buffer -= delta
@@ -324,7 +347,9 @@ func _physics_process(delta: float) -> void:
 		_update_target()
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
+	_update_duck(delta)  # after grab: down + grab on the same tick sets the word down before ducking
 	_grounded = is_on_floor()
+	_prev_velocity = velocity
 	_fit_sprite()
 
 
@@ -342,6 +367,8 @@ func _run(v: Vector2, dir: float, delta: float) -> Vector2:
 		return v
 	var axis := _walk_axis()
 	var s := v.dot(axis)
+	if _ducking and is_on_floor():  # Celeste's DuckFriction: no walking while ducked
+		return v + axis * (move_toward(s, 0.0, DUCK_FRICTION * delta) - s)
 	var mult := 1.0 if is_on_floor() else AIR_MULT
 	var rate := RUN_REDUCE if absf(s) > RUN_SPEED and signf(s) == dir else RUN_ACCEL
 	return v + axis * (move_toward(s, dir * RUN_SPEED, rate * mult * delta) - s)
@@ -557,6 +584,88 @@ func _aim(b: ButtonRules) -> Vector2:
 	return _dominant(d)
 
 
+## Celeste's dash slide on landing (OnCollideV), the ultra: landing while the last dash pointed down-diagonal,
+## during it or after, goes DASH_SLIDE_MULT faster sideways and ducks. The last dash turns sideways, so once;
+## landed mid-dash, the dash's end then leaves a sideways END_DASH_SPEED.
+func _ultra() -> void:
+	var f := to_frame(_last_dash)
+	if (gravity == Vector2i.ZERO or not is_on_floor() or _grounded or f.x == 0.0 or f.y <= 0.0
+			or to_frame(_prev_velocity).y <= 0.0):
+		return
+	_last_dash = to_world(Vector2(signf(f.x), 0))
+	velocity = to_world(Vector2(to_frame(velocity).x * DASH_SLIDE_MULT, 0))
+	if _state == State.DASH:
+		_dash = _last_dash
+		_dash_vel = to_world(Vector2(to_frame(_dash_vel).x * DASH_SLIDE_MULT, 0))
+		velocity = _dash_vel
+	_duck()
+
+
+## Starts a duck: a carried word is set down (Celeste's Drop), then the hitbox shrinks, feet kept.
+func _duck() -> void:
+	if _ducking:
+		return
+	if not carried.is_empty():
+		_set_down()
+		_drop_swallow = BUFFER
+	hitbox_size = DUCK_SIZE
+	teleport(global_position + gravity_frame * DUCK_DROP)
+	_ducking = true
+
+
+## Whether the standing box fits at the player's standing centre moved by `offset` (Celeste's CanUnDuck).
+## Unlike _fit it never moves the player.
+func _can_stand(offset := Vector2.ZERO) -> bool:
+	var world := get_world_node()
+	var at := global_position + offset - gravity_frame * DUCK_DROP
+	return world == null or world.probe_boxes([at], [Vector2(_turned(STAND_SIZE))], BLOCKS)[0] == 0
+
+
+## Stands up if the standing box fits; true if it did.
+func _unduck() -> bool:
+	if not _can_stand():
+		return false
+	hitbox_size = STAND_SIZE
+	teleport(global_position - gravity_frame * DUCK_DROP)
+	_ducking = false
+	return true
+
+
+## Celeste's ducking rules (NormalUpdate, Update): holding down on the floor ducks; letting go stands up where
+## there is room, and stuck and still it slides out towards room; falling in the air stands up.
+func _update_duck(delta: float) -> void:
+	var down := _down_held()
+	if not down:
+		_duck_blocked = false
+	if not _ducking:
+		# carrying, only straight down ducks (and drops): down-diagonal stays a throw
+		var straight := carried.is_empty() or _held_dir() == Vector2(floor_dir)
+		if (down and straight and _state == State.NORMAL and is_on_floor() and _fall_speed() >= 0.0
+				and _lift <= 0.0 and not _duck_blocked):
+			_duck()
+		return
+	if is_on_floor() and gravity != Vector2i.ZERO:
+		if _state != State.NORMAL or down or _unduck() or absf(to_frame(velocity).x) > 0.01:
+			return
+		var across := gravity_frame.orthogonal()
+		for i in range(DUCK_CORRECT, 0, -1):
+			for side: float in [1.0, -1.0]:
+				if _can_stand(across * i * side):
+					teleport(global_position + across * side * DUCK_CORRECT_SLIDE * delta)
+					return
+	elif gravity == Vector2i.ZERO or _fall_speed() > 0.0:
+		_unduck()
+
+
+## Sets the carried piece down beside the player, on the facing side.
+func _set_down() -> void:
+	var piece := carried
+	carried = []
+	_held.queue_redraw()
+	var side := _walk_axis() * facing
+	words.release(piece, position + side * _flush(side), Vector2.ZERO)
+
+
 ## Dash direction in world axes, in 8 directions (Celeste): the rule's (gravity frame), else the held one
 ## (screen), else facing.
 func _dash_aim(b: ButtonRules) -> Vector2:
@@ -595,6 +704,12 @@ func _begin_burst() -> void:
 	var before := to_frame(_before_dash).x
 	if signf(before) == signf(v.x) and absf(before) > absf(v.x):
 		v.x = before
+	var f := to_frame(_dash)
+	if is_on_floor() and f.x != 0.0 and f.y > 0.0:  # Celeste's dash slide: sideways, faster, ducked
+		_dash = to_world(Vector2(signf(f.x), 0))
+		_last_dash = _dash
+		v = Vector2(v.x * DASH_SLIDE_MULT, 0)
+		_duck()
 	_dash_vel = to_world(v)
 	var side := to_frame(_dash).x
 	if side != 0.0:
@@ -609,8 +724,10 @@ func _bore(offset: Vector2) -> void:
 	var powder := {}
 	for m: PixelMaterial in world.material_set.materials:
 		powder[m.get_material_name()] = m.material_class == PixelMaterial.CLASS_POWDER
-	var size := Vector2(body_size)
-	var box := Rect2(global_position - size / 2.0, size).merge(Rect2(global_position + offset - size / 2.0, size))
+	# ducked, it still bores the standing box (feet on the same floor), so the tunnel can be walked out of
+	var size := Vector2(_turned(STAND_SIZE)) if _ducking else Vector2(body_size)
+	var at := global_position - gravity_frame * DUCK_DROP if _ducking else global_position
+	var box := Rect2(at - size / 2.0, size).merge(Rect2(at + offset - size / 2.0, size))
 	box = box.grow(-0.01)  # float drift over the burst's ticks must not reach a cell past the end
 	for y in range(floori(box.position.y), ceili(box.end.y)):
 		for x in range(floori(box.position.x), ceili(box.end.x)):
@@ -719,7 +836,7 @@ func _corner_correction(delta: float) -> void:
 
 
 ## Towards the floor held: grab takes one word, not its group.
-func _one_word() -> bool:
+func _down_held() -> bool:
 	return _held_dir().dot(gravity_frame) > 0.0
 
 
@@ -728,7 +845,10 @@ func _grab_or_release() -> void:
 		var w := words.nearest_word(position, GRAB_REACH)
 		if w:
 			_lift_from = w.global_position - global_position
-			carried = words.grab(w, not _one_word())
+			carried = words.grab(w, not _down_held())
+			if _ducking:  # down + grab is made ducked: the pickup stands up, and holding down doesn't re-duck
+				_unduck()
+				_duck_blocked = true
 			_layout = words.piece_layout(carried)
 			_lift = LIFT_TIME
 			if _state == State.NORMAL:
@@ -738,14 +858,13 @@ func _grab_or_release() -> void:
 			_target = []
 			_held.queue_redraw()
 		return
+	var held := _held_dir()
+	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
+		_set_down()
+		return
 	var piece := carried
 	carried = []
 	_held.queue_redraw()
-	var held := _held_dir()
-	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
-		var side := _walk_axis() * facing
-		words.release(piece, position + side * _flush(side), Vector2.ZERO)
-		return
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
 	if aim.y == 0.0:
@@ -787,7 +906,7 @@ func _update_target() -> void:
 	if w:
 		target.append(w)
 		var group := words.group_of(w)
-		if not _one_word() and not words.is_fixed_group(group):
+		if not _down_held() and not words.is_fixed_group(group):
 			for t: Node2D in group:
 				if t != w:
 					target.append(t)

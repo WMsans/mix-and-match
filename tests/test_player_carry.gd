@@ -207,8 +207,9 @@ func test_down_grab_pulls_one() -> bool:
 	await Fixture.frames(tree, 2)
 	outlined = player._target == [s[3]]
 	await _hold([&"grab"], 2)
+	await Fixture.frames(tree, 5)  # down still held: the pickup stood the player up, and it doesn't re-duck
 	Input.action_release(&"move_down")
-	return outlined and player.carried == [s[3]] and s[2].is_inside_tree()
+	return outlined and player.carried == [s[3]] and s[2].is_inside_tree() and not player._ducking
 
 
 ## Moving no longer pulls one word: grab takes the whole sentence, the one the outline showed.
