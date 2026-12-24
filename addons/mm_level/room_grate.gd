@@ -17,5 +17,14 @@ extends RoomObject
 
 func _draw() -> void:
 	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "grate", false)
-	for x in range(0, size.x + size.y, 4):
-		draw_line(Vector2(x, 0), Vector2(x - size.y, size.y), Color(0.9, 0.9, 0.9, 0.6))
+	draw_multiline(hatch(size), Color(0.9, 0.9, 0.9, 0.6))
+
+
+## The hatching of a grate of `size`: diagonals 4 cells apart, as start and end point pairs, clipped to it.
+static func hatch(p_size: Vector2i) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for x in range(4, p_size.x + p_size.y, 4):  # the diagonal of points whose coordinates sum to x
+		var top := mini(x, p_size.x)
+		var bottom := maxi(x - p_size.y, 0)
+		out.append_array([Vector2(top, x - top), Vector2(bottom, x - bottom)])
+	return out

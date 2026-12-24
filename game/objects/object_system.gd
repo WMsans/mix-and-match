@@ -119,8 +119,7 @@ func add_grate(rect: Rect2i, drop: bool, _room: StringName) -> void:
 	_drawn(rect, func(n: Node2D) -> void:
 		var c := Color(0.75, 0.75, 0.8)
 		n.draw_rect(Rect2(Vector2.ZERO, rect.size), c, false, 1.0)
-		for x in range(0, rect.size.x + rect.size.y, 4):
-			n.draw_line(Vector2(x, 0), Vector2(x - rect.size.y, rect.size.y), c))
+		n.draw_multiline(RoomGrate.hatch(rect.size), c))
 
 
 ## A Node2D child at `rect`'s top-left drawn by `paint(node)`.

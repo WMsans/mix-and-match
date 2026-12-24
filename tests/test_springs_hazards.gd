@@ -268,3 +268,15 @@ static func _grate(name: String, rect: Rect2i, drop: bool) -> RoomGrate:
 	g.size = rect.size
 	g.drop = drop
 	return g
+
+
+## A grate's hatching stays inside it, on a tall narrow grate and a wide flat one.
+func test_grate_hatching_inside() -> bool:
+	var ok := true
+	for size: Vector2i in [Vector2i(10, 64), Vector2i(60, 4), Vector2i(16, 16)]:
+		var lines := RoomGrate.hatch(size)
+		var outside := Array(lines).filter(func(p: Vector2) -> bool:
+			return p.x < 0 or p.y < 0 or p.x > size.x or p.y > size.y)
+		ok = (ok and _expect(lines.size() > 0 and lines.size() % 2 == 0, true, "%s: %d points" % [size, lines.size()])
+			and _expect(outside, [], "%s: points outside" % size))
+	return ok
