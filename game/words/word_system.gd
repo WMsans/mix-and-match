@@ -148,6 +148,11 @@ static func _print_diff(old: PackedStringArray, now: PackedStringArray) -> void:
 
 # --- snapping --------------------------------------------------------------------------------
 
+## Links and parses now what the next tick's snap pass would: for words just put in place.
+func snap_now() -> void:
+	_snap_pass()
+
+
 func _snap_pass() -> void:
 	_changed = false
 	_caught.clear()

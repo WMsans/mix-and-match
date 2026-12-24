@@ -120,8 +120,10 @@ func test_restart_returns_words() -> bool:
 	await _frames(10)
 	var moved := _has(main, "DOOR IS UP") and not _has(main, "LIFT IS UP") and up.slot != null
 	main.life.restart()
+	var at_once := _has(main, "LIFT IS UP") and not _has(main, "DOOR IS UP")
 	await _frames(10)
 	var ok := (_expect(before, true, "LIFT IS UP at entry") and _expect(moved, true, "moved to DOOR IS UP")
+		and _expect(at_once, true, "the room's rules right after the restart, before a tick")
 		and _expect(up.global_position.distance_to(centre) < 1.5, true, "back at %s, is %s" % [centre, up.global_position])
 		and _expect(_has(main, "LIFT IS UP"), true, "LIFT IS UP re-formed")
 		and _expect(_has(main, "DOOR IS UP"), false, "DOOR IS UP gone")

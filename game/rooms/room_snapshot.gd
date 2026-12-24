@@ -71,12 +71,13 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 	for w in carried:
 		if here.call(w):
 			back.append(w)
+	# Laid out apart from everything, the carried-in piece is re-linked exactly by the snap pass, which then
+	# goes back into the hands whole; the pass re-forms the room's sentences now, not a tick later.
+	for w in back:
+		put(p_words, w, ASIDE + layout[w])
+	p_words.snap_now()
 	if not back.is_empty():
-		# Laid out apart from everything, the snap pass re-links exactly the piece, which then goes back
-		# into the hands whole. A word cut off from it (its neighbour has left the room) is set down instead.
-		for w in back:
-			put(p_words, w, ASIDE + layout[w])
-		p_words._snap_pass()
+		# A word cut off from the piece (its neighbour has left the room) is set down instead.
 		player.carried = p_words.grab(back[0], true)
 		for w in back:
 			if not w.carried:
