@@ -20,6 +20,8 @@ struct BodyProps {
 	float mass = 0;  // 0 = from pixels
 	float gravity_scale = 1, linear_damping = 0, angular_damping = 0;
 	bool lock_rotation = false, terrain_collision = true, can_sleep = true;
+	bool body_collision = true;  // false: meets terrain only, not other bodies
+	float gravity_x = 0, gravity_y = 1;  // direction; the pull is this x gravity x gravity_scale
 	bool cell_proxies = false;
 	int proxy_step_height = 0;
 };
@@ -154,6 +156,7 @@ private:
 		// From the last stamp: liquid pixels under the body, their summed density and position.
 		int submerged = 0;
 		float liquid_density = 0, sum_x = 0, sum_y = 0;
+		float push_x = 0, push_y = 0;  // sum of density x unit flow direction of those pixels
 	};
 	struct Terrain {
 		b2BodyId id;

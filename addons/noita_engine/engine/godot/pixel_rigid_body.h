@@ -107,6 +107,19 @@ public:
 		apply_props();
 	}
 	bool get_can_sleep() const { return props.can_sleep; }
+	// Gravity pulls along it with world.body_gravity x gravity_scale; (0, 0) = none.
+	void set_gravity_direction(const Vector2 &p_value) {
+		props.gravity_x = p_value.x;
+		props.gravity_y = p_value.y;
+		apply_props();
+	}
+	Vector2 get_gravity_direction() const { return Vector2(props.gravity_x, props.gravity_y); }
+	// false: collides with terrain only, not with other bodies.
+	void set_body_collision(bool p_value) {
+		props.body_collision = p_value;
+		apply_props();
+	}
+	bool get_body_collision() const { return props.body_collision; }
 
 	void apply_force(const Vector2 &p_force, const Variant &p_position = Variant());
 	void apply_impulse(const Vector2 &p_impulse, const Variant &p_position = Variant());

@@ -24,7 +24,7 @@ int handle_of(b2BodyId id) { return (int)(reinterpret_cast<intptr_t>(b2Body_GetU
 b2Filter body_filter(const BodyProps& props, int handle) {
 	b2Filter filter = {};
 	filter.categoryBits = CAT_BODY;
-	filter.maskBits = CAT_BODY;
+	filter.maskBits = props.body_collision ? CAT_BODY : 0;
 	// Collision needs both directions: terrain masks CAT_BODY only, so a body that drops
 	// CAT_TERRAIN from its own mask never meets it.
 	if (props.terrain_collision) filter.maskBits |= CAT_TERRAIN;
@@ -64,7 +64,7 @@ ChunkRect chunks_around(b2AABB box, int margin) {
 PhysicsWorld::PhysicsWorld(WorldGrid& grid, float gravity) : grid(grid), gravity(gravity) {
 	b2SetLengthUnitsPerMeter(10.0f);  // before b2DefaultWorldDef, which reads it
 	b2WorldDef def = b2DefaultWorldDef();
-	def.gravity = {0.0f, gravity};
+	def.gravity = {0.0f, 0.0f};  // each body gets its own pull in step()
 	// Nothing moves further in a tick than the margin terrain shapes are kept around bodies,
 	// so a body can't step into a chunk whose shapes were never built (960 cells/s).
 	def.maximumLinearSpeed = BODY_SHAPE_MARGIN / PHYSICS_DT;
@@ -412,6 +412,9 @@ void PhysicsWorld::step() {
 
 	for (const std::unique_ptr<Body>& body : bodies) {
 		if (!body || !b2Body_IsEnabled(body->id)) continue;
+		// A force like Box2D's own gravity, and like it leaves a sleeping body asleep.
+		const float pull = gravity * body->props.gravity_scale * b2Body_GetMass(body->id);
+		b2Body_ApplyForceToCenter(body->id, {body->props.gravity_x * pull, body->props.gravity_y * pull}, false);
 		if (body->submerged > 0) apply_buoyancy(*body);
 		const b2Vec2 p = b2Body_GetPosition(body->id);
 		body->prev_x = p.x;
@@ -516,13 +519,13 @@ void PhysicsWorld::destroy_proxies(Body& body) {
 	for (bool& on : body.proxy_on) on = false;
 }
 
-// Archimedes on the liquid the last stamp covered, at its centroid (so a tipped crate rights
-// itself), plus drag in proportion to how much of the body is under.
+// Archimedes on the liquid the last stamp covered, pushing against the way it flows (a still
+// liquid gives none), at its centroid (so a tipped crate rights itself), plus drag in proportion to how much of the body is under.
 void PhysicsWorld::apply_buoyancy(Body& body) {
 	constexpr float LIQUID_DRAG = 2.0f;  // per second
 	const float fraction = (float)body.submerged / (float)body.opaque;
 	const b2Vec2 centroid = {body.sum_x / body.submerged, body.sum_y / body.submerged};
-	b2Body_ApplyForce(body.id, {0.0f, -body.liquid_density * gravity}, centroid, true);
+	b2Body_ApplyForce(body.id, {-body.push_x * gravity, -body.push_y * gravity}, centroid, true);
 	const float mass = b2Body_GetMass(body.id);
 	b2Body_ApplyForceToCenter(body.id, b2MulSV(-LIQUID_DRAG * fraction * mass, b2Body_GetLinearVelocity(body.id)),
 	                          true);
@@ -539,7 +542,7 @@ void PhysicsWorld::stamp() {
 			continue;  // an unstamped box has no pixels to stamp
 		Body& body = *owned;
 		body.submerged = 0;
-		body.liquid_density = body.sum_x = body.sum_y = 0;
+		body.liquid_density = body.sum_x = body.sum_y = body.push_x = body.push_y = 0;
 		body.stamped_awake = b2Body_IsAwake(body.id);
 		// Inverse mapping: every cell in the AABB looks up the pixel under its centre, so a
 		// rotated body has no holes.
@@ -558,8 +561,15 @@ void PhysicsWorld::stamp() {
 				Cell& cell = chunk->at(floor_mod(wx, CHUNK), floor_mod(wy, CHUNK));
 				if (cell.flags & FLAG_BODY) continue;  // another body got here first
 				const CompiledMaterial& under = mt.get(cell.mat);
-				if (under.cls == MatClass::Solid) continue;  // terrain stays; Box2D separates them
-				if (under.cls == MatClass::Liquid) {
+				const MatClass cls = mt.query_class(cell.mat);  // a rule can make rock passable, water terrain
+				if (cls == MatClass::Solid) continue;  // terrain stays; Box2D separates them
+				if (cls == MatClass::Liquid) {
+					const MatterRule& rule = mt.rule(cell.mat);
+					const float flow = std::sqrt((float)(rule.dx * rule.dx + rule.dy * rule.dy));
+					if (flow > 0) {
+						body.push_x += under.density * rule.dx / flow;
+						body.push_y += under.density * rule.dy / flow;
+					}
 					++body.submerged;
 					body.liquid_density += under.density;
 					body.sum_x += wx + 0.5f;
