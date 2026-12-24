@@ -24,3 +24,10 @@ func test_fits_table_rows() -> bool:
 		and Grammar.fits(&"WATER", &"IS", &"DOWN") and not Grammar.fits(&"WATER", &"NEEDS", &"ROCK")
 		and Grammar.fits(&"SPRING", &"IS", &"FLOAT") and Grammar.fits(&"WORD", &"HAS", &"WOOD")
 		and not Grammar.fits(&"DOOR", &"IS", &"LIFT") and not Grammar.fits(&"DOOR", &"IS", &"GROUND"))
+
+
+func test_solid_matter_directions_inert() -> bool:
+	return (not Grammar.fits(&"ICE", &"IS", &"LEFT") and not Grammar.fits(&"ROCK", &"IS", &"FLOAT")
+		and not Grammar.fits(&"WOOD", &"IS", &"UP")
+		and Grammar.fits(&"WATER", &"IS", &"LEFT") and Grammar.fits(&"ICE", &"IS", &"WATER")
+		and Grammar.fits(&"ICE", &"IS", &"SOLID"))
