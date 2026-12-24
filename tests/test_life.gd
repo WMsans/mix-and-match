@@ -178,6 +178,50 @@ func test_unsafe_marker_uses_next() -> bool:
 	return ok
 
 
+## Lava one cell outside the player's box doesn't touch the box, but `touching()` reads that ring: the
+## marker is unsafe, or the player would die again on every tick.
+func test_lava_in_ring_uses_next_marker() -> bool:
+	var main := _start("user://lv/life_ring", _second_entrance)
+	await _frames(5)
+	main.world.fill_rect(Rect2i(12, FLOOR - 14, 2, 12), &"lava")  # x 12 is just right of the box (4..11)
+	main.life.die()
+	var there: bool = main.player.position.distance_to(Vector2(100, FLOOR - 8)) < 2.0
+	await _frames(30)
+	var ok := _expect(there, true, "at the other marker: %s" % main.player.position) \
+		and _expect(main.player.position.distance_to(Vector2(100, FLOOR - 8)) < 2.0, true, "still there: %s" % main.player.position)
+	main.free()
+	return ok
+
+
+## The respawn point is lethal (a crusher on it): the fade runs once, not restarting with every tick.
+func test_no_double_death_during_fade() -> bool:
+	var main := _start("user://lv/life_double")
+	await _frames(5)
+	main.tracker.objects.add_crusher(Rect2i(0, FLOOR - 24, 20, 24), &"A")
+	await _frames(2)  # died
+	main.world.fill_rect(Rect2i(40, FLOOR - 8, 8, 8), &"rock")  # a second restore would take this away
+	await _frames(4)
+	var a1: float = main.life._fade.modulate.a
+	await _frames(6)
+	var a2: float = main.life._fade.modulate.a
+	var ok := _expect(a1 < 1.0 and a2 < a1, true, "fade runs down: %s then %s" % [a1, a2]) \
+		and _expect(main.world.get_material_at(Vector2i(44, FLOOR - 4)), &"rock", "no second restore")
+	main.free()
+	return ok
+
+
+func test_crush_flag_cleared() -> bool:
+	var main := _start("user://lv/life_flag")
+	await _frames(5)
+	main.life.die()
+	main.player.teleport(Vector2(110, FLOOR - 8))
+	main.tracker.objects.player_crushed.emit()  # during the fade
+	await _frames(40)
+	var ok := _expect(main.player.position.distance_to(Vector2(110, FLOOR - 8)) < 2.0, true, "not killed afterwards: %s" % main.player.position)
+	main.free()
+	return ok
+
+
 func test_no_safe_marker_restores() -> bool:
 	var main := _start("user://lv/life_none", _second_entrance)
 	await _frames(5)

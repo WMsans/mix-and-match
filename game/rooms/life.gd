@@ -5,6 +5,8 @@ extends Node
 
 const RESTART_HOLD := 0.5
 const FADE := 0.3
+## Seconds after a death in which nothing kills; the fade's length.
+const GRACE := FADE
 
 ## Set before adding.
 var world: PixelWorld
@@ -21,6 +23,7 @@ var _hold := 0.0  # seconds `reload` has been held; -1 once this hold restarted
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 var _fade: ColorRect
+var _grace := 0.0
 var _pending: Tween  # the fade; its end takes the new entry snapshot
 
 
@@ -61,14 +64,19 @@ func respawn_point(room: StringName, near: Vector2) -> Variant:
 	var feet := map.entrances(room).duplicate()
 	feet.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(near) < b.distance_to(near))
 	for f: Vector2 in feet:
-		var box := _player_box(f - Vector2(0, 8))
-		if world.probe_boxes(PackedVector2Array([Vector2(box.position) + Vector2(box.size) / 2.0]),
-				PackedVector2Array([Vector2(box.size)]), WordSystem.BLOCKING).has(1):
-			continue
-		if objects.crushers().any(func(c: Rect2i) -> bool: return c.intersects(box)) or _has_lava(box):
-			continue
-		return f
+		if _safe(f):
+			return f
 	return null
+
+
+## The player's box standing at `feet` is clear of terrain, crushers and lava, and so is the 1-cell ring
+## around it (what `touching()` reads).
+func _safe(feet: Vector2) -> bool:
+	var box := _player_box(feet - Vector2(0, 8))
+	if world.probe_boxes(PackedVector2Array([Vector2(box.position) + Vector2(box.size) / 2.0]),
+			PackedVector2Array([Vector2(box.size)]), WordSystem.BLOCKING).has(1):
+		return false
+	return not (objects.crushers().any(func(c: Rect2i) -> bool: return c.intersects(box)) or _has_lava(box.grow(1)))
 
 
 func _has_lava(box: Rect2i) -> bool:
@@ -83,6 +91,7 @@ func _has_lava(box: Rect2i) -> bool:
 ## at the nearest one after the room is put back to its entry), and that counts as entering the room.
 func die() -> void:
 	_crushed = false
+	_grace = GRACE
 	var room := tracker.current
 	if not player.carried.is_empty():
 		var piece := player.carried
@@ -94,6 +103,8 @@ func die() -> void:
 	if point == null:
 		snapshot.restore(world, words, objects, player, homing)  # also puts the player at its respawn
 		point = snapshot.respawn
+		if not _safe(point):
+			push_warning("Life: room %s's respawn point %s is unsafe in its entry state" % [room, point])  # a level error
 	else:
 		player.respawn(point)
 	if _pending:
@@ -108,7 +119,10 @@ func die() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if tracker.current != &"" and (_crushed or &"LAVA" in player.touching() or _in_crusher()):
+	var crushed := _crushed
+	_crushed = false
+	_grace = maxf(_grace - delta, 0.0)
+	if _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
 		die()
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0
