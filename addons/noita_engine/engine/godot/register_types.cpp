@@ -37,12 +37,14 @@ static void initialize_noita_engine_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_ABSTRACT_CLASS(PixelJoint);
 	GDREGISTER_CLASS(PixelRevoluteJoint);
 	GDREGISTER_CLASS(PixelWheelJoint);
+	GDREGISTER_CLASS(PixelWeldJoint);
 }
 
 static void uninitialize_noita_engine_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+	PixelRigidBody::clear_image_cache();
 }
 
 extern "C" {

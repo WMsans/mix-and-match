@@ -41,6 +41,8 @@ Ref<Image> decoded_image(const Ref<Texture2D> &p_texture) {
 
 } // namespace
 
+void PixelRigidBody::clear_image_cache() { decoded_images.clear(); }
+
 void PixelRigidBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_texture", "value"), &PixelRigidBody::set_texture);
 	ClassDB::bind_method(D_METHOD("get_texture"), &PixelRigidBody::get_texture);

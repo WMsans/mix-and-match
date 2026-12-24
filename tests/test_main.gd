@@ -2,6 +2,8 @@ extends RefCounted
 
 const Fixture := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
+const CheckLevels := preload("res://tools/check_levels.gd")
+const MATERIAL_SET := preload("res://game/materials/material_set.tres")
 
 var tree: SceneTree
 
@@ -69,3 +71,75 @@ func test_placeholders_spawned() -> bool:
 	texts.sort()
 	main.free()
 	return _expect(texts, ["JUMP", "UP"] as Array[String], "word texts")
+
+
+func test_words_spawned() -> bool:
+	Fixture.write_valid("user://lv/main_words")
+	var main := _start("user://lv/main_words")
+	await _frames(2)
+	var systems := main.find_children("*", "WordSystem", true, false)
+	var texts: Array[String] = []
+	if systems.size() == 1:
+		for tile: Node2D in (systems[0] as WordSystem).tiles():
+			if tile is Word:
+				texts.append(String(tile.text))
+	texts.sort()
+	var room_words := main.find_children("*", "RoomWord", true, false)
+	var hidden := true
+	for node: Node in room_words:
+		if node.visible:
+			hidden = false
+	var ok := (_expect(systems.size(), 1, "WordSystems")
+		and _expect(texts, ["JUMP", "UP"] as Array[String], "word texts")
+		and _expect(room_words.size(), 2, "RoomWords")
+		and _expect(hidden, true, "every RoomWord hidden"))
+	main.free()
+	return ok
+
+
+func test_anchored_word_is_fixed() -> bool:
+	var dir := "user://lv/main_anchored"
+	Fixture.write_valid(dir)
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.get_node("Word").anchored = true)
+	var main := _start(dir)
+	await _frames(2)
+	var fixed: Array[FixedWord] = []
+	for node in main.find_children("*", "FixedWord", true, false):
+		fixed.append(node as FixedWord)
+	var ok := _expect(fixed.size(), 1, "FixedWords")
+	if ok:
+		ok = _expect(fixed[0].text, &"JUMP", "fixed word text")
+	if ok:
+		for y in range(4, 12):
+			for x in range(20, 36):
+				var material: StringName = main.world.get_material_at(Vector2i(x, y))
+				if material != &"bedrock":
+					ok = _expect(material, &"bedrock", "bedrock at (%d,%d)" % [x, y])
+					break
+			if not ok:
+				break
+	main.free()
+	return ok
+
+
+func test_playtest_levels_valid() -> bool:
+	var names := CheckLevels.material_names(MATERIAL_SET)
+	var result := LevelLoader.load_levels("res://playtest/step2", names)
+	return _expect(result.ok(), true, "errors: %s" % ", ".join(result.errors))
+
+
+func test_playtest_words_stay_home() -> bool:
+	var main := _start("res://playtest/step2")
+	await _frames(2)
+	var ok := true
+	for node in main.find_children("*", "", true, false):
+		if node is Word:
+			var w := node as Word
+			var home := Vector2(w.home_pos) + Vector2(Word.SIZE) / 2
+			if w.global_position.distance_to(home) > 2.0:
+				ok = _expect(w.global_position, home, "%s (%s) stayed home" % [w.text, w.home_room])
+			if w.slot:
+				ok = _expect(w.slot, null, "%s (%s) not in a slot" % [w.text, w.home_room])
+	main.free()
+	return ok

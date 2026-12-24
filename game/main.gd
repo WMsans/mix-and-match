@@ -59,4 +59,27 @@ func build(dir: String) -> bool:
 				light.color = child.color
 				light.radius = child.radius
 				child.add_child(light)
+
+	var words := WordSystem.new()
+	words.name = "WordSystem"
+	words.world = world
+	add_child(words)
+	for room in result.rooms:
+		var origin := Vector2(data.room_origin(room))
+		for child in room.get_children():
+			if child is RoomWord:
+				child.visible = false
+				if child.anchored:
+					words.add_fixed(child.text, origin + child.position)
+				else:
+					words.add_word(child.text, origin + child.position, room.room_id())
+			elif child is RoomSlot:
+				words.add_slot(origin + child.position)
+	player.words = words
+	words.rules_changed.connect(player.set_rules)
 	return true
+
+
+func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("reload"):
+		get_tree().reload_current_scene()
