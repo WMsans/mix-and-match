@@ -107,6 +107,9 @@ level reach 144c at run speed, dash/dig 32c per count, `JUMP IS UP` 100c, glide 
 | Climb speed | 240 | **100 c/s** (pinned) | 100c per 1 s charge: the S-fire bypass envelope counts on it (`DASH IS CLIMB` = 400c on `DASH IS 4`) |
 | Throw speed | 946 | **√(140·g) ≈ 427 c/s** | ~140c at 45° under the new gravity |
 
+> The Dash, Dash freeze and Dash end speed rows are superseded by `2026-12-24-celeste-dash-design.md`
+> (80c dash at 533 c/s, Celeste's end carry, cooldowns and dash tech).
+
 The apex half gravity and the var-jump plateau both change the rise, so the builder solves
 jump speed (and the `UP` speed) numerically or by test so that a full held jump rises
 **72c ± 2** and `JUMP IS UP` rises **100c ± 2**. Reach is 144c ± 8 at run speed.
