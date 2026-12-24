@@ -5,7 +5,7 @@ extends Node2D
 const MATERIAL_SET := preload("res://game/materials/material_set.tres")
 const CheckLevels := preload("res://tools/check_levels.gd")
 
-var levels_dir := "res://levels"
+var levels_dir := "res://playtest/step2"
 var world: PixelWorld
 var player: Player
 
@@ -45,7 +45,7 @@ func build(dir: String) -> bool:
 	world.arena_image = result.image
 	world.arena_palette = data.palette
 	world.arena_border = &"bedrock"
-	world.body_gravity = 6400.0
+	world.body_gravity = Player.GRAVITY
 	world.follow_target = player.get_path()
 	add_child(world)
 	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate

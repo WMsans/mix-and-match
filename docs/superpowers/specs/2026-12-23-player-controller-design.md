@@ -222,3 +222,27 @@ throw and its damping note, and tests tuned to 6400 such as `test_jump_away_from
 Exact accel/reduce, apex threshold, max fall and climb values within the targets; timer vs
 `await` for the dash sequence; global vs player-only freeze; where the outline is drawn; how
 the update functions split helper code.
+
+## As built (2026-12-23)
+
+Implemented without a separate plan (director: "skip the plan and implement"). Where the build
+differs from the text above:
+
+- **Step 3 landed first** (merged while this was designed), so the rewrite starts from step 3's
+  player and keeps its gravity frame, zero G, buoyancy, crumble and bore products. The "update the
+  step 3 plan" task became: retune what step 3 tied to the old numbers. `MatterSystem.IMPACT_SPEED`
+  500 → 265 (a 20-cell fall under 1800), `MatterRules.STILL_DAMPING` 6.75 → 3.6 (a throw coasts
+  140c), and the centre and NE region docs' reference numbers.
+- **Gravity is 1800, not ~1300.** Solved by simulating the ticks: at 1300 the apex half gravity
+  stretches the level reach to ~170c. At 1800: jump speed 253 → 72c rise, 147c reach, apex at
+  0.34 s, tap hop ~20c; `JUMP IS UP` speed 327 → 100c; max fall 540 (a full jump lands at ~500);
+  throw 502 c/s.
+- **Dash:** 3 freeze ticks, then 5 ticks at 384 c/s (exactly 32c). The freeze holds only the
+  player (no global hitstop).
+- **A dig ends stopped** (no run-speed carry): carrying on in a bored tunnel only shoves the end
+  wall. The bore box shrinks by 0.01 so float drift over the burst never bores a column past the end.
+- **Dash presses during a dash queue** (up to the charges left) rather than holding one press, so
+  mashing `DASH IS 4` chains all four (test `test_dash_chain_128`).
+- **A ceiling bump ends the var-jump hold** (as Celeste does), or the hold pins the player there.
+- **Floating bodies** bob less under the lower gravity. `test_wood_floats` now averages the bob
+  instead of sampling one instant.

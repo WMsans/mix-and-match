@@ -4,8 +4,8 @@ extends Node
 ## word heat every physics tick, WEAK crumbling when a thrown or falling word hits terrain.
 
 ## A thrown or falling word hitting terrain this fast crumbles WEAK matter: a fall of about 20 cells
-## under the world's 6400 c/s² (sqrt(2 * 6400 * 20) = 506), so a word set down does not.
-const IMPACT_SPEED := 500.0
+## under the world's gravity (sqrt(2 * 1800 * 20) = 268), so a word set down does not.
+const IMPACT_SPEED := 265.0
 const CRUMBLE_RADIUS := 8
 
 ## Set before adding to the tree.

@@ -53,7 +53,7 @@ func test_gravity_left_walk_with_down_key() -> bool:
 	var on_wall := player.is_on_floor() and absf(player.position.x - WALL_X) <= 0.5
 	var y0 := player.position.y
 	await _hold([&"move_down"], 30)
-	return on_wall and player.position.y - y0 > 100.0 and absf(player.position.x - WALL_X) <= 0.5
+	return on_wall and player.position.y - y0 > 80.0 and absf(player.position.x - WALL_X) <= 0.5
 
 
 ## Left/right walk nothing under GRAVITY IS LEFT: they're along gravity.
@@ -68,11 +68,12 @@ func test_jump_away_from_wall() -> bool:
 	var player := await _setup(LEFT, _left_wall, Vector2(100, 100))
 	var x0 := player.position.x
 	var far := x0
-	await _hold([&"jump"], 2)
-	for i in 40:
+	Input.action_press(&"jump")
+	for i in 60:
 		await Fixture.frames(tree, 1)
 		far = maxf(far, player.position.x)
-	return far - x0 >= 50.0 and far - x0 <= 80.0 and absf(player.position.x - x0) <= 0.5
+	Input.action_release(&"jump")
+	return far - x0 >= 68.0 and far - x0 <= 78.0 and absf(player.position.x - x0) <= 0.5
 
 
 func test_throw_up_is_screen_up() -> bool:
@@ -130,7 +131,7 @@ func test_zero_g_push_off_drifts() -> bool:
 	await Fixture.frames(tree, 50)
 	var y50 := player.position.y
 	await Fixture.frames(tree, 10)
-	return (absf(start.y - 1192.0) <= 0.5 and player.position.y < y50 - 50.0 and player.velocity.y < -100.0
+	return (absf(start.y - 1192.0) <= 0.5 and player.position.y < y50 - 30.0 and player.velocity.y < -100.0
 		and absf(player.position.x - start.x) < 1.0)
 
 

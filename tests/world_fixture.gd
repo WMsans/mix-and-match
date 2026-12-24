@@ -24,7 +24,7 @@ static func make(tree: SceneTree, img: Image, follow: Node2D, threads: int = -1)
 	world.arena_palette = {ROCK: &"rock", BEDROCK: &"bedrock", SAND: &"sand", WATER: &"water", ICE: &"ice", LAVA: &"lava", WOOD: &"wood"}
 	world.arena_border = &"bedrock"
 	world.lighting_enabled = false
-	world.body_gravity = 6400.0
+	world.body_gravity = Player.GRAVITY
 	world.follow_target = follow.get_path()
 	tree.root.add_child(world)
 	return world

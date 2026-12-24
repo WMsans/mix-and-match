@@ -65,7 +65,7 @@ func test_dig_sand_not_weak() -> bool:
 func test_dig_products_behind() -> bool:
 	var player := await _dig(["JUMP IS 1", "JUMP IS DIG", "ROCK IS WEAK", "ROCK HAS WATER"])
 	var world := player.get_world_node()
-	var edge := int(player.position.x) + player.body_size.x / 2  # the hitbox's front edge
+	var edge := roundi(player.position.x) + player.body_size.x / 2  # the hitbox's front edge
 	var behind := _count(world, Rect2i(256, 100, edge - 256 - 1, 100), &"water")
 	var ahead := _count(world, Rect2i(edge, 100, 200, 100), &"water")
 	return behind > 0 and ahead == 0

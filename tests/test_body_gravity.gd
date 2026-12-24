@@ -102,8 +102,12 @@ func test_body_collision_default_stacks() -> bool:
 func test_wood_floats() -> bool:
 	var world := _world(_pool)
 	var body := _wood(world, Vector2(95, 60))
-	await Fixture.frames(tree, 300)
-	return absf(body.global_position.y - (POOL.position.y + 2)) < 6.0
+	await Fixture.frames(tree, 240)
+	var sum := 0.0  # it bobs on the sloshing water: average over 5 s
+	for i in 300:
+		await Fixture.frames(tree, 1)
+		sum += body.global_position.y
+	return absf(sum / 300.0 - (POOL.position.y + 2)) < 6.0
 
 
 func test_still_water_no_buoyancy() -> bool:
