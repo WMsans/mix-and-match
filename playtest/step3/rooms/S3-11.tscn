@@ -41,3 +41,13 @@ text = &"DOWN"
 [node name="w" type="Node2D" parent="." unique_id=1125922547]
 position = Vector2(20, 240)
 script = ExtResource("3_jx0sl")
+
+[node name="L6_GRAVITY" type="Node2D" parent="." unique_id=488132683]
+position = Vector2(160, 232)
+script = ExtResource("2_jx0sl")
+text = &"GRAVITY"
+
+[node name="L7_IS" type="Node2D" parent="." unique_id=1349905348]
+position = Vector2(180, 232)
+script = ExtResource("2_jx0sl")
+text = &"IS"

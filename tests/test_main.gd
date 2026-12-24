@@ -161,6 +161,29 @@ func test_step3_playtest_levels_valid() -> bool:
 	return _expect(result.ok(), true, "errors: %s" % ", ".join(result.errors))
 
 
+## S3-11 must offer both sentences of pure left or up gravity: GRAVITY IS NOT DOWN beside GRAVITY IS LEFT / UP.
+func test_step3_gravity_room_reaches_pure_left_and_up() -> bool:
+	var result := LevelLoader.load_levels("res://playtest/step3", CheckLevels.material_names(MATERIAL_SET))
+	var texts: Array[String] = []
+	for node in result.find_room(&"S3-11").get_children():
+		if node is RoomWord:
+			texts.append(String(node.text))
+	texts.sort()
+	var ok := _expect(texts, ["DOWN", "GRAVITY", "GRAVITY", "IS", "IS", "LEFT", "NOT", "UP"] as Array[String], "S3-11 words")
+	for pick: Array in [[&"LEFT", Vector2i(-1, 0)], [&"UP", Vector2i(0, -1)]]:
+		var parsed: Array[Sentence] = []
+		for tail: Array in [[&"DOWN", false], [&"DOWN", true], pick.slice(0, 1) + [false]]:
+			var sentence := Sentence.new()
+			sentence.subject = &"GRAVITY"
+			sentence.op = &"IS"
+			sentence.value = tail[0]
+			sentence.negated = tail[1]
+			sentence.live = true
+			parsed.append(sentence)
+		ok = ok and _expect(MatterRules.build(RuleTable.build(parsed)).gravity, pick[1], "gravity with NOT DOWN + %s" % pick[0])
+	return ok
+
+
 func test_playtest_words_stay_home() -> bool:
 	var main := _start("res://playtest/step2")
 	await _frames(2)
