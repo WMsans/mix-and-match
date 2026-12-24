@@ -48,6 +48,8 @@ func load_into(world: PixelWorld, map: RoomMap, levels_dir: String, shape := [])
 
 func clear() -> void:
 	for d in [_rooms_dir(), dir]:
+		if not DirAccess.dir_exists_absolute(d):
+			continue
 		for file in DirAccess.get_files_at(d):
 			DirAccess.remove_absolute(d + "/" + file)
 		DirAccess.remove_absolute(d)

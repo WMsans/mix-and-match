@@ -71,11 +71,13 @@ func state() -> Dictionary:
 		var w := tiles[i] as Word
 		if w == null:
 			continue
+		# the entry value only where `restore` would bring the word back: held, or inside the room
+		var here := w.carried or snapshot.rect.has_point(Vector2i(w.global_position.floor()))
 		if homing.is_homing(w):
 			out_words[i] = Homing.home_centre(w)
-		elif w in snapshot.carried:
+		elif here and w in snapshot.carried:
 			carried_in.append(i)
-		elif snapshot.words.has(w):
+		elif here and snapshot.words.has(w):
 			out_words[i] = snapshot.words[w]
 		else:
 			out_words[i] = "carried" if w.carried else w.global_position

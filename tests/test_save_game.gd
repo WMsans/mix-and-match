@@ -36,6 +36,8 @@ func _frames(n: int) -> void:
 func _main(name: String, edit_a := Callable(), new_game := false, levels := "") -> Node:
 	var dir := levels if levels != "" else "user://lv/save_" + name
 	if not _written.has(dir) or edit_a.is_valid():
+		if not _written.has(dir) and levels == "":
+			_clean(name)  # a save left by an earlier run that failed half way
 		_written[dir] = true
 		Fixture.write_valid(dir, 3, H)
 		Fixture.edit_room(dir, "A", func(room: Room) -> void:
@@ -237,8 +239,173 @@ func test_stale_save_ignored() -> bool:
 	var edited := _main("stale", func(room: Room) -> void: S._add_words(room, [&"UP"], Vector2(30, FLOOR - 8), false))
 	var wet: StringName = edited.world.get_material_at(water)
 	await _frames(3)
+	var started: StringName = edited.tracker.current
+	var at: Vector2 = edited.player.position
+	_quit(edited)
+	edited.free()
+	var third := _main("stale")  # the ignored save's room files must not have outlived it
+	var wet_again: StringName = third.world.get_material_at(water)
+	await _frames(3)
 	var ok := (_expect(wet != &"water", true, "B's water not loaded")
-		and _expect(edited.tracker.current, &"A", "started over")
-		and _expect(edited.player.position.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % edited.player.position))
+		and _expect(wet_again != &"water", true, "B's water not loaded on the third launch")
+		and _expect(started, &"A", "started over")
+		and _expect(at.distance_to(ENTRANCE_A) < 1.5, true, "player at %s" % at))
 	_clean("stale")
+	return ok
+
+
+## Presses `actions` for `n` physics frames.
+func _hold(actions: Array, n: int) -> void:
+	for a in actions:
+		Input.action_press(a)
+	await _frames(n)
+	for a in actions:
+		Input.action_release(a)
+
+
+const PIECE := [&"LIFT", &"IS", &"UP"]
+
+
+## A main with loose LIFT IS UP in A (and a crate), the player carrying the piece into B; returns [main, piece].
+func _carry_into_b(name: String) -> Array:
+	var main := _main(name, func(room: Room) -> void:
+		S._add_words(room, PIECE, Vector2(30, FLOOR - 8), false)
+		S._add_crate(room))
+	await _frames(5)
+	var piece := []
+	for text: StringName in PIECE:
+		piece.append(S._word(main, text, &"A"))
+	main.player.teleport(Vector2(50, FLOOR - 20))  # onto the words
+	await _frames(15)
+	await _hold([&"grab"], 2)
+	await _frames(2)
+	main.player.teleport(Vector2(170, FLOOR - 8))  # into B, carrying
+	await _frames(15)
+	return [main, piece]
+
+
+func test_carried_piece_resumes_in_hand() -> bool:
+	var c := await _carry_into_b("hand")
+	var main: Node = c[0]
+	var held: int = main.player.carried.size()
+	var entered: StringName = main.tracker.current
+	var count: int = main.tracker.words.tiles().size()
+	_quit(main)
+	main.free()
+	var loaded := _main("hand")
+	await _frames(5)
+	var hand: Array = loaded.player.carried
+	var ok := (_expect(held, 3, "carried into B")
+		and _expect(entered, &"B", "entered B")
+		and _expect(loaded.tracker.current, &"B", "resumed in B")
+		and _expect(hand.size(), 3, "piece in hand")
+		and _expect(hand.map(func(w: Word) -> StringName: return w.text), PIECE, "the whole piece, in order")
+		and _expect(hand.all(func(w: Word) -> bool: return w.carried and not w.is_inside_tree()), true, "held, out of the world")
+		and _expect(hand[0].links[Word.RIGHT], hand[1], "LIFT -> IS")
+		and _expect(hand[1].links[Word.RIGHT], hand[2], "IS -> UP")
+		and _expect(loaded.tracker.words.tiles().size(), count, "no duplicated words")
+		and _expect(loaded.tracker.words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == &"LIFT").size(), 1, "one LIFT"))
+	_clean("hand")
+	return ok
+
+
+## The carried-in piece was set down and one word has since left B for A: load, like restart, takes the rest
+## back into the hands and leaves that word where it is.
+func test_carried_word_left_the_room_stays_out() -> bool:
+	var c := await _carry_into_b("left")
+	var main: Node = c[0]
+	var piece: Array = c[1]
+	var carried: Array[Word] = []
+	carried.assign(main.player.carried)
+	var none: Array[Word] = []
+	main.player.carried = none
+	main.tracker.words.release(carried, main.player.position, Vector2.ZERO)
+	await _frames(5)
+	main.tracker.words.unlink_all(piece[2])
+	piece[2].teleport(Vector2(60, 20))  # UP goes back to A
+	await _frames(80)
+	var up_at: Vector2 = piece[2].global_position
+	_quit(main)
+	main.free()
+	var loaded := _main("left")
+	await _frames(5)
+	var up := S._word(loaded, &"UP", &"A")
+	var hand: Array = loaded.player.carried
+	var ok := (_expect(up_at.x < 128.0, true, "UP is in A: %s" % up_at)
+		and _expect(up.global_position.distance_to(up_at) < 2.0, true, "UP stays at %s, is %s" % [up_at, up.global_position])
+		and _expect(up.carried, false, "UP not in hand")
+		and _expect(hand.map(func(w: Word) -> StringName: return w.text), [&"LIFT", &"IS"], "LIFT IS back in hand"))
+	_clean("left")
+	return ok
+
+
+## A word of this room's entry thrown into the neighbour is not pulled back by load (restart leaves it too).
+func test_word_in_neighbour_stays() -> bool:
+	var main := _main("thrown", func(room: Room) -> void: S._add_words(room, [&"UP"], Vector2(30, FLOOR - 8), false))
+	await _frames(5)
+	var up := S._word(main, &"UP", &"A")
+	main.tracker.words.unlink_all(up)
+	up.teleport(Vector2(150, 30))
+	await _frames(80)
+	var up_at := up.global_position
+	_quit(main)
+	main.free()
+	var loaded := _main("thrown")
+	await _frames(3)
+	var up2 := S._word(loaded, &"UP", &"A")
+	var ok := (_expect(up_at.x >= 128.0, true, "UP is in B: %s" % up_at)
+		and _expect(up2.global_position.distance_to(up_at) < 2.0, true, "UP stays at %s, is %s" % [up_at, up2.global_position]))
+	_clean("thrown")
+	return ok
+
+
+## Quitting while a word is on its way home saves it at home.
+func test_quit_mid_homing_saves_word_home() -> bool:
+	var main := _main("homing", func(room: Room) -> void: S._add_words(room, [&"UP"], Vector2(30, FLOOR - 8), false))
+	await _frames(5)
+	await _into_b(main)
+	var up := S._word(main, &"UP", &"A")
+	main.tracker.words.unlink_all(up)
+	up.teleport(Vector2(100, 20))
+	main.life.homing.send_home(up)
+	await _frames(2)
+	var fading: bool = main.life.homing.is_homing(up)
+	_quit(main)
+	main.free()
+	var loaded := _main("homing")
+	await _frames(3)
+	var up2 := S._word(loaded, &"UP", &"A")
+	var home := Homing.home_centre(up2)
+	var ok := (_expect(fading, true, "still homing at the quit")
+		and _expect(up2.global_position.distance_to(home) < 2.0, true, "UP at home %s, is %s" % [home, up2.global_position]))
+	_clean("homing")
+	return ok
+
+
+## A crate that dissolved away from the room is still gone after a load; one that dissolved in the player's
+## room is back, as a restart brings it back.
+func test_dissolved_crates() -> bool:
+	var away := _main("gone", func(room: Room) -> void: S._add_crate(room))
+	await _frames(5)
+	await _into_b(away)
+	away.life.objects.remove_crate(away.life.objects.crates()[0])
+	_quit(away)
+	away.free()
+	var loaded := _main("gone")
+	await _frames(3)
+	var gone: int = loaded.life.objects.crates().size()
+	var here := _main("back", func(room: Room) -> void: S._add_crate(room))
+	await _frames(5)
+	var entry: Rect2i = here.life.snapshot.crates[0][1]
+	here.life.objects.remove_crate(here.life.objects.crates()[0])
+	_quit(here)
+	here.free()
+	var again := _main("back")
+	await _frames(3)
+	var crates: Array = again.life.objects.crates()
+	var ok := (_expect(gone, 0, "the crate dissolved in B's absence stays gone")
+		and _expect(crates.size(), 1, "the crate dissolved in the room is back")
+		and _expect(crates.size() == 1 and absf(crates[0].rect().position.x - entry.position.x) <= 1, true, "at its entry place"))
+	_clean("gone")
+	_clean("back")
 	return ok
