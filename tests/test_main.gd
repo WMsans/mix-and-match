@@ -251,3 +251,69 @@ func test_step4_boots() -> bool:
 		and _expect(main.find_children("*", "ObjectSystem", true, false).size(), 1, "ObjectSystems"))
 	main.free()
 	return ok
+
+
+func _bridge(main: Node) -> ObjectSlider:
+	for s: ObjectSlider in main.find_children("*", "ObjectSystem", true, false)[0].sliders():
+		if s.room == &"S4-06":
+			return s
+	return null
+
+
+## S4-06 pit: with no LIFT IS UP the bridge lift stays down under the crusher. A player carrying UP
+## (home: the S4-05 slot) who falls in dies, UP goes home, LIFT IS UP forms, and the bridge rises.
+func test_step4_die_holding_up_raises_the_bridge() -> bool:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	var words: WordSystem = main.tracker.words
+	var up: Word = null
+	for t in words.tiles():
+		if t is Word and t.text == &"UP" and t.home_room == &"S4-05":
+			up = t
+	var bridge := _bridge(main)
+	main.player.teleport(Vector2(4 * 480 + 101, 204))  # beside the slot (home 93,196)
+	Input.action_press("grab")
+	await _frames(3)
+	Input.action_release("grab")
+	await _frames(2)
+	var held: bool = main.player.carried == [up] and not words.rules.describe().has("LIFT IS UP")
+	main.player.teleport(Vector2(5 * 480 + 60, 232))  # S4-06 floor, west of the pit
+	await _frames(60)
+	var idle: bool = bridge.rect.position.y == 252
+	main.player.teleport(Vector2(5 * 480 + 220, 236))  # into the pit: the crusher kills
+	await _frames(90)
+	var ok := (_expect(held, true, "UP in hand, rule open")
+		and _expect(idle, true, "bridge idle without LIFT IS UP")
+		and _expect(main.player.carried.is_empty(), true, "hands empty")
+		and _expect(words.rules.describe().has("LIFT IS UP"), true, "LIFT IS UP re-formed")
+		and _expect(up.global_position.distance_to(Homing.home_centre(up)) < 3.0, true, "UP at home: %s" % up.global_position)
+		and _expect(bridge.rect.position.y, 240, "bridge up")
+		and _expect(main.tracker.map.room_at(main.player.global_position), &"S4-06", "respawned in S4-06"))
+	main.free()
+	return ok
+
+
+## S4-03: a loose DOWN brings the risen lift back, so a player left below it is never stuck.
+func test_step4_down_brings_the_lift_back() -> bool:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	var objects: ObjectSystem = main.find_children("*", "ObjectSystem", true, false)[0]
+	var lift: ObjectSlider = null
+	for s in objects.sliders():
+		if s.room == &"S4-03":
+			lift = s
+	main.player.teleport(Vector2(2 * 480 + 40, 232))
+	var sentence := Sentence.new()
+	sentence.subject = &"LIFT"
+	sentence.op = &"IS"
+	sentence.value = &"UP"
+	sentence.live = true
+	objects.apply(RuleTable.build([sentence] as Array[Sentence]))
+	await _frames(120)
+	var up: bool = lift.rect.position.y == 130
+	sentence.value = &"DOWN"
+	objects.apply(RuleTable.build([sentence] as Array[Sentence]))
+	await _frames(120)
+	var ok := _expect(up, true, "lift rose") and _expect(lift.rect.position.y, 240, "lift back down")
+	main.free()
+	return ok
