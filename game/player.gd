@@ -37,7 +37,8 @@ const BUOYANCY := 1.4
 const WATER_DRAG := 4.0
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEEDS sentence names.
-const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA"}
+const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
+		&"door": &"DOOR", &"lift": &"LIFT"}
 const GRAB_REACH := 16.0
 ## 45 degrees under GRAVITY reaches about 140 cells.
 const THROW_SPEED := 502.0

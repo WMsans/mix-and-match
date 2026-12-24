@@ -1,6 +1,7 @@
 class_name ObjectSystem
 extends Node
-## Runs the room objects on the world's body tick: doors and lifts slide, eased, along their axis.
+## Runs the room objects on the world's body tick: doors and lifts slide, eased, along their axis,
+## carrying what rides on them and pushing what is in their way.
 
 signal player_crushed
 
@@ -18,6 +19,8 @@ var current_room := &""
 
 var _sliders: Array[ObjectSlider] = []
 var _rules := ObjectRules.build(RuleTable.build([]))
+## The side bodies stand on, as the player reads it from MatterRules.gravity: (0, 0) in zero G.
+var _floor := Vector2i.ZERO
 var _mat_ids := {}  # material name -> cell material id, as get_cells stores it
 
 
@@ -49,6 +52,19 @@ func sliders() -> Array[ObjectSlider]:
 
 func apply(table: RuleTable) -> void:
 	_rules = ObjectRules.build(table)
+	var g := MatterRules.build(table).gravity
+	_floor = Vector2i(0, g.y) if g.y != 0 else Vector2i(g.x, 0)
+
+
+## Every body a door or lift can carry or push: the loose words in the tree and the player.
+func bodies() -> Array[PixelRigidBody]:
+	var out: Array[PixelRigidBody] = []
+	for t in words.tiles():
+		if t is Word and not t.carried and t.is_inside_tree():
+			out.append(t)
+	if player and player.is_inside_tree():
+		out.append(player)
+	return out
 
 
 func _tick() -> void:
@@ -58,7 +74,7 @@ func _tick() -> void:
 			continue
 		if not _has_cells(s):
 			s.gone = true
-		elif not s.bolted:
+		elif not s.bolted and (s.kind == &"DOOR" or s.track != Vector2i.ZERO):  # a trackless lift has no travel
 			_slide(s, delta)
 
 
@@ -80,14 +96,71 @@ func _slide(s: ObjectSlider, delta: float) -> void:
 	var step := s.step(net)
 	var grown := s.rect.grow_individual(1, 0, 1, 0) if s.axis == RoomObject.Axis.H else s.rect.grow_individual(0, 1, 0, 1)
 	while s.fraction >= 1.0:
-		# Task 7: check bodies in the leading strip here, before the cells move.
-		if not world.move_cells(grown, s.material, step):
+		if not _step(s, step, grown):
 			s.speed = 0.0
 			s.fraction = 0.0
 			return
-		s.rect.position += step
 		grown.position += step
 		s.fraction -= 1.0
+
+
+## One cell step of `s` and the bodies it moves: those in the cells it steps into are pushed, those
+## resting on its top (the side away from the floor) ride along; either kind moves only where it fits
+## among the cells. False, nothing moved, when a word in its way has no room (it never pins a word into
+## terrain) or its cells can't move. A player with no room is crushed and the step goes on.
+func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
+	var ahead := _side(s.rect, step)
+	var top := _side(s.rect, -_floor) if _floor != Vector2i.ZERO else Rect2()
+	var pushed: Array[PixelRigidBody] = []
+	var riders: Array[PixelRigidBody] = []
+	for b in bodies():
+		var box := _box(b)
+		if box.intersects(Rect2(s.rect)):
+			continue  # already inside it: crushed, or stuck where it was placed
+		if box.intersects(ahead):
+			pushed.append(b)
+		elif top.has_area() and box.intersects(top):
+			riders.append(b)
+	var blocked := _blocked(pushed, step)
+	for i in pushed.size():
+		if blocked[i] and pushed[i] != player:
+			return false
+	if not world.move_cells(grown, s.material, step):
+		return false
+	s.rect.position += step
+	for i in pushed.size():
+		if blocked[i]:
+			player_crushed.emit()
+		else:
+			pushed[i].teleport(pushed[i].global_position + Vector2(step))
+	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
+	for i in riders.size():
+		if not blocked[i]:
+			riders[i].teleport(riders[i].global_position + Vector2(step))
+	return true
+
+
+## 1 for each body whose box, moved by `step`, would overlap solid cells.
+func _blocked(list: Array[PixelRigidBody], step: Vector2i) -> PackedByteArray:
+	var centres := PackedVector2Array()
+	var sizes := PackedVector2Array()
+	for b in list:
+		var box := _box(b)
+		centres.append(box.get_center() + Vector2(step))
+		sizes.append(box.size)
+	return world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID) if list else PackedByteArray()
+
+
+## A body's box, snapped to whole cells: a body resting a hair into its floor still fits beside it.
+static func _box(b: PixelRigidBody) -> Rect2:
+	var size := Vector2(Word.SIZE if b is Word else b.body_size)
+	return Rect2((b.global_position - size / 2.0).round(), size)
+
+
+## The one-cell strip just outside `r` on its side `d` (a unit vector).
+static func _side(r: Rect2i, d: Vector2i) -> Rect2:
+	var at := r.position + Vector2i(r.size.x if d.x > 0 else mini(d.x, 0), r.size.y if d.y > 0 else mini(d.y, 0))
+	return Rect2(at, Vector2i(r.size.x if d.x == 0 else 1, r.size.y if d.y == 0 else 1))
 
 
 ## Free cells ahead of the slider's leading edge toward `net`, up to SCAN: the first solid cell that isn't its own stops it.

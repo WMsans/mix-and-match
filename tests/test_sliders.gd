@@ -10,23 +10,28 @@ const FLOOR_Y := 232
 var tree: SceneTree
 var world: PixelWorld
 var objects: ObjectSystem
+var words: WordSystem
+var player: Player
 
 
-## W x H arena with a rock floor from FLOOR_Y down; `paint` draws more. Sets `world` and `objects`.
-func _setup(paint: Callable = Callable()) -> void:
+## W x H arena with a rock floor from FLOOR_Y down; `paint` draws more. Sets `world`, `words` and
+## `objects`, and `player` (centred at `player_at`) when `player_at` isn't zero.
+func _setup(paint: Callable = Callable(), player_at := Vector2.ZERO) -> void:
 	var img := Fixture.image(W, H)
 	img.fill_rect(Rect2i(0, FLOOR_Y, W, H - FLOOR_Y), Fixture.ROCK)
 	if paint.is_valid():
 		paint.call(img)
-	var follow := Node2D.new()
-	follow.position = Vector2(W / 2.0, H / 2.0)
+	player = Player.new() if player_at != Vector2.ZERO else null
+	var follow: Node2D = player if player else Node2D.new()
+	follow.position = player_at if player else Vector2(W / 2.0, H / 2.0)
 	world = Fixture.make(tree, img, follow)
-	var words := WordSystem.new()
+	words = WordSystem.new()
 	words.world = world
 	tree.root.add_child(words)
 	objects = ObjectSystem.new()
 	objects.world = world
 	objects.words = words
+	objects.player = player
 	tree.root.add_child(objects)
 
 
@@ -37,6 +42,8 @@ func _rules(lines: Array[String]) -> void:
 	var t := Fixture.table(all)
 	world.set_matter_rules(MatterRules.build(t).materials.merged(ObjectRules.build(t).cell_rules()))
 	objects.apply(t)
+	if player:
+		player.rules = t
 
 
 func _lift(pos: Vector2i, track := Vector2i(-120, 0), bolted := false, room := &"A") -> ObjectSlider:
@@ -193,3 +200,87 @@ func test_door_is_water_goes() -> bool:
 	return (_expect(_count(Rect2i(0, 0, W, H), &"door"), 0, "door cells")
 		and _expect(_count(Rect2i(0, 0, W, H), &"water") > 0, true, "water")
 		and _expect(door.gone, true, "gone"))
+
+
+func test_lift_without_track_stays() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200), Vector2i.ZERO)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 60)
+	return _expect(lift.offset(), 0, "offset")
+
+
+func test_lift_carries_player() -> bool:
+	_setup(Callable(), Vector2(116, 192))  # standing on the lift's top, row 200
+	var lift := _lift(Vector2i(100, 200))
+	_rules([])
+	await Fixture.frames(tree, 10)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 180)
+	return (_expect(lift.offset(), -120, "lift offset")
+		and _expect(absf(player.position.y - 72.0) <= 0.5, true, "player y %.2f" % player.position.y)
+		and _expect(absf(player.position.x - 116.0) <= 1.0, true, "player x %.2f" % player.position.x)
+		and _expect(player.is_on_floor(), true, "on the lift"))
+
+
+func test_lift_carries_word_sideways() -> bool:
+	_setup()
+	var lift := objects.add_slider(&"LIFT", Rect2i(150, 200, 32, 8), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var word := words.add_word(&"ROCK", Vector2(158, 192), &"A")  # centre (166, 196), on the lift
+	_rules([])
+	await Fixture.frames(tree, 20)
+	var x0 := word.position.x
+	_rules(["LIFT IS LEFT"])
+	await Fixture.frames(tree, 180)
+	return (_expect(lift.offset(), -60, "lift offset")
+		and _expect(absf(word.position.x - (x0 - 60.0)) <= 1.0, true, "word x %.2f from %.2f" % [word.position.x, x0])
+		and _expect(absf(word.position.y - 196.0) <= 1.0, true, "word y %.2f" % word.position.y))
+
+
+func test_door_pushes_word() -> bool:
+	_setup()
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var word := words.add_word(&"ROCK", Vector2(176, FLOOR_Y - 8), &"A")  # box x 176..192, 8 short of the door
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 240)
+	# the door ends at x 140; the word flush against it
+	return (_expect(door.offset(), -60, "door offset")
+		and _expect(absf(word.position.x - 132.0) <= 1.0, true, "word x %.2f" % word.position.x))
+
+
+func test_pinned_word_stops_door() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var word := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
+	_rules(["DOOR IS LEFT"])
+	var deepest := INF
+	for i in 180:
+		await tree.physics_frame
+		deepest = minf(deepest, word.position.x - 8.0)
+	return (_expect(deepest > 159.9, true, "word left edge %.2f (rock at < 160)" % deepest)
+		and _expect(door.rect.position.x >= 176 and door.rect.position.x <= 178, true, "door x %d" % door.rect.position.x))
+
+
+func test_door_crushes_player() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK), Vector2(164, FLOOR_Y - 8))  # against the wall
+	objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var crushed := [0]
+	objects.player_crushed.connect(func() -> void: crushed[0] += 1)
+	_rules([])
+	await Fixture.frames(tree, 10)
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 120)
+	return _expect(crushed[0], 1, "crushed")
+
+
+func test_jump_needs_door() -> bool:
+	_setup(Callable(), Vector2(250, FLOOR_Y - 8))  # on the rock floor
+	objects.add_slider(&"DOOR", Rect2i(100, 200, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	_rules(["JUMP IS 1", "JUMP NEEDS DOOR"])
+	await Fixture.frames(tree, 10)
+	var on_rock := player.jump_state.charges
+	player.teleport(Vector2(116, 192))  # onto the door
+	await Fixture.frames(tree, 10)
+	return _expect(on_rock, 0, "charges on rock") and _expect(player.jump_state.charges, 1, "charges on the door")
