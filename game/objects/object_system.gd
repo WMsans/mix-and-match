@@ -1,7 +1,8 @@
 class_name ObjectSystem
 extends Node
 ## Runs the room objects on the world's body tick: doors and lifts slide, eased, along their axis,
-## carrying what rides on them and pushing what is in their way.
+## carrying what rides on them and pushing what is in their way; springs emit. Grates and crushers are
+## placed and drawn here.
 
 signal player_crushed
 
@@ -21,6 +22,8 @@ var current_room := &""
 
 var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
+var _springs: Array[Spring] = []
+var _crushers: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
 var _breaks: Array[Crate] = []
 var _rules := ObjectRules.build(RuleTable.build([]))
@@ -70,6 +73,49 @@ func crates() -> Array[Crate]:
 	return _crates
 
 
+## A spring at `cell` (world) emitting `rate` cells/s of `emits`.
+func add_spring(cell: Vector2i, emits: StringName, rate: float, room: StringName) -> Spring:
+	var sp := Spring.new()
+	sp.cell = cell
+	sp.emits = emits
+	sp.rate = rate
+	sp.room = room
+	_springs.append(sp)
+	return sp
+
+
+## A crusher over `rect` (world cells), drawn as a row of teeth along its bottom.
+func add_crusher(rect: Rect2i, _room: StringName) -> void:
+	_crushers.append(rect)
+	_drawn(rect, func(n: Node2D) -> void:
+		n.draw_rect(Rect2(Vector2.ZERO, rect.size), Color(0.35, 0.35, 0.4))
+		for x in range(0, rect.size.x, 4):
+			n.draw_colored_polygon(PackedVector2Array([Vector2(x, rect.size.y - 3), Vector2(x + 4, rect.size.y - 3),
+					Vector2(x + 2, rect.size.y)]), Color(0.85, 0.85, 0.9)))
+
+
+func crushers() -> Array[Rect2i]:
+	return _crushers
+
+
+## A grate over `rect` (world cells): bodies meet it, matter passes; a `drop` grate lets bodies fall through.
+func add_grate(rect: Rect2i, drop: bool, _room: StringName) -> void:
+	world.add_static_box(rect, Vector2i(0, 1) if drop else Vector2i.ZERO)
+	_drawn(rect, func(n: Node2D) -> void:
+		var c := Color(0.75, 0.75, 0.8)
+		n.draw_rect(Rect2(Vector2.ZERO, rect.size), c, false, 1.0)
+		for x in range(0, rect.size.x + rect.size.y, 4):
+			n.draw_line(Vector2(x, 0), Vector2(x - rect.size.y, rect.size.y), c))
+
+
+## A Node2D child at `rect`'s top-left drawn by `paint(node)`.
+func _drawn(rect: Rect2i, paint: Callable) -> void:
+	var n := Node2D.new()
+	n.position = Vector2(rect.position)
+	n.draw.connect(paint.bind(n))
+	add_child(n)
+
+
 ## Enters room `id`: only its objects run, and its crates dissolve at once if the rules say so.
 func enter_room(id: StringName) -> void:
 	current_room = id
@@ -82,6 +128,10 @@ func touched_nouns(box: Rect2) -> Array[StringName]:
 	for c: Crate in _crates:
 		if box.intersects(Rect2(c.rect())):
 			out.append(&"CRATE")
+			break
+	for sp: Spring in _springs:
+		if box.intersects(Rect2(Vector2(sp.cell) - Vector2(4, 4), Vector2(8, 8))):
+			out.append(&"SPRING")
 			break
 	return out
 
@@ -122,7 +172,27 @@ func _tick() -> void:
 		elif not s.bolted and (s.kind == &"DOOR" or s.track != Vector2i.ZERO):  # a trackless lift has no travel
 			_slide(s, delta)
 	_run_crates()
+	_run_springs(delta)
 	_slow_pushing_player()
+
+
+## Each spring of the current room places its owed whole cells while its cell is air: its own matter, or
+## the SPRING IS <matter> targets in turn. A blocked cell stops it, keeping at most one cell owed.
+func _run_springs(delta: float) -> void:
+	for sp: Spring in _springs:
+		if current_room != &"" and sp.room != current_room:
+			continue
+		sp.pending += sp.rate * delta
+		while sp.pending >= 1.0:
+			if world.get_material_at(sp.cell) != &"air":
+				sp.pending = 1.0
+				break
+			var m := sp.emits
+			if not _rules.spring_into.is_empty():
+				m = _rules.spring_into[sp.turn % _rules.spring_into.size()]
+				sp.turn += 1
+			world.set_cell(sp.cell, m)
+			sp.pending -= 1.0
 
 
 ## The rules' settings on `c`, as MatterSystem.apply sets them on words.

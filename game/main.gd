@@ -95,6 +95,15 @@ func build(dir: String) -> bool:
 			elif child is RoomCrate:
 				child.visible = false
 				objects.add_crate(Rect2i(origin + Vector2i(child.position), child.size), child.matter, room.room_id())
+			elif child is RoomSpring:
+				objects.add_spring(origin + Vector2i(child.position), child.emits, child.rate, room.room_id())
+			elif child is RoomCrusher or child is RoomGrate:
+				child.visible = false  # ObjectSystem draws them
+				var rect := Rect2i(origin + Vector2i(child.position), child.size)
+				if child is RoomCrusher:
+					objects.add_crusher(rect, room.room_id())
+				else:
+					objects.add_grate(rect, child.drop, room.room_id())
 	player.words = words
 	player.objects = objects
 	words.rules_changed.connect(matter.apply)  # before the player's handler
