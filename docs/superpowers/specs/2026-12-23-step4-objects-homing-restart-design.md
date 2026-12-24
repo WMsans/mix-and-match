@@ -212,10 +212,11 @@ The region docs use "grate" for two things:
   overflow reaches C-02. Temperature, burning and transforms follow the same clip.
   Transforms reach a paused room when it becomes current (as step 3 does for paused chunks).
 - **Bodies:** words and crates outside the current room are frozen in place (no gravity, no
-  motion) until their room becomes current. Carried words move with the player. A word or crate
-  that crosses out of the current room **keeps moving for up to 1 more second, or until it comes
-  to rest, whichever is first**, then freezes *(director)*. A thrown word usually lands on the
-  far side instead of hanging at the doorway; a crate falling down a shaft reaches the floor.
+  motion) until their room becomes current. Carried words move with the player. A body that
+  crosses out of the current room **keeps moving for 1 more second, then freezes** where it is
+  *(director)*: a word thrown through a doorway lands or nearly lands instead of stopping dead
+  at the border. Matter still stops exactly at the room edge. A body that crosses back in
+  within that second just keeps going.
 - **Objects:** doors, lifts and springs outside the current room don't move or emit. A rule
   changed meanwhile takes effect when you enter (no catch-up).
 - **Always global and instant:** the rule table, word homing.
