@@ -168,3 +168,27 @@ func test_grabbed_mid_fade_is_left_alone() -> bool:
 	await Fixture.frames(tree, 30)
 	var ok := not homing.is_homing(w) and w.modulate.a == 1.0 and not w.paused and w.carried
 	return ok
+
+
+func test_out_of_world_homes_with_room_rect() -> bool:
+	_setup()
+	homing.world_rect = Rect2i(0, 0, 200, H)
+	homing.room_rect = Rect2i(0, 0, 200, H)
+	var w := _word(&"UP", Vector2(250, 100))
+	await Fixture.frames(tree, 30)
+	return _home(w)
+
+
+func test_freed_mid_fade_leaves_others_homing() -> bool:
+	_setup()
+	var gone := _word(&"UP", Vector2(250, FLOOR_Y - 8))
+	var other := _word(&"IS", Vector2(280, FLOOR_Y - 8))
+	await Fixture.frames(tree, 10)
+	homing.send_home(gone)
+	homing.send_home(other)
+	await Fixture.frames(tree, 3)
+	words.tiles().erase(gone)
+	words.remove_child(gone)
+	gone.free()
+	await Fixture.frames(tree, 30)
+	return _home(other) and not other.paused and other.modulate.a == 1.0 and not homing.is_homing(other)

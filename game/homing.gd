@@ -81,7 +81,11 @@ func _physics_process(delta: float) -> void:
 			continue
 		var w: Word = tile
 		_glyph(w)
-		if w.carried or not w.is_inside_tree() or is_homing(w) or is_safe(w) or not _in_room(w):
+		if w.carried or not w.is_inside_tree() or is_homing(w) or is_safe(w):
+			_lost.erase(w)
+		elif world_rect.size != Vector2i.ZERO and not world_rect.has_point(Vector2i(w.global_position.floor())):
+			send_home(w)  # outside every room, so before the room filter
+		elif not _in_room(w):
 			_lost.erase(w)
 		elif _is_lost(w, delta):
 			send_home(w)
@@ -96,10 +100,11 @@ func _in_room(w: Word) -> bool:
 
 
 func _step_fades(delta: float) -> void:
-	for w: Word in _fades.keys():
-		if not is_instance_valid(w):
-			_fades.erase(w)
+	for k in _fades.keys():  # untyped: a freed key would error on a typed loop variable
+		if not is_instance_valid(k):
+			_fades.erase(k)
 			continue
+		var w: Word = k
 		if w.carried or not w.is_inside_tree():  # grabbed mid-fade: leave it alone
 			w.modulate.a = 1.0
 			w.paused = false
@@ -145,8 +150,6 @@ func _aside(tile: Word, centre: Vector2) -> Vector2:
 
 func _is_lost(w: Word, delta: float) -> bool:
 	var at := Vector2i(w.global_position.floor())
-	if world_rect.size != Vector2i.ZERO and not world_rect.has_point(at):
-		return true
 	var box := Rect2i(at - Word.SIZE / 2, Word.SIZE)
 	var ring := box.grow(1)
 	var buried := true
