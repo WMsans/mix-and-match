@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_mris8"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_ad7ij"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="3_0j8mc"]
+
+[node name="S4-07" type="Node2D" unique_id=1140438341]
+script = ExtResource("1_mris8")
+screens = Rect2i(6, 0, 1, 1)
+
+[node name="G_GRAVITY" type="Node2D" parent="." unique_id=1980620453]
+position = Vector2(24, 16)
+script = ExtResource("2_ad7ij")
+text = &"GRAVITY"
+anchored = true
+
+[node name="G_IS" type="Node2D" parent="." unique_id=1479315173]
+position = Vector2(40, 16)
+script = ExtResource("2_ad7ij")
+text = &"IS"
+anchored = true
+
+[node name="G_DOWN" type="Node2D" parent="." unique_id=236895054]
+position = Vector2(56, 16)
+script = ExtResource("2_ad7ij")
+text = &"DOWN"
+anchored = true
+
+[node name="L_DOWN" type="Node2D" parent="." unique_id=589286260]
+position = Vector2(140, 232)
+script = ExtResource("2_ad7ij")
+text = &"DOWN"
+
+[node name="Lakebed_UP" type="Node2D" parent="." unique_id=153994156]
+position = Vector2(280, 252)
+script = ExtResource("2_ad7ij")
+text = &"UP"
+
+[node name="w" type="Node2D" parent="." unique_id=1197972145]
+position = Vector2(20, 130)
+script = ExtResource("3_0j8mc")
+
+[node name="e" type="Node2D" parent="." unique_id=1127230815]
+position = Vector2(456, 240)
+script = ExtResource("3_0j8mc")

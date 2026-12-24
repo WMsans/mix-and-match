@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_y3tjj"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_6t6dh"]
+[ext_resource type="Script" path="res://addons/mm_level/room_lift.gd" id="3_6v2bv"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_7lhvm"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="5_6bef2"]
+
+[node name="S4-05" type="Node2D" unique_id=875682138]
+script = ExtResource("1_y3tjj")
+screens = Rect2i(4, 0, 1, 1)
+
+[node name="G_GRAVITY" type="Node2D" parent="." unique_id=1591391268]
+position = Vector2(24, 16)
+script = ExtResource("2_6t6dh")
+text = &"GRAVITY"
+anchored = true
+
+[node name="G_IS" type="Node2D" parent="." unique_id=1175970272]
+position = Vector2(40, 16)
+script = ExtResource("2_6t6dh")
+text = &"IS"
+anchored = true
+
+[node name="G_DOWN" type="Node2D" parent="." unique_id=205320329]
+position = Vector2(56, 16)
+script = ExtResource("2_6t6dh")
+text = &"DOWN"
+anchored = true
+
+[node name="Lift" type="Node2D" parent="." unique_id=932970756]
+position = Vector2(0, 240)
+script = ExtResource("3_6v2bv")
+size = Vector2i(32, 8)
+track = Vector2i(-110, 0)
+
+[node name="L_LIFT" type="Node2D" parent="." unique_id=700987125]
+position = Vector2(200, 92)
+script = ExtResource("2_6t6dh")
+text = &"LIFT"
+anchored = true
+
+[node name="L_IS" type="Node2D" parent="." unique_id=97291445]
+position = Vector2(216, 92)
+script = ExtResource("2_6t6dh")
+text = &"IS"
+anchored = true
+
+[node name="L_slot" type="Node2D" parent="." unique_id=841646716]
+position = Vector2(233, 92)
+script = ExtResource("4_7lhvm")
+
+[node name="L_UP" type="Node2D" parent="." unique_id=1102410457]
+position = Vector2(233, 92)
+script = ExtResource("2_6t6dh")
+text = &"UP"
+
+[node name="w" type="Node2D" parent="." unique_id=381171529]
+position = Vector2(20, 240)
+script = ExtResource("5_6bef2")
+
+[node name="e" type="Node2D" parent="." unique_id=601838769]
+position = Vector2(456, 130)
+script = ExtResource("5_6bef2")

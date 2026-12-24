@@ -239,3 +239,15 @@ func test_doors_and_lifts_become_sliders() -> bool:
 		and _expect(main.world.get_material_at(Vector2i(158, 10)), &"door", "door cells"))
 	main.free()
 	return ok
+
+
+## The whole game boots on the step 4 play-test rooms with every system on.
+func test_step4_boots() -> bool:
+	var main := _start("res://playtest/step4")
+	var label: Label = main.find_children("*", "Label", true, false)[0]
+	await _frames(60)
+	var ok := (_expect(label.text, "", "errors label")
+		and _expect(main.tracker.map.room_at(main.player.global_position), &"S4-01", "player room")
+		and _expect(main.find_children("*", "ObjectSystem", true, false).size(), 1, "ObjectSystems"))
+	main.free()
+	return ok
