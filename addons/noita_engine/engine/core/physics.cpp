@@ -290,9 +290,10 @@ b2BodyId PhysicsWorld::body_id(int handle) const {
 	return has_body(handle) ? bodies[(size_t)handle]->id : b2_nullBodyId;
 }
 
-// Its own chunk is loaded and active, and every chunk its AABB + margin touches is loaded,
+// Not paused, its own chunk is loaded and active, and every chunk its AABB + margin touches is loaded,
 // so it never steps next to ground that has no shapes.
 bool PhysicsWorld::wants_enabled(const Body& body) const {
+	if (body.props.paused) return false;
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	const ChunkCoord own = chunk_of((int)std::floor(p.x), (int)std::floor(p.y));
 	if (!grid.find(own)) return false;

@@ -21,6 +21,7 @@ struct BodyProps {
 	float gravity_scale = 1, linear_damping = 0, angular_damping = 0;
 	bool lock_rotation = false, terrain_collision = true, can_sleep = true;
 	bool body_collision = true;  // false: meets terrain only, not other bodies
+	bool paused = false;  // disabled in Box2D: no motion, no gravity, no contacts
 	float gravity_x = 0, gravity_y = 1;  // direction; the pull is this x gravity x gravity_scale
 	bool cell_proxies = false;
 	int proxy_step_height = 0;

@@ -69,6 +69,9 @@ class PixelWorld : public Node2D {
 	int generator_threads = 2;
 	int max_inserts_per_frame = 16;
 	Vector2i active_radius = Vector2i(8, 5);
+	// Image arenas: when it has an area, exactly these cells simulate (instead of active_radius) and
+	// bodies run unless paused; a zero-size rect = off.
+	Rect2i active_cells;
 	int loaded_margin = 3;
 	int discard_hysteresis = 2;
 	// Lighting settings: all live, read every lit frame.
@@ -101,7 +104,7 @@ class PixelWorld : public Node2D {
 	float body_gravity = 600.0f;  // cells/s^2
 	// material_set, generator, world_seed, worker_threads, generator_threads,
 	// max_inserts_per_frame, max_particles, body_gravity, arena, arena_image, arena_palette and
-	// arena_border are read once in _ready (set them before adding the node to the tree); load_radius, follow_target, simulating, active_radius, loaded_margin and
+	// arena_border are read once in _ready (set them before adding the node to the tree); load_radius, follow_target, simulating, active_radius, active_cells, loaded_margin and
 	// discard_hysteresis are live.
 
 	MaterialTable table;
@@ -239,6 +242,8 @@ public:
 
 	void set_active_radius(const Vector2i &p_value) { active_radius = p_value; }
 	Vector2i get_active_radius() const { return active_radius; }
+	void set_active_cells(const Rect2i &p_value) { active_cells = p_value; }
+	Rect2i get_active_cells() const { return active_cells; }
 
 	void set_loaded_margin(int p_value) { loaded_margin = p_value; }
 	int get_loaded_margin() const { return loaded_margin; }

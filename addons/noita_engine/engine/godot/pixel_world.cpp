@@ -142,6 +142,8 @@ void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_max_inserts_per_frame"), &PixelWorld::get_max_inserts_per_frame);
 	ClassDB::bind_method(D_METHOD("set_active_radius", "value"), &PixelWorld::set_active_radius);
 	ClassDB::bind_method(D_METHOD("get_active_radius"), &PixelWorld::get_active_radius);
+	ClassDB::bind_method(D_METHOD("set_active_cells", "value"), &PixelWorld::set_active_cells);
+	ClassDB::bind_method(D_METHOD("get_active_cells"), &PixelWorld::get_active_cells);
 	ClassDB::bind_method(D_METHOD("set_loaded_margin", "value"), &PixelWorld::set_loaded_margin);
 	ClassDB::bind_method(D_METHOD("get_loaded_margin"), &PixelWorld::get_loaded_margin);
 	ClassDB::bind_method(D_METHOD("set_discard_hysteresis", "value"), &PixelWorld::set_discard_hysteresis);
@@ -174,6 +176,7 @@ void PixelWorld::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "generator_threads"), "set_generator_threads", "get_generator_threads");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "max_inserts_per_frame"), "set_max_inserts_per_frame", "get_max_inserts_per_frame");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2I, "active_radius"), "set_active_radius", "get_active_radius");
+	ADD_PROPERTY(PropertyInfo(Variant::RECT2I, "active_cells"), "set_active_cells", "get_active_cells");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "loaded_margin"), "set_loaded_margin", "get_loaded_margin");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "discard_hysteresis"), "set_discard_hysteresis", "get_discard_hysteresis");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "world_seed"), "set_world_seed", "get_world_seed");
@@ -459,11 +462,19 @@ void PixelWorld::_physics_process(double) {
 // instead of landing inside them) and lifted out again.
 void PixelWorld::tick_world() {
 	advance_looks();
-	if (arena_resident) {  // here rather than in _process, so step() honours it too
+	// Active zones are set here rather than in _process, so step() honours them too.
+	if (arena_resident && active_cells.has_area()) {
+		const Vector2i a = active_cells.position, b = active_cells.get_end() - Vector2i(1, 1);
+		const ChunkCoord ca = chunk_of(a.x, a.y), cb = chunk_of(b.x, b.y);
+		sim->set_active_rect(ChunkRect{ca.x, ca.y, cb.x, cb.y});
+		sim->set_active_cells(CellRect{a.x, a.y, b.x, b.y});
+		physics->set_active_rect(std::nullopt);  // bodies go by their own `paused`
+	} else if (arena_resident) {
 		const Vector2i cell = target_cell();
 		const ChunkRect active = ChunkRect::around(chunk_of(cell.x, cell.y), active_radius.x < 0 ? 0 : active_radius.x,
 		                                           active_radius.y < 0 ? 0 : active_radius.y);
 		sim->set_active_rect(active);
+		sim->set_active_cells(std::nullopt);
 		physics->set_active_rect(active);
 	}
 	physics->update_terrain();
