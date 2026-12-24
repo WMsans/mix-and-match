@@ -44,6 +44,13 @@ static func fits(subject: StringName, op: StringName, value: StringName) -> bool
 		return op == &"IS" and value in NUMBERS
 	if subject == &"GRAVITY":
 		return op == &"IS" and value in DIRECTIONS
+	if subject == &"SPRING":
+		# A spring emits matter; only turning it into other matter does anything.
+		return op == &"IS" and value in MATTER
+	if subject == &"DOOR" or subject == &"LIFT":
+		# Doors and lifts hold their place and are always solid: no FLOAT, no SOLID.
+		if op == &"IS" and (value == &"FLOAT" or value == &"SOLID"):
+			return false
 	if subject in MATTER or subject in OBJECTS:
 		if op == &"IS":
 			# Solid matter never moves: directions and FLOAT do nothing to it.
