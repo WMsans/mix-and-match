@@ -6,6 +6,7 @@ static var _white := {}  # size -> filled texture
 
 var matter: StringName
 var size: Vector2i
+## The room it was built in, where a re-created crate goes; the rules it obeys are those of the room it is in.
 var room: StringName
 ## Build order, kept when a snapshot re-creates the crate: saves name crates by it.
 var id := 0

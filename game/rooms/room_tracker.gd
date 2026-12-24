@@ -26,7 +26,7 @@ func _physics_process(delta: float) -> void:
 	if id != &"" and id != current:
 		current = id
 		world.active_cells = map.rect(id)
-		objects.enter_room(id)
+		objects.enter_room(id, map.rect(id))
 		homing.room_rect = map.rect(id)
 		room_entered.emit(id, player.position)
 	if current == &"":

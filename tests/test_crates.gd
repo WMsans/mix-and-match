@@ -189,16 +189,34 @@ func test_crate_is_water() -> bool:
 	_setup()
 	var a := _crate(60, FLOOR_Y - 16, Vector2i(16, 16), &"wood", &"A")
 	var b := _crate(220, FLOOR_Y - 16, Vector2i(16, 16), &"wood", &"B")
-	objects.current_room = &"A"
+	objects.enter_room(&"A", Rect2i(0, 0, 160, H))
 	_rules(["CRATE IS WATER"])
 	await Fixture.frames(tree, 5)
 	var gone := not is_instance_valid(a)
 	var kept := is_instance_valid(b)
 	var water := _count(Rect2i(0, FLOOR_Y - 60, 160, 60), &"water")
-	objects.enter_room(&"B")
+	objects.enter_room(&"B", Rect2i(160, 0, 160, H))
 	return (_expect(gone, true, "A dissolved") and _expect(kept, true, "B waits")
 		and _expect(absi(water - 256) <= 26, true, "water %d of 256" % water)
 		and _expect(is_instance_valid(b), false, "B dissolved on entering"))
+
+
+## A crate obeys the room it is in now, not the room it was built in: shoved from A into B, it waits while
+## the player is in A and dissolves when they enter B.
+func test_crate_rules_follow_its_room() -> bool:
+	_setup()
+	var shoved := _crate(60, FLOOR_Y - 16, Vector2i(16, 16), &"wood", &"A")
+	shoved.teleport(Vector2(228, FLOOR_Y - 8))  # now in B
+	var stays := _crate(80, FLOOR_Y - 16, Vector2i(16, 16), &"wood", &"A")
+	objects.enter_room(&"A", Rect2i(0, 0, 160, H))
+	_rules(["CRATE IS WATER"])
+	await Fixture.frames(tree, 5)
+	var waited := is_instance_valid(shoved)
+	var dissolved := not is_instance_valid(stays)
+	objects.enter_room(&"B", Rect2i(160, 0, 160, H))
+	return (_expect(waited, true, "shoved crate waits while the player is in A")
+		and _expect(dissolved, true, "A's own crate dissolved")
+		and _expect(is_instance_valid(shoved), false, "shoved crate dissolved on entering B"))
 
 
 func test_crate_is_crate_protects() -> bool:

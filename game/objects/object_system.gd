@@ -19,6 +19,9 @@ var words: WordSystem
 var player: Player
 ## Only objects of this room run; &"" = every object runs (tests).
 var current_room := &""
+## The current room's cells: only crates whose centre is in it run (a crate can be shoved into another
+## room); no area = every crate runs (tests).
+var room_rect := Rect2i()
 
 var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
@@ -125,9 +128,10 @@ func _drawn(rect: Rect2i, paint: Callable) -> void:
 	add_child(n)
 
 
-## Enters room `id`: only its objects run, and its crates dissolve at once if the rules say so.
-func enter_room(id: StringName) -> void:
+## Enters room `id` over `rect`: only its objects run, and its crates dissolve at once if the rules say so.
+func enter_room(id: StringName, rect := Rect2i()) -> void:
 	current_room = id
+	room_rect = rect
 	_run_crates()
 
 
@@ -211,7 +215,7 @@ func _style(c: Crate) -> void:
 	c.body_collision = not _rules.crate_not_solid
 
 
-## Every tick, for the crates of the current room: break the marked ones, then style, heat or dissolve each.
+## Every tick, for the crates in the current room: break the marked ones, then style, heat or dissolve each.
 func _run_crates() -> void:
 	for c in _breaks:  # untyped: a crate freed since it was marked would error on a typed loop variable
 		if is_instance_valid(c) and c in _crates:
@@ -219,7 +223,7 @@ func _run_crates() -> void:
 	_breaks.clear()
 	var temperature := MatterRules.HOT_TEMP if _rules.crate_hot else MatterRules.COLD_TEMP
 	for c: Crate in _crates.duplicate():
-		if current_room != &"" and c.room != current_room:
+		if room_rect.has_area() and not room_rect.has_point(Vector2i(c.global_position.floor())):
 			continue
 		if not _rules.crate_into.is_empty():
 			var rect := c.rect()

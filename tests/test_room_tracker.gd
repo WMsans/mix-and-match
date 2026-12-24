@@ -80,6 +80,7 @@ func test_enter_sets_active_cells() -> bool:
 		and _expect(main.tracker.current, &"B", "current")
 		and _expect(main.world.active_cells, Rect2i(128, 0, 64, 32), "active cells in B")
 		and _expect(main.tracker.objects.current_room, &"B", "objects room")
+		and _expect(main.tracker.objects.room_rect, Rect2i(128, 0, 64, 32), "objects room rect")
 		and _expect(main.tracker.homing.room_rect, Rect2i(128, 0, 64, 32), "homing room"))
 	main.free()
 	return ok
