@@ -352,15 +352,15 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	return true
 
 
-## 1 for each body whose box, moved by `step`, would overlap solid cells. A box over the engine's query
-## size is probed in pieces.
+## 1 for each body whose box can't move by `step`: it would overlap solid cells, or a grate that stops a
+## body moving that way (a sweep carries the direction a probe lacks). A box over the engine's query
+## size is swept in pieces.
 func _blocked(list: Array[PixelRigidBody], step: Vector2i) -> PackedByteArray:
 	var centres := PackedVector2Array()
 	var sizes := PackedVector2Array()
 	var owners := PackedInt32Array()
 	for i in list.size():
 		var box := _box(list[i])
-		box.position += Vector2(step)
 		for y in range(0, int(box.size.y), QUERY_MAX):
 			for x in range(0, int(box.size.x), QUERY_MAX):
 				var piece := Vector2(minf(QUERY_MAX, box.size.x - x), minf(QUERY_MAX, box.size.y - y))
@@ -371,9 +371,12 @@ func _blocked(list: Array[PixelRigidBody], step: Vector2i) -> PackedByteArray:
 	out.resize(list.size())
 	if list.is_empty():
 		return out
-	var hits := world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID)
+	var ends := PackedVector2Array()
+	for c in centres:
+		ends.append(c + Vector2(step))
+	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]
 	for k in owners.size():
-		if hits[k] == 1:
+		if stopped[k] != 0:
 			out[owners[k]] = 1
 	return out
 

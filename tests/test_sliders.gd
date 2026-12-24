@@ -315,3 +315,40 @@ func test_chain_pushes_two_words() -> bool:
 	return (_expect(door.offset(), -60, "door offset")
 		and _expect(absf(a.position.x - 132.0) <= 1.0, true, "a x %.2f" % a.position.x)
 		and _expect(absf(b.position.x - 116.0) <= 1.0, true, "b x %.2f" % b.position.x))
+
+
+## A lift rising under a drop grate (passable downward only): the word riding it stops under the grate.
+func test_lift_rider_stays_below_drop_grate() -> bool:
+	_setup()
+	var grate := Rect2i(90, 186, 60, 4)  # rows 186-189, 2 cells over the word
+	objects.add_grate(grate, true, &"A")
+	_lift(Vector2i(100, 200))
+	var word := words.add_word(&"ROCK", Vector2(108, 192), &"A")  # on the lift's top, row 200
+	_rules([])
+	await Fixture.frames(tree, 20)
+	_rules(["LIFT IS UP"])
+	var highest := INF
+	for i in 180:
+		await tree.physics_frame
+		highest = minf(highest, word.position.y - Word.SIZE.y / 2.0)
+	return _expect(highest >= grate.end.y - 0.5, true, "word top reached %.2f (grate ends at %d)" % [highest, grate.end.y])
+
+
+## Trackless doors stop at a grate: a two-way one from the side, a drop grate when rising into it; falling, a
+## door passes a drop grate.
+func test_door_stops_at_grate() -> bool:
+	_setup()
+	objects.add_grate(Rect2i(150, FLOOR_Y - 64, 10, 64), false, &"A")  # right face at x 160
+	objects.add_grate(Rect2i(20, 150, 60, 4), true, &"A")  # rows 150-153
+	var side := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var up := objects.add_slider(&"DOOR", Rect2i(30, 200, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	_rules(["DOOR IS LEFT", "DOOR IS UP"])
+	await Fixture.frames(tree, 120)
+	var down := objects.add_slider(&"DOOR", Rect2i(30, 100, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	var at_side := side.rect.position.x
+	var at_top := up.rect.position.y
+	_rules(["DOOR IS DOWN"])
+	await Fixture.frames(tree, 120)
+	return (_expect(at_side, 160, "side door x")
+		and _expect(at_top, 154, "rising door top")
+		and _expect(down.rect.position.y > 154, true, "falling door y %d" % down.rect.position.y))
