@@ -204,7 +204,7 @@ func _style(c: Crate) -> void:
 
 ## Every tick, for the crates of the current room: break the marked ones, then style, heat or dissolve each.
 func _run_crates() -> void:
-	for c: Crate in _breaks:
+	for c in _breaks:  # untyped: a crate freed since it was marked would error on a typed loop variable
 		if is_instance_valid(c) and c in _crates:
 			_break(c)
 	_breaks.clear()

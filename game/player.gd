@@ -151,6 +151,18 @@ func set_rules(table: RuleTable) -> void:
 	_fit_sprite()
 
 
+## Stands at `feet` at rest, nothing in progress; whatever `carried` holds is drawn in hand.
+func respawn(feet: Vector2) -> void:
+	teleport(feet - Vector2(0, 8))
+	velocity = Vector2.ZERO
+	_set_state(State.NORMAL)
+	_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO; _leaves = []
+	_climb = 0.0; _glide_with = &""; _jumped_with = &""; _directed = false; _no_control = 0.0; _var_time = 0.0
+	_buffer = {&"JUMP": 0.0, &"DASH": 0.0}; _queued = {&"JUMP": 0, &"DASH": 0}; _coyote = 0.0; _remembered = []
+	_layout = words.piece_layout(carried) if words and not carried.is_empty() else {}
+	_held.queue_redraw()
+
+
 func _fit_sprite() -> void:
 	_sprite.size = Vector2(body_size)
 	_sprite.position = -_sprite.size / 2.0  # position is the box centre

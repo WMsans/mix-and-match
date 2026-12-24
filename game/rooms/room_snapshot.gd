@@ -1,0 +1,95 @@
+class_name RoomSnapshot
+extends RefCounted
+## One room as the player entered it: its cells, the words and crates in it, its doors and lifts, and
+## the piece the player carried in. Restoring puts the room back without touching anything elsewhere.
+
+## Where a carried-in piece re-forms before it goes back into the player's hands: far from every word.
+const ASIDE := Vector2(-10000, -10000)
+
+var room: StringName
+var rect: Rect2i
+var cells: PackedByteArray
+var words := {}  # Word -> centre
+var crates := []  # [Crate or null, Rect2i, matter]; a freed crate is re-created
+var sliders := {}  # ObjectSlider -> [rect, speed, target]
+var carried: Array[Word] = []
+var respawn: Vector2
+
+var _layout := {}  # carried word -> centre offset from carried[0], as piece_layout gives it
+
+
+static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words: WordSystem, objects: ObjectSystem,
+		p_carried: Array[Word], p_respawn: Vector2) -> RoomSnapshot:
+	var s := RoomSnapshot.new()
+	s.room = p_room
+	s.rect = map.rect(p_room)
+	s.cells = world.get_cells(s.rect)
+	for t in p_words.tiles():
+		if t is Word and not t.carried and t.is_inside_tree() and s._inside(t.global_position):
+			s.words[t] = t.global_position
+	for c in objects.crates():
+		if s._inside(c.global_position):
+			s.crates.append([c, c.rect(), c.matter])
+	for sl in objects.sliders():
+		if sl.room == p_room:
+			s.sliders[sl] = [sl.rect, sl.speed, sl.target]
+	s.carried = p_carried.duplicate()
+	if not s.carried.is_empty():
+		s._layout = p_words.piece_layout(s.carried)
+	s.respawn = p_respawn
+	return s
+
+
+## Words homing is fading are left to it.
+func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, player: Player, homing: Homing = null) -> void:
+	world.set_cells(rect, cells)
+	for sl: ObjectSlider in sliders:
+		sl.rect = sliders[sl][0]
+		sl.speed = sliders[sl][1]
+		sl.target = sliders[sl][2]
+		sl.fraction = 0.0
+		sl.gone = false
+	for e: Array in crates:
+		if is_instance_valid(e[0]):
+			e[0].teleport(Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
+			e[0].linear_velocity = Vector2.ZERO
+		else:
+			e[0] = objects.add_crate(e[1], e[2], room)
+	# Whatever is in hand is set down first, so every word below is loose in the world.
+	if not player.carried.is_empty():
+		var held := player.carried
+		player.carried = []
+		p_words.release(held, player.position, Vector2.ZERO)
+	var here := func(w: Variant) -> bool:
+		return is_instance_valid(w) and not (homing and homing.is_homing(w)) and w.is_inside_tree() and _inside(w.global_position)
+	for w in words:  # untyped: a freed key would error on a typed loop variable
+		if here.call(w):
+			_put(p_words, w, words[w])
+	var back: Array[Word] = []
+	for w in carried:
+		if here.call(w):
+			back.append(w)
+	if not back.is_empty():
+		# Laid out apart from everything, the snap pass re-links exactly the piece, which then goes back
+		# into the hands whole. A word cut off from it (its neighbour has left the room) is set down instead.
+		for w in back:
+			_put(p_words, w, ASIDE + _layout[w])
+		p_words._snap_pass()
+		player.carried = p_words.grab(back[0], true)
+		for w in back:
+			if not w.carried:
+				_put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
+	player.respawn(respawn)
+
+
+func _inside(p: Vector2) -> bool:
+	return rect.has_point(Vector2i(p.floor()))
+
+
+## Unlinked and still at `centre`: the snap pass re-forms its sentences from there.
+static func _put(p_words: WordSystem, w: Word, centre: Vector2) -> void:
+	p_words.unlink_all(w)
+	w.teleport(centre)
+	w.linear_velocity = Vector2.ZERO
+	w.thrown = false
+	w.knocked_at = null

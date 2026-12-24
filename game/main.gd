@@ -9,6 +9,7 @@ var levels_dir := "res://playtest/step2"
 var world: PixelWorld
 var player: Player
 var tracker: RoomTracker
+var life: Life
 
 @onready var _errors: Label = $UI/Errors
 
@@ -120,6 +121,16 @@ func build(dir: String) -> bool:
 	tracker.objects = objects
 	tracker.homing = homing
 	add_child(tracker)
+	life = Life.new()
+	life.name = "Life"
+	life.world = world
+	life.map = tracker.map
+	life.tracker = tracker
+	life.words = words
+	life.objects = objects
+	life.homing = homing
+	life.player = player
+	add_child(life)  # connects room_entered before the tracker's first tick
 	player.words = words
 	player.objects = objects
 	words.rules_changed.connect(matter.apply)  # before the player's handler
@@ -129,8 +140,3 @@ func build(dir: String) -> bool:
 	objects.apply(words.rules)
 	player.set_rules(words.rules)  # the player and the matter agree from the first frame
 	return true
-
-
-func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("reload"):
-		get_tree().reload_current_scene()
