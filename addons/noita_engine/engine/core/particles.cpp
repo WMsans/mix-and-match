@@ -190,9 +190,11 @@ ExplodeResult explode(WorldGrid& grid, ParticlePool& pool, int cx, int cy, int r
 				product.mat = style.becomes(c.mat, hash5(seed, salt, x, y, SALT_PRODUCT));
 				has_product = product.mat != NO_MAT;
 			}
+			// A product is always thrown, whatever its class; a plain blast rolls the dice.
 			const MatClass cls = has_product ? mt.get(product.mat).cls : MatClass::Empty;
-			const bool is_loose = cls == MatClass::Powder || cls == MatClass::Liquid;
-			if (is_loose && hash_unit(hash5(seed, salt, x, y, SALT_THROW)) < EXPLODE_THROW_CHANCE) {
+			const bool forced = style.becomes && has_product;
+			const bool is_loose = forced || cls == MatClass::Powder || cls == MatClass::Liquid;
+			if (is_loose && (forced || hash_unit(hash5(seed, salt, x, y, SALT_THROW)) < EXPLODE_THROW_CHANCE)) {
 				loose.push_back({dx, dy, product});
 			} else {
 				++result.vanished;

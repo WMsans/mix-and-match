@@ -77,9 +77,20 @@ func test_bedrock_survives() -> bool:
 func test_crumble_leaves_product() -> bool:
 	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(100, 90, 40, 30), Fixture.ROCK))
 	world.set_matter_rules({&"rock": {weak = true, leaves = [&"sand"]}})
-	world.crumble(Vector2i(120, 95), 8)
+	var n := world.crumble(Vector2i(120, 95), 8)
 	world.step(120)
-	return _count(world, Rect2i(0, 0, 256, 128), &"sand") > 0
+	var sand := _count(world, Rect2i(0, 0, 256, 128), &"sand")
+	return n > 0 and sand >= n * 9 / 10 and sand <= n
+
+
+## A product that is not a powder or liquid still becomes real cells.
+func test_crumble_leaves_solid_product() -> bool:
+	var world := _world(func(img: Image) -> void: img.fill_rect(Rect2i(100, 90, 40, 30), Fixture.ROCK))
+	world.set_matter_rules({&"rock": {weak = true, leaves = [&"wood"]}})
+	var n := world.crumble(Vector2i(120, 95), 8)
+	world.step(120)
+	var wood := _count(world, Rect2i(0, 0, 256, 128), &"wood")
+	return n > 0 and wood >= n * 9 / 10 and wood <= n
 
 
 func test_temperature_rect_lights_wood() -> bool:

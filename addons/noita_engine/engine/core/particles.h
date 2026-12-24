@@ -95,8 +95,9 @@ struct ExplodeStyle {
 	// Set: only cells whose material it accepts are removed (null = all).
 	std::function<bool(MatId)> only;
 	// Set: a removed cell turns into the material this returns (given its material and a
-	// per-cell hash), and is thrown or vanishes by that material's class; NO_MAT = no product,
-	// the cell vanishes. Null = the cell keeps its material, as in a plain blast.
+	// per-cell hash), and is always thrown as a particle that lands as that material, whatever its
+	// class; NO_MAT = no product, the cell vanishes. Null = the cell keeps its material and the
+	// usual class and dice decide, as in a plain blast.
 	std::function<MatId(MatId, uint32_t)> becomes;
 };
 
