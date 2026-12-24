@@ -78,6 +78,11 @@ var _dash := Vector2.ZERO
 var _dash_time := 0.0
 var _digging := false
 var _rise := Vector2.ZERO
+## Whether this dash has crumbled what blocked it.
+var _crumbled := false
+## Bore products waiting for their cell to clear the hitbox: [cell, material], and the next one to pick.
+var _leaves := []
+var _leaf_next := 0
 ## Climbing seconds left, and the input action holding the climb (&"" when none).
 var _climb := 0.0
 var _climb_with := &""
@@ -349,21 +354,53 @@ func _burst(d: Vector2, length: float) -> void:
 	_dash = d * DASH_SPEED
 	_dash_time = length / DASH_SPEED
 	_digging = false
+	_crumbled = false
 
 
-## Clears the powder and ice in the box the hitbox sweeps along `offset`.
+## Clears the cells the rules let DIG bore (powder and ice, WEAK matter) in the box the hitbox sweeps
+## along `offset`. A cleared cell whose matter HAS products is queued to fill with one once it is clear
+## of the hitbox.
 func _bore(offset: Vector2) -> void:
 	var world := get_world_node()
-	var soft := {}
+	var powder := {}
 	for m: PixelMaterial in world.material_set.materials:
-		if m.material_class == PixelMaterial.CLASS_POWDER or m.get_material_name() == &"ice":
-			soft[m.get_material_name()] = true
+		powder[m.get_material_name()] = m.material_class == PixelMaterial.CLASS_POWDER
 	var size := Vector2(body_size)
 	var box := Rect2(global_position - size / 2.0, size).merge(Rect2(global_position + offset - size / 2.0, size))
 	for y in range(floori(box.position.y), ceili(box.end.y)):
 		for x in range(floori(box.position.x), ceili(box.end.x)):
-			if soft.has(world.get_material_at(Vector2i(x, y))):
-				world.set_cell(Vector2i(x, y), &"air")
+			var cell := Vector2i(x, y)
+			var material := world.get_material_at(cell)
+			if not matter.diggable(material, powder.get(material, false)):
+				continue
+			world.set_cell(cell, &"air")
+			var leaves := matter.leaves_of(material)
+			if not leaves.is_empty():
+				_leaves.append([cell, leaves[_leaf_next % leaves.size()]])
+				_leaf_next += 1
+
+
+## Places the queued bore products on the cells now outside the hitbox, where nothing else has moved in.
+func _place_leaves() -> void:
+	var world := get_world_node()
+	var box := Rect2(global_position - Vector2(body_size) / 2.0, Vector2(body_size))
+	var kept := []
+	for entry: Array in _leaves:
+		if box.has_point(Vector2(entry[0]) + Vector2(0.5, 0.5)):
+			kept.append(entry)
+		elif world.get_material_at(entry[0]) == &"air":
+			world.set_cell(entry[0], entry[1])
+	_leaves = kept
+
+
+## The first tick the running dash is blocked: one crumble of the WEAK matter at its front.
+func _crumble_front() -> void:
+	var world := get_world_node()
+	var d := _dash.normalized()
+	if world.probe_boxes([global_position + d], [Vector2(body_size)], BLOCKS)[0] == 0:
+		return
+	_crumbled = true
+	world.crumble(Vector2i((global_position + d * (absf(d.dot(Vector2(body_size))) / 2.0 + 1.0)).floor()), MatterSystem.CRUMBLE_RADIUS)
 
 
 ## A solid or powder cell in the 1-cell ring beside or above the hitbox (below too when airborne),
@@ -404,9 +441,12 @@ func _blink(d: Vector2) -> bool:
 
 ## Runs this tick of the dash, climb or glide in progress; returns the gravity scale it leaves.
 func _moves(delta: float) -> float:
+	_place_leaves()
 	if _dash != Vector2.ZERO:
 		if _digging:  # the rest of the bore, every tick: powder falling into it would stop the player
 			_bore(_dash * _dash_time)
+		elif not _crumbled:
+			_crumble_front()
 		velocity = _dash
 		_dash_time -= delta
 		return 0.0
