@@ -6,6 +6,8 @@ const BEDROCK := Color8(32, 32, 40)
 const SAND := Color8(224, 192, 96)
 const WATER := Color8(48, 96, 224)
 const ICE := Color8(160, 224, 255)
+const LAVA := Color8(224, 64, 16)
+const WOOD := Color8(140, 88, 40)
 
 
 static func image(w: int, h: int) -> Image:
@@ -19,7 +21,7 @@ static func make(tree: SceneTree, img: Image, follow: Node2D, threads: int = -1)
 	world.worker_threads = threads
 	world.material_set = load("res://game/materials/material_set.tres")
 	world.arena_image = img
-	world.arena_palette = {ROCK: &"rock", BEDROCK: &"bedrock", SAND: &"sand", WATER: &"water", ICE: &"ice"}
+	world.arena_palette = {ROCK: &"rock", BEDROCK: &"bedrock", SAND: &"sand", WATER: &"water", ICE: &"ice", LAVA: &"lava", WOOD: &"wood"}
 	world.arena_border = &"bedrock"
 	world.lighting_enabled = false
 	world.body_gravity = 6400.0

@@ -139,6 +139,12 @@ public:
 	void set_rules(std::vector<MatterRule> new_rules) {
 		if (new_rules.size() == mats.size()) rules = std::move(new_rules);
 	}
+	// What a chemistry product becomes: one of `into`'s transform targets (picked by `hash`)
+	// when its rule has any, else `into` itself. The targets are not followed further.
+	MatId produced(MatId into, uint32_t hash) const {
+		const MatterRule& r = rule(into);
+		return r.into.empty() ? into : r.into[hash % r.into.size()];
+	}
 	// Terrain collision: solid powder/liquid collide like terrain, NOT SOLID turns it off.
 	bool collides(MatId id) const {
 		const CompiledMaterial& m = get(id);

@@ -48,7 +48,7 @@ private:
 	StringName burns_into;
 	int high_temperature = -1;
 	StringName high_into;
-	int low_temperature = -1;
+	int low_temperature = -274;  // below -273 = never; a freezing point can be negative
 	StringName low_into;
 	int lifetime = 0;
 	StringName decays_into;

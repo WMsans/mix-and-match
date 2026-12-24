@@ -11,3 +11,5 @@ emission_energy = 2.0
 light_opacity = 0.3
 fixed_temperature = true
 base_temperature = 1200
+low_temperature = 700
+low_into = &"rock"

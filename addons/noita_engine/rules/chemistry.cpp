@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cmath>
+#include <vector>
 
 #include "cell.h"
 #include "rng.h"
@@ -17,6 +18,15 @@ constexpr uint32_t SALT_REACTION = 0;  // + neighbour index (0..3)
 constexpr uint32_t SALT_HEAT = 4;
 constexpr uint32_t SALT_FIRE_CHANCE = 5;
 constexpr uint32_t SALT_FIRE_DIR = 6;
+constexpr uint32_t SALT_HOLD = 7;
+constexpr uint32_t SALT_TRANSFORM = 8;
+constexpr uint32_t SALT_TARGET = 9;
+constexpr uint32_t SALT_HAS = 10;
+constexpr uint32_t SALT_PRODUCED = 11;
+
+constexpr int HOLD_STEP_MIN = 10;   // a held temperature moves 10..50 degrees per tick
+constexpr int HOLD_STEP_SPAN = 41;
+constexpr float TRANSFORM_CHANCE = 0.5f;  // per tick, per exposed cell
 
 constexpr float FIRE_SPREAD_CHANCE = 0.3f;
 constexpr int BURN_STOP_MARGIN = 50;  // a burning cell below ignite_temp - 50 goes out
@@ -49,6 +59,58 @@ MatId fire_id(const MaterialTable& mt) {
 	return cache.fire;
 }
 
+// A chemistry product at (wx,wy): `into`, or one of its transform targets when its rule has
+// some. Every material a chemistry stage writes goes through here.
+Cell make_cell(const Chem& c, MatId into, int wx, int wy) {
+	return spawn_cell(c.mt.produced(into, hash5(c.seed, c.tick, wx, wy, SALT_PRODUCED)), c.mt,
+	                  c.seed, wx, wy);
+}
+
+// What a melting or burning cell leaves: its rule's HAS pick when it has any, else `into`.
+MatId leaves_or(const Chem& c, MatId into) {
+	const std::vector<MatId>& leaves = c.mt.rule(c.self.mat).leaves;
+	return leaves.empty() ? into
+	                      : leaves[hash5(c.seed, c.tick, c.wx, c.wy, SALT_HAS) % leaves.size()];
+}
+
+// A fixed_temp material is a pure heat source or sink unless its rule is NOT HOT.
+bool pinned(const MaterialTable& mt, MatId id) {
+	return mt.get(id).fixed_temp && !mt.rule(id).unfix;
+}
+
+// Held temperature (X IS HOT / COLD): the cell's temperature moves towards the rule's value,
+// 10..50 degrees a tick, and the cell stays awake until it is there.
+void hold(Chem& c) {
+	const int target = c.mt.rule(c.self.mat).hold_temp;
+	if (target == NO_TEMP || c.self.temp == target) return;
+	const int step = HOLD_STEP_MIN + (int)(hash5(c.seed, c.tick, c.wx, c.wy, SALT_HOLD) % HOLD_STEP_SPAN);
+	const int diff = target - c.self.temp;
+	c.self.temp = clamp_temp(c.self.temp + (diff > 0 ? std::min(diff, step) : std::max(diff, -step)));
+	c.nb.mark(c.lx, c.ly);
+}
+
+// Spreading transform (X IS Y): a cell whose rule has targets converts, with a chance per
+// tick, once a 4-neighbour is another material, so the change runs in from the surface a
+// layer at a time. A neighbour that moved or converted this tick (stamped) does not count
+// yet, so the front never crosses two cells in one tick whatever the scan order.
+void transform(Chem& c) {
+	const std::vector<MatId>& targets = c.mt.rule(c.self.mat).into;
+	if (targets.empty()) return;
+	bool exposed = false, settling = false;
+	for (int i = 0; i < 4; ++i) {
+		const Cell* n = c.nb.cell(c.lx + NDX[i], c.ly + NDY[i]);
+		if (!n || (n->flags & FLAG_BODY) || n->mat == c.self.mat) continue;
+		(n->stamp == (uint8_t)c.tick ? settling : exposed) = true;
+	}
+	if (!exposed || hash_unit(hash5(c.seed, c.tick, c.wx, c.wy, SALT_TRANSFORM)) >= TRANSFORM_CHANCE) {
+		if (exposed || settling) c.nb.mark(c.lx, c.ly);  // try again next tick
+		return;
+	}
+	const MatId target = targets[hash5(c.seed, c.tick, c.wx, c.wy, SALT_TARGET) % targets.size()];
+	c.self = make_cell(c, target, c.wx, c.wy);
+	c.nb.mark(c.lx, c.ly);  // wakes the 3x3: the cells inside are now exposed
+}
+
 // Reactions: at most one per cell per tick, on the neighbour index as the hash salt. A cell
 // that has a candidate but rolls a miss stays awake, so a rare reaction (acid) is retried.
 void react(Chem& c) {
@@ -71,8 +133,8 @@ void react(Chem& c) {
 		// bounds. The shipped acid reactions and water + fire rely on this.
 		const MatId self_into = r->a_into == NO_MAT ? MAT_AIR : r->a_into;
 		const MatId other_into = r->b_into == NO_MAT ? MAT_AIR : r->b_into;
-		c.self = spawn_cell(self_into, c.mt, c.seed, c.wx, c.wy);
-		*n = spawn_cell(other_into, c.mt, c.seed, c.wx + NDX[i], c.wy + NDY[i]);
+		c.self = make_cell(c, self_into, c.wx, c.wy);
+		*n = make_cell(c, other_into, c.wx + NDX[i], c.wy + NDY[i]);
 		// The product spawned into the neighbour is stamped: if the scan reaches its row or
 		// chunk later this tick it must not run chemistry (or count its lifetime) a second
 		// time, so the result does not depend on scan or chunk order.
@@ -86,10 +148,10 @@ void react(Chem& c) {
 
 // Heat exchange with one hash-chosen 4-neighbour. Air holds no heat: next to Empty a cell
 // only relaxes towards AMBIENT_TEMP. A fixed_temp neighbour (lava, fire) is a pure source or
-// sink and keeps its own temperature.
+// sink and keeps its own temperature, unless its rule is NOT HOT (then it exchanges like any other).
 void exchange_heat(Chem& c) {
 	const CompiledMaterial& def = c.mt.get(c.self.mat);
-	if (def.cls == MatClass::Empty || def.fixed_temp) return;
+	if (def.cls == MatClass::Empty || pinned(c.mt, c.self.mat)) return;
 
 	const int i = (int)(hash5(c.seed, c.tick, c.wx, c.wy, SALT_HEAT) & 3u);
 	const int nx = c.lx + NDX[i], ny = c.ly + NDY[i];
@@ -109,22 +171,29 @@ void exchange_heat(Chem& c) {
 	const int d = round_degrees((n->temp - c.self.temp) * cond * 0.5f);
 	if (d == 0) return;
 	c.self.temp = clamp_temp(c.self.temp + d);
-	if (!ndef.fixed_temp) n->temp = clamp_temp(n->temp - d);
+	if (!pinned(c.mt, n->mat)) n->temp = clamp_temp(n->temp - d);
 	c.nb.mark(c.lx, c.ly);
 	c.nb.mark(nx, ny);
 }
 
 // Phase change. The new material brings its own defaults (lifetime, flags, shade) but not
-// its base_temp: the cell keeps the temperature that pushed it over the threshold.
+// its base_temp: the cell keeps the temperature that pushed it over the threshold. What a
+// HAS rule leaves instead is a fresh cell at its own base_temp: lava left by melting ice
+// must not inherit the ice's temperature and cool straight back to rock.
 void phase_change(Chem& c) {
 	const CompiledMaterial& def = c.mt.get(c.self.mat);
 	MatId into = NO_MAT;
-	if (def.high_into != NO_MAT && c.self.temp >= def.high_temp) into = def.high_into;
-	else if (def.low_into != NO_MAT && c.self.temp <= def.low_temp) into = def.low_into;
+	bool melts = false;
+	if (def.high_into != NO_MAT && c.self.temp >= def.high_temp) {
+		into = leaves_or(c, def.high_into);
+		melts = into != def.high_into;
+	} else if (def.low_into != NO_MAT && def.low_temp != NO_TEMP && c.self.temp <= def.low_temp) {
+		into = def.low_into;
+	}
 	if (into == NO_MAT) return;
 	const int16_t temp = c.self.temp;
-	c.self = spawn_cell(into, c.mt, c.seed, c.wx, c.wy);
-	c.self.temp = temp;
+	c.self = make_cell(c, into, c.wx, c.wy);
+	if (!melts) c.self.temp = temp;
 	c.nb.mark(c.lx, c.ly);
 }
 
@@ -153,7 +222,7 @@ void burn(Chem& c) {
 		const int nx = c.lx + NDX[i], ny = c.ly + NDY[i];
 		Cell* n = c.nb.cell(nx, ny);
 		if (n && c.mt.get(n->mat).cls == MatClass::Empty) {
-			*n = spawn_cell(fire, c.mt, c.seed, c.wx + NDX[i], c.wy + NDY[i]);
+			*n = make_cell(c, fire, c.wx + NDX[i], c.wy + NDY[i]);
 			n->stamp = (uint8_t)c.tick;  // as in react: a neighbour spawned this tick is done
 			c.nb.mark(nx, ny);
 		}
@@ -164,8 +233,8 @@ void burn(Chem& c) {
 	if (c.self.life > 1) {
 		--c.self.life;
 	} else {
-		const MatId into = def.burns_into == NO_MAT ? MAT_AIR : def.burns_into;
-		c.self = spawn_cell(into, c.mt, c.seed, c.wx, c.wy);
+		const MatId into = leaves_or(c, def.burns_into == NO_MAT ? MAT_AIR : def.burns_into);
+		c.self = make_cell(c, into, c.wx, c.wy);
 	}
 	c.nb.mark(c.lx, c.ly);
 }
@@ -180,7 +249,7 @@ void decay(Chem& c) {
 		--c.self.life;
 	} else {
 		const MatId into = def.decays_into == NO_MAT ? MAT_AIR : def.decays_into;
-		c.self = spawn_cell(into, c.mt, c.seed, c.wx, c.wy);
+		c.self = make_cell(c, into, c.wx, c.wy);
 	}
 	c.nb.mark(c.lx, c.ly);
 }
@@ -190,7 +259,9 @@ void decay(Chem& c) {
 // Chemistry, in stage order. A reaction can replace the material, so every later stage is
 // allowed to read a different material than the one movement saw.
 void run_chemistry(Chem& c) {
-	react(c);         // first: its products take their own defaults, mark both cells
+	hold(c);          // first: a held temperature acts before anything reads the temperature
+	transform(c);     // then the spreading transform, so a converted cell reacts as its product
+	react(c);         // its products take their own defaults, mark both cells
 	exchange_heat(c);  // then heat, so a freshly made cell conducts with its new material
 	phase_change(c);   // thresholds are read after the exchange, so a tick can both cool and boil
 	burn(c);           // ignition uses the post-exchange temperature and can outlive the phase
