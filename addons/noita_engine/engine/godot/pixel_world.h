@@ -403,6 +403,11 @@ public:
 	// are thrown out as particles from the first free cell above. False, nothing changed, when
 	// a destination is unloaded or holds a solid cell that is not moving with the block.
 	bool move_cells(const Rect2i &p_rect, const StringName &p_material, const Vector2i &p_step);
+	// A Box2D wall over the rect that bodies meet and cells pass (a grate); id >= 0, or -1 for
+	// an empty rect or before _ready. A non-zero p_pass_dir lets bodies through travelling that
+	// way: a body touches it only while its centre is past the box's far edge in p_pass_dir.
+	int add_static_box(const Rect2i &p_rect, const Vector2i &p_pass_dir);
+	void remove_static_box(int p_id);
 	// Hits on terrain carry "position", "material", "normal" (cells) and a null "collider";
 	// hits on a body carry the body as "collider" and the exact "point".
 	Dictionary raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask = RAY_SOLID | RAY_POWDER | RAY_BODIES) const;

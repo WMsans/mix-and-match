@@ -119,6 +119,8 @@ void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_cells", "rect"), &PixelWorld::get_cells);
 	ClassDB::bind_method(D_METHOD("set_cells", "rect", "data"), &PixelWorld::set_cells);
 	ClassDB::bind_method(D_METHOD("move_cells", "rect", "material", "step"), &PixelWorld::move_cells);
+	ClassDB::bind_method(D_METHOD("add_static_box", "rect", "pass_dir"), &PixelWorld::add_static_box);
+	ClassDB::bind_method(D_METHOD("remove_static_box", "id"), &PixelWorld::remove_static_box);
 	ClassDB::bind_method(D_METHOD("raycast", "from", "to", "mask"), &PixelWorld::raycast, DEFVAL(RAY_SOLID | RAY_POWDER | RAY_BODIES));
 	ClassDB::bind_method(D_METHOD("sweep_boxes", "from", "to", "sizes", "mask"), &PixelWorld::sweep_boxes);
 	ClassDB::bind_method(D_METHOD("probe_boxes", "centres", "sizes", "mask"), &PixelWorld::probe_boxes);
@@ -1501,6 +1503,20 @@ void PixelWorld::set_temperature_rect(const Rect2i &p_rect, int p_temperature) {
 			cell.temp = temp;
 			grid->wake(x, y);
 		}
+}
+
+int PixelWorld::add_static_box(const Rect2i &p_rect, const Vector2i &p_pass_dir) {
+	if (!physics) return -1;
+	if (p_rect.size.x <= 0 || p_rect.size.y <= 0) {
+		UtilityFunctions::push_error(vformat("PixelWorld.add_static_box: empty rect %s", p_rect));
+		return -1;
+	}
+	return physics->add_static_box(p_rect.position.x, p_rect.position.y, p_rect.size.x, p_rect.size.y,
+	                               p_pass_dir.x, p_pass_dir.y);
+}
+
+void PixelWorld::remove_static_box(int p_id) {
+	if (physics) physics->remove_static_box(p_id);
 }
 
 PackedByteArray PixelWorld::get_cells(const Rect2i &p_rect) const {

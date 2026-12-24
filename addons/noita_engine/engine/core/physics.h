@@ -73,6 +73,7 @@ struct WeldParams {
 
 constexpr uint64_t CAT_TERRAIN = 1;
 constexpr uint64_t CAT_BODY = 2;
+constexpr uint64_t CAT_BOX = 4;  // static boxes (grates): every body meets them, cells never
 constexpr uint64_t CAT_PROXY = 8;  // a body's grid proxies; meet only their own body (group)
 constexpr float TERRAIN_FRICTION = 0.8f;
 // A chunk's shapes rebuild at most this often (ticks): terrain collision may lag the pixels by
@@ -132,6 +133,13 @@ public:
 	b2JointId add_weld(int a, int b, float x, float y, const WeldParams& params);
 	void remove_joint(b2JointId joint);  // no-op if it went with one of its bodies
 
+	// A static box over cells [x, x+w) x [y, y+h) that bodies meet and cells don't. With a
+	// non-zero pass direction (each axis -1, 0 or 1) a body touches it only while its centre is
+	// past the box's far edge that way: pass (0, 1) is a ceiling from below and nothing from
+	// above. Returns an id >= 0.
+	int add_static_box(int x, int y, int w, int h, int pass_x, int pass_y);
+	void remove_static_box(int id);  // no-op for an unknown id
+
 	const std::vector<BodyHit>& hits() const { return hits_; }
 	std::vector<int> take_left_world();  // handles whose chunk unloaded since the last call
 	// Closest enabled body along the segment.
@@ -164,6 +172,15 @@ private:
 		float sum_x = 0, sum_y = 0;
 		float push_x = 0, push_y = 0;  // sum of density x unit flow direction of those pixels
 	};
+	struct StaticBox {  // the box shape's user data
+		b2BodyId id;
+		float x0, y0, x1, y1;
+		int pass_x, pass_y;
+	};
+	// Box2D's one-way platform callbacks: drop a box contact the box's pass direction lets through.
+	static bool box_keeps(b2ShapeId a, b2ShapeId b);
+	static void pre_solve(b2ShapeId a, b2ShapeId b, b2Manifold* manifold, void* context);
+	static bool pre_continuous(b2ShapeId a, b2ShapeId b, b2Pos point, b2Vec2 normal, void* context);
 	struct Terrain {
 		b2BodyId id;
 		Mask mask;
@@ -187,6 +204,7 @@ private:
 	b2BodyId anchor_body = b2_nullBodyId;  // static, at the origin; for welds to the world
 	std::vector<std::unique_ptr<Body>> bodies;  // index = handle; null once removed
 	std::unordered_map<int64_t, Terrain> terrain;
+	std::vector<std::unique_ptr<StaticBox>> boxes;  // index = id; null once removed
 	std::optional<ChunkRect> active_rect;
 	std::vector<BodyHit> hits_;
 	std::vector<int> left_world;
