@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_ql4ga"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_20auk"]
+[ext_resource type="Script" path="res://addons/mm_level/room_door.gd" id="3_vpop4"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_y3wt1"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="5_pppxb"]
+
+[node name="S4-02" type="Node2D" unique_id=1860704064]
+script = ExtResource("1_ql4ga")
+screens = Rect2i(1, 0, 1, 1)
+
+[node name="G_GRAVITY" type="Node2D" parent="." unique_id=580208452]
+position = Vector2(24, 16)
+script = ExtResource("2_20auk")
+text = &"GRAVITY"
+anchored = true
+
+[node name="G_IS" type="Node2D" parent="." unique_id=1225514454]
+position = Vector2(40, 16)
+script = ExtResource("2_20auk")
+text = &"IS"
+anchored = true
+
+[node name="G_DOWN" type="Node2D" parent="." unique_id=2133552662]
+position = Vector2(56, 16)
+script = ExtResource("2_20auk")
+text = &"DOWN"
+anchored = true
+
+[node name="Hatch" type="Node2D" parent="." unique_id=314930219]
+position = Vector2(330, 150)
+script = ExtResource("3_vpop4")
+size = Vector2i(40, 8)
+axis = 0
+
+[node name="D_DOOR" type="Node2D" parent="." unique_id=462417772]
+position = Vector2(60, 196)
+script = ExtResource("2_20auk")
+text = &"DOOR"
+anchored = true
+
+[node name="D_IS" type="Node2D" parent="." unique_id=100093015]
+position = Vector2(76, 196)
+script = ExtResource("2_20auk")
+text = &"IS"
+anchored = true
+
+[node name="D_slot" type="Node2D" parent="." unique_id=2091727146]
+position = Vector2(93, 196)
+script = ExtResource("4_y3wt1")
+
+[node name="L_LEFT" type="Node2D" parent="." unique_id=497113358]
+position = Vector2(40, 232)
+script = ExtResource("2_20auk")
+text = &"LEFT"
+
+[node name="w" type="Node2D" parent="." unique_id=441157035]
+position = Vector2(20, 240)
+script = ExtResource("5_pppxb")
+
+[node name="e" type="Node2D" parent="." unique_id=332609362]
+position = Vector2(160, 240)
+script = ExtResource("5_pppxb")

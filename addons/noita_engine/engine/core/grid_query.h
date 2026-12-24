@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 
 #include "cell.h"
+#include "coords.h"
 
 class WorldGrid;
 class ParticlePool;
@@ -12,17 +14,24 @@ enum BoxSide : int { SIDE_FLOOR = 1, SIDE_CEILING = 2, SIDE_LEFT = 4, SIDE_RIGHT
 // Largest w or h a batched query accepts; the bindings reject anything outside 1..this.
 constexpr int MAX_QUERY_BOX = 64;
 
-// A cell of the class selected by the RAY_* mask of raycast.h. An unloaded chunk always
-// blocks, a stamped body pixel never does.
-bool cell_blocks(const WorldGrid& grid, int x, int y, uint32_t mask);
+// Cell rectangles that block like solid cells whatever is in them (static boxes, as the caller
+// picked them for the query's mask and direction). Every query below takes them last.
+using Walls = std::vector<CellRect>;
+
+// A cell of the class selected by the RAY_* mask of raycast.h, or in a wall. An unloaded chunk
+// always blocks, a stamped body pixel never does (unless in a wall).
+bool cell_blocks(const WorldGrid& grid, int x, int y, uint32_t mask, const Walls& walls = {});
+
+// (x, y) lies in one of the walls.
+bool in_walls(const Walls& walls, int x, int y);
 
 // Any cell of the w x h box centred at (x, y) blocks. Box edges on a cell boundary cover no
 // extra cell.
-bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask);
+bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask, const Walls& walls = {});
 
 // SIDE_* bits for the row right under (floor) and right above (ceiling) the box, and the
 // columns right of and left of it, one cell out.
-int box_sides(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask);
+int box_sides(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask, const Walls& walls = {});
 
 // Where a sweep ended and what it touched.
 struct BoxSweep {
@@ -35,7 +44,7 @@ struct BoxSweep {
 // sub-step, so nothing is tunnelled through. A blocked sub-step leaves the box flush against
 // the obstacle on that axis.
 BoxSweep sweep_box(const WorldGrid& grid, float x0, float y0, float x1, float y1, int w, int h,
-                   uint32_t mask);
+                   uint32_t mask, const Walls& walls = {});
 
 // Cell counts inside the w x h box centred at (x, y). Body pixels are skipped; liquid_mat is
 // the most common liquid, MAT_AIR when there is none.

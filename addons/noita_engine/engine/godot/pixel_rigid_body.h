@@ -127,6 +127,12 @@ public:
 		apply_props();
 	}
 	bool get_body_collision() const { return props.body_collision; }
+	// true: disabled in Box2D (no motion, no gravity, no contacts) until it is false again.
+	void set_paused(bool p_value) {
+		props.paused = p_value;
+		apply_props();
+	}
+	bool get_paused() const { return props.paused; }
 
 	void apply_force(const Vector2 &p_force, const Variant &p_position = Variant());
 	void apply_impulse(const Vector2 &p_impulse, const Variant &p_position = Variant());

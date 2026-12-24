@@ -21,7 +21,7 @@ func _ready() -> void:
 ## Words added after this get no gravity, damping or collision until the next call: call it after adding words.
 func apply(table: RuleTable) -> void:
 	matter = MatterRules.build(table)
-	world.set_matter_rules(matter.materials)
+	world.set_matter_rules(matter.materials.merged(ObjectRules.build(table).cell_rules()))
 	var direction := Vector2(matter.word_direction).normalized()
 	var damping := MatterRules.STILL_DAMPING if matter.word_direction == Vector2i.ZERO else 0.0
 	for tile in words.tiles():

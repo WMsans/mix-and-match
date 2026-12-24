@@ -14,7 +14,7 @@ extends SceneTree
 ##   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
 ##   paint <id> <material|air> fill <x> <y>
 ##   stamp <id> <x> <y> <file> [--scale N]
-## Nodes (kinds: entrance word slot door lift crate spring light):
+## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
 ##   move <id> <node> <x> <y>
@@ -47,7 +47,7 @@ Matter:
   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
   paint <id> <material|air> fill <x> <y>
   stamp <id> <x> <y> <file> [--scale N]
-Nodes (kinds: entrance word slot door lift crate spring light):
+Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
   move <id> <node> <x> <y>
@@ -587,6 +587,10 @@ static func _kind_of(node: Node) -> String:
 		return "crate"
 	if node is RoomSpring:
 		return "spring"
+	if node is RoomCrusher:
+		return "crusher"
+	if node is RoomGrate:
+		return "grate"
 	if node is RoomLight:
 		return "light"
 	return ""
@@ -610,6 +614,10 @@ static func _new_node(kind: String) -> Node:
 			return RoomSpring.new()
 		"light":
 			return RoomLight.new()
+		"crusher":
+			return RoomCrusher.new()
+		"grate":
+			return RoomGrate.new()
 		_:
 			return null
 

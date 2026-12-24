@@ -95,6 +95,8 @@ void PixelRigidBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_gravity_direction"), &PixelRigidBody::get_gravity_direction);
 	ClassDB::bind_method(D_METHOD("set_body_collision", "value"), &PixelRigidBody::set_body_collision);
 	ClassDB::bind_method(D_METHOD("get_body_collision"), &PixelRigidBody::get_body_collision);
+	ClassDB::bind_method(D_METHOD("set_paused", "value"), &PixelRigidBody::set_paused);
+	ClassDB::bind_method(D_METHOD("get_paused"), &PixelRigidBody::get_paused);
 
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_texture", "get_texture");
 	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "pixel_material"), "set_pixel_material", "get_pixel_material");
@@ -117,6 +119,7 @@ void PixelRigidBody::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2I, "proxy_floor"), "set_proxy_floor", "get_proxy_floor");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "gravity_direction"), "set_gravity_direction", "get_gravity_direction");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "body_collision"), "set_body_collision", "get_body_collision");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "paused"), "set_paused", "get_paused");
 
 	BIND_ENUM_CONSTANT(SHAPE_HULL);
 	BIND_ENUM_CONSTANT(SHAPE_CIRCLE);

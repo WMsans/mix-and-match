@@ -19,6 +19,11 @@ struct ChunkCoord {
 
 inline ChunkCoord chunk_of(int wx, int wy) { return {floor_div(wx, CHUNK), floor_div(wy, CHUNK)}; }
 
+// Inclusive world-cell rectangle.
+struct CellRect {
+	int x0, y0, x1, y1;
+};
+
 // Inclusive chunk rectangle; empty when x1 < x0 or y1 < y0, which contains() rejects for free.
 struct ChunkRect {
 	int x0, y0, x1, y1;

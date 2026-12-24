@@ -29,7 +29,8 @@ struct Axis {
 
 }  // namespace
 
-RayHit raycast(const WorldGrid& grid, float x0, float y0, float x1, float y1, uint32_t mask) {
+RayHit raycast(const WorldGrid& grid, float x0, float y0, float x1, float y1, uint32_t mask,
+               const Walls& walls) {
 	RayHit out;
 	if (mask == 0) return out;
 	int x = (int)std::floor(x0), y = (int)std::floor(y0);
@@ -38,10 +39,12 @@ RayHit raycast(const WorldGrid& grid, float x0, float y0, float x1, float y1, ui
 		Cell c{};
 		if (!grid.get(x, y, c)) {
 			out.unloaded = true;
-		} else if (!(class_bit(grid.materials().query_class(c.mat)) & mask)) {
-			return false;
-		} else {
+		} else if (class_bit(grid.materials().query_class(c.mat)) & mask) {
 			out.mat = c.mat;
+		} else if (in_walls(walls, x, y)) {
+			out.wall = true;
+		} else {
+			return false;
 		}
 		out.hit = true;
 		out.x = x;

@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_v0fgj"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_fpp2n"]
+[ext_resource type="Script" path="res://addons/mm_level/room_crate.gd" id="3_r5ly4"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_r70wr"]
+
+[node name="S4-04" type="Node2D" unique_id=1866500098]
+script = ExtResource("1_v0fgj")
+screens = Rect2i(3, 0, 1, 1)
+
+[node name="G_GRAVITY" type="Node2D" parent="." unique_id=344281331]
+position = Vector2(24, 16)
+script = ExtResource("2_fpp2n")
+text = &"GRAVITY"
+anchored = true
+
+[node name="G_IS" type="Node2D" parent="." unique_id=1917081376]
+position = Vector2(40, 16)
+script = ExtResource("2_fpp2n")
+text = &"IS"
+anchored = true
+
+[node name="G_DOWN" type="Node2D" parent="." unique_id=1224768191]
+position = Vector2(56, 16)
+script = ExtResource("2_fpp2n")
+text = &"DOWN"
+anchored = true
+
+[node name="Stopper" type="Node2D" parent="." unique_id=1485082017]
+position = Vector2(244, 224)
+script = ExtResource("3_r5ly4")
+size = Vector2i(16, 16)
+matter = &"rock"
+
+[node name="w" type="Node2D" parent="." unique_id=70236982]
+position = Vector2(20, 240)
+script = ExtResource("4_r70wr")
+
+[node name="e" type="Node2D" parent="." unique_id=631753707]
+position = Vector2(460, 240)
+script = ExtResource("4_r70wr")

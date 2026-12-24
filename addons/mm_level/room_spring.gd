@@ -9,6 +9,11 @@ extends RoomObject
 	set(value):
 		emits = value
 		queue_redraw()
+## Cells emitted per second.
+@export var rate: float = 60.0:
+	set(value):
+		rate = value
+		queue_redraw()
 
 
 func _draw() -> void:
