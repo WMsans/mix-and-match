@@ -246,3 +246,33 @@ differs from the text above:
 - **A ceiling bump ends the var-jump hold** (as Celeste does), or the hold pins the player there.
 - **Floating bodies** bob less under the lower gravity. `test_wood_floats` now averages the bob
   instead of sampling one instant.
+
+## Feel pass: throw, catch, jump (2026-12-23)
+
+Director: the throw, the catch and the jump felt light and airy; aim for Celeste's tightness.
+The reference numbers come from Celeste's `Player.cs` and from `TheoCrystal` in the shipped
+`Celeste.exe` (read statically: `Update`, `OnRelease`, `OnCollideH/V`). They are scaled by 200/90, the
+ratio of our run speed to Celeste's. Distances stay as documented.
+
+| What | Celeste (px, s) | Ours (cells, s) |
+|---|---|---|
+| Sideways throw velocity | `(1, −0.4) × 200` | `(1, −0.4)` normalised × 460: comes to rest ~144c out |
+| Weightless start | 0.1 s | `WordSystem.THROW_FLOAT` 0.1 s |
+| Drag across gravity in flight | 350 (175 rising) | `AIR_DRAG` 780 (390 rising) |
+| Half gravity near the apex | \|vy\| ≤ 30 | `APEX_SPEED` 67 |
+| Floor bounce | ×−0.6 above 140 | `FLOOR_BOUNCE` 0.6 above `BOUNCE_SPEED` 310 |
+| Wall bounce | ×−0.4 | `WALL_BOUNCE` 0.4 |
+| Throw recoil on the player | 80 | `THROW_RECOIL` 178 (not in zero G) |
+| Pickup | 0.16 s CubeInOut lift, player frozen | `LIFT_TIME` 0.16, frozen in NORMAL only |
+| Jump stretch / landing squash | (0.6, 1.4) / up to (1.6, 0.4) by fall ÷ 240, back at 1.75/s | the same, fall ÷ 533 |
+
+- Words keep this flight only while `thrown`. Words that are dropped, falling or weightless are unchanged.
+- **Our own calls:**
+  - Up-diagonal throws leave at 55°, not 70°; with drag a 70° throw only moved 25c sideways. A 55° throw goes about 79c across and 71c up.
+  - A thrown word crumbles WEAK matter at any speed, because drag leaves a far throw under `IMPACT_SPEED`.
+  - Jump and dash presses during the lift wait for it, the same way presses wait during a dash.
+  - A grab press during the lift ends it and throws.
+  - The lift restores the full velocity the player had, fall included. Celeste cancels the fall, which would allow an air stall.
+- The jump's timing was already Celeste's: apex at 0.34–0.39 s, about 0.7 s in the air. The 72c rise and 144c reach fix it.
+- So the jump's "airy" feel is answered with squash and stretch, not new physics.
+- Celeste's `JumpHBoost` was left out because it would add about 7c to the reach.

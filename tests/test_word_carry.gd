@@ -98,7 +98,7 @@ func test_release_into_wall_finds_space() -> bool:
 func test_thrown_word_knocks_loose() -> bool:
 	var ws := _ws()
 	var row := await _row(ws, [&"JUMP", &"IS", &"2"])
-	var up := _throw(ws, &"UP", row[2].global_position + Vector2(40, 0), Vector2(-600, 0))
+	var up := _throw(ws, &"UP", row[2].global_position + Vector2(40, 0), Vector2(-Player.THROW_SPEED, 0))
 	if not up.thrown:
 		return false
 	for i in 20:

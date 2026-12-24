@@ -39,10 +39,22 @@ const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEEDS sentence names.
 const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA"}
 const GRAB_REACH := 16.0
-## 45 degrees under GRAVITY reaches about 140 cells.
-const THROW_SPEED := 502.0
-## Up-diagonal throws leave this far above horizontal (70 degrees).
-const UP_DIAGONAL := deg_to_rad(70.0)
+## Sideways throws leave along THROW_SIDE (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
+## WordSystem.THROW_FLOAT): about 140 cells.
+const THROW_SPEED := 460.0
+const THROW_SIDE := Vector2(1, -0.4)
+## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 200/90).
+const THROW_RECOIL := 178.0
+## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
+const LIFT_TIME := 0.16
+## Squash and stretch (across, along gravity) on a jump and on the hardest landing; a landing squashes by its
+## fall speed over LAND_SQUASH_FALL (Celeste's FastMaxFall, scaled). It eases back at SQUASH_RETURN per second.
+const JUMP_STRETCH := Vector2(0.6, 1.4)
+const LAND_SQUASH := Vector2(1.6, 0.4)
+const LAND_SQUASH_FALL := 533.0
+const SQUASH_RETURN := 1.75
+## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
+const UP_DIAGONAL := deg_to_rad(55.0)
 ## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves DASH_LEN cells in
 ## DASH_TIME (5 ticks).
 const DASH_FREEZE := 0.05
@@ -123,6 +135,14 @@ var _layout := {}
 ## The tiles grab would take now (empty-handed), outlined.
 var _target: Array[Node2D] = []
 var _sprite := ColorRect.new()
+## The pickup lift: seconds left, where the piece started (from the player), and the velocity the frozen
+## player resumes (null when it isn't frozen).
+var _lift := 0.0
+var _lift_from := Vector2.ZERO
+var _lift_speed: Variant = null
+## The sprite's scale across and along gravity, and the last tick's fall speed (for the landing squash).
+var _squash := Vector2.ONE
+var _last_fall := 0.0
 
 
 func _init() -> void:
@@ -147,8 +167,11 @@ func set_rules(table: RuleTable) -> void:
 
 
 func _fit_sprite() -> void:
-	_sprite.size = Vector2(body_size)
-	_sprite.position = -_sprite.size / 2.0  # position is the box centre
+	var g := gravity_frame
+	_sprite.size = Vector2(body_size) * (_squash if g.x == 0.0 else Vector2(_squash.y, _squash.x))
+	# position is the box centre; the squashed sprite keeps its feet on the box's floor side
+	var feet := g * (Vector2(body_size) - _sprite.size).dot(g.abs()) / 2.0
+	_sprite.position = feet - _sprite.size / 2.0
 
 
 ## Gravity frame -> world: the frame's down is gravity_frame, its right is that turned a quarter.
@@ -214,6 +237,23 @@ func touching() -> Array[StringName]:
 
 
 func _physics_process(delta: float) -> void:
+	if _lift > 0.0:
+		_lift -= delta
+		_held.queue_redraw()
+	if _lift_speed != null:
+		# frozen through the lift; jump and dash presses wait for it, as presses during a dash do
+		for b: StringName in _queued:
+			if Input.is_action_just_pressed(b.to_lower()):
+				_queued[b] += 1
+		if _lift > delta / 2.0 and not Input.is_action_just_pressed("grab"):  # grab ends it: throw at once
+			velocity = Vector2.ZERO
+			gravity_scale = 0.0
+			return
+		velocity = _lift_speed
+		_lift_speed = null
+		_lift = 0.0
+	if is_on_floor() and not _grounded:
+		_squash = Vector2.ONE.lerp(LAND_SQUASH, minf(_last_fall / LAND_SQUASH_FALL, 1.0))
 	var v := velocity
 	if _state == State.DASH and _freeze < delta / 2.0 and _dash_time < delta / 2.0:
 		v = _end_dash()
@@ -263,6 +303,10 @@ func _physics_process(delta: float) -> void:
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
 	_grounded = is_on_floor()
+	_last_fall = _fall_speed()
+	var r := SQUASH_RETURN * delta
+	_squash = Vector2(move_toward(_squash.x, 1.0, r), move_toward(_squash.y, 1.0, r))
+	_fit_sprite()
 
 
 func _set_state(s: State) -> void:
@@ -447,6 +491,7 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 	_var_time = VAR_JUMP_TIME if gravity != Vector2i.ZERO else 0.0
 	_var_speed = jv.dot(gravity_frame)
 	_var_auto = false
+	_squash = JUMP_STRETCH
 	if _state == State.DASH:  # the dash owns velocity; the jump starts when it ends
 		_rise = jv
 		return true
@@ -628,8 +673,14 @@ func _grab_or_release() -> void:
 	if carried.is_empty():
 		var w := words.nearest_word(position, GRAB_REACH)
 		if w:
+			_lift_from = w.global_position - global_position
 			carried = words.grab(w, not _one_word())
 			_layout = words.piece_layout(carried)
+			_lift = LIFT_TIME
+			if _state == State.NORMAL:
+				_lift_speed = velocity
+				velocity = Vector2.ZERO
+				gravity_scale = 0.0
 			_target = []
 			_held.queue_redraw()
 		return
@@ -644,7 +695,9 @@ func _grab_or_release() -> void:
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
 	if aim.y == 0.0:
-		aim.y = -1.0  # sideways throws arc at 45 degrees
+		aim = Vector2(aim.x * THROW_SIDE.x, THROW_SIDE.y)
+		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
+			velocity -= to_world(Vector2(aim.x, 0)) * THROW_RECOIL
 	elif aim.y < 0.0 and aim.x != 0.0:
 		aim = Vector2(aim.x * cos(UP_DIAGONAL), -sin(UP_DIAGONAL))  # up-diagonals fly steeper
 	# a word thrown down from above the head would hit the player, so it starts below the feet (and
@@ -693,5 +746,8 @@ func _draw_held() -> void:
 	for t in _target:
 		var rect := Rect2(t.global_position - global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE)
 		_held.draw_rect(rect.grow(2.0), OUTLINE, false, 1.0)
+	var at := _carry_offset()
+	if _lift > 0.0:  # swinging up from where it lay
+		at = _lift_from.lerp(at, ease(1.0 - _lift / LIFT_TIME, -3.0))
 	for w: Word in carried:
-		Word.draw_tile(_held, _carry_offset() + _layout[w], String(w.text), w.glowing, false)
+		Word.draw_tile(_held, at + _layout[w], String(w.text), w.glowing, false)

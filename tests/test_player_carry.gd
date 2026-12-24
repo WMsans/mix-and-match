@@ -42,7 +42,7 @@ func _carrying(px: float, ceiling := Rect2i()) -> Array:
 	var w: Word = s[1].add_word(&"2", Vector2(px - 8, 92), &"r")
 	await Fixture.frames(tree, 20)
 	await _tap(&"grab")
-	await Fixture.frames(tree, 10)  # the word was under the feet: land again
+	await Fixture.frames(tree, 20)  # the lift holds the player still, and the word was under the feet: land again
 	return [s[0], s[1], w]
 
 
@@ -180,7 +180,7 @@ func test_carried_group_passes_crawlway() -> bool:
 	await _tap(&"grab")
 	if player.carried.size() != 3:
 		return false
-	await _hold([&"move_right"], 60)
+	await _hold([&"move_right"], 70)  # 10 of them lifting the piece
 	return player.position.x > 220.0
 
 
@@ -218,3 +218,41 @@ func test_grab_while_moving_takes_group() -> bool:
 	var outlined: bool = player._target.size() == 3 and player._target[0] == s[3]
 	await _hold([&"move_right", &"grab"], 2)
 	return outlined and player.carried.size() == 3 and player.carried[0] == s[3] and player._target.is_empty()
+
+
+## A sideways throw flies flat (Celeste's Theo), comes to rest about 140 cells out after hopping once off
+## the floor, and pushes the player back.
+func test_throw_recoils_and_hops() -> bool:
+	var s := await _carrying(100.0)
+	var player: Player = s[0]
+	var w: Word = s[2]
+	await _face(&"move_left", &"move_right")
+	var x0 := player.position.x
+	await _hold([&"grab"], 2)
+	var recoil := player.velocity.x < -100.0
+	var landed := false
+	var hopped := false
+	for i in 70:
+		await Fixture.frames(tree, 1)
+		landed = landed or w.global_position.y > 95.0
+		hopped = hopped or (landed and w.linear_velocity.y < -100.0)
+	var dx := w.global_position.x - x0
+	return recoil and hopped and player.position.x < x0 and dx > 130.0 and dx < 156.0
+
+
+## Picking up holds the player still while the piece swings overhead, then the run carries on.
+func test_pickup_holds_still() -> bool:
+	var s := _setup(Rect2i(), 40.0)
+	var player: Player = s[0]
+	var w: Word = s[1].add_word(&"2", Vector2(90, 92), &"r")
+	await Fixture.frames(tree, 20)
+	Input.action_press(&"move_right")
+	while player.position.distance_to(w.global_position) > 15.0:
+		await Fixture.frames(tree, 1)
+	await _hold([&"grab"], 1)
+	var x0 := player.position.x
+	await Fixture.frames(tree, 6)
+	var still := absf(player.position.x - x0) < 0.5 and player.carried.size() == 1
+	await Fixture.frames(tree, 12)
+	Input.action_release(&"move_right")
+	return still and player.position.x > x0 + 15.0

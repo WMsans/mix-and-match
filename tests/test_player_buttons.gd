@@ -385,3 +385,19 @@ func test_held_jump_leaves_ceiling() -> bool:
 			break
 	Input.action_release(&"jump")
 	return landed > 0 and landed < 20
+
+
+## A jump stretches the sprite (feet still on the hitbox's floor side); a hard landing squashes it.
+func test_jump_stretches_landing_squashes() -> bool:
+	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var stretched := false
+	var squashed := false
+	Input.action_press(&"jump")
+	for i in 60:
+		await Fixture.frames(tree, 1)
+		if i == 12:
+			Input.action_release(&"jump")
+		var feet: float = player._sprite.position.y + player._sprite.size.y
+		stretched = stretched or (player._sprite.size.y > 18.0 and absf(feet - 8.0) < 0.01)
+		squashed = squashed or (player.is_on_floor() and player._sprite.size.y < 10.0)
+	return stretched and squashed

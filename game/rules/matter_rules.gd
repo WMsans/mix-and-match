@@ -11,7 +11,7 @@ const NATIVE_HOT: Array[StringName] = [&"lava", &"fire"]
 const HOT_TEMP := 1500
 const COLD_TEMP := -50
 ## Per second; a coasting body (net direction still) slows by this: a throw coasts THROW_SPEED / this = 140 cells.
-const STILL_DAMPING := 3.6
+const STILL_DAMPING := 3.3
 
 ## Sign-quantised sum of every GRAVITY IS dir.
 var gravity := Vector2i.ZERO

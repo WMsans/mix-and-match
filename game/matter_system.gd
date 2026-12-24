@@ -3,8 +3,8 @@ extends Node
 ## Pushes the matter rules into the world and the words: engine settings when the rules change,
 ## word heat every physics tick, WEAK crumbling when a thrown or falling word hits terrain.
 
-## A thrown or falling word hitting terrain this fast crumbles WEAK matter: a fall of about 20 cells
-## under the world's gravity (sqrt(2 * 1800 * 20) = 268), so a word set down does not.
+## A thrown word hitting terrain crumbles WEAK matter, and so does any word hitting it this fast: a fall of
+## about 20 cells under the world's gravity (sqrt(2 * 1800 * 20) = 268), so a word set down does not.
 const IMPACT_SPEED := 265.0
 const CRUMBLE_RADIUS := 8
 
@@ -40,6 +40,6 @@ func _physics_process(_delta: float) -> void:
 			world.set_temperature_rect(Rect2i(Vector2i(tile.global_position) - Word.SIZE / 2, Word.SIZE).grow(1), temperature)
 
 
-func _on_word_hit_terrain(_word: Word, point: Vector2, speed: float) -> void:
-	if speed >= IMPACT_SPEED:
+func _on_word_hit_terrain(word: Word, point: Vector2, speed: float) -> void:
+	if word.thrown or speed >= IMPACT_SPEED:
 		world.crumble(Vector2i(point), CRUMBLE_RADIUS)
