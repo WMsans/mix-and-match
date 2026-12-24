@@ -217,3 +217,25 @@ func test_c01_gravity_is_down() -> bool:
 	var ok := _expect(main.player.gravity, Vector2i(0, 1), "player gravity")
 	main.free()
 	return ok
+
+
+func test_doors_and_lifts_become_sliders() -> bool:
+	var dir := "user://lv/main_sliders"
+	Fixture.write_valid(dir)
+	Fixture.edit_room(dir, "B", func(room: Room) -> void:
+		var door := RoomDoor.new()
+		door.name = "Door"
+		door.size = Vector2i(4, 8)
+		door.position = Vector2(30, 10)
+		room.add_child(door))
+	var main := _start(dir)
+	var systems := main.find_children("*", "ObjectSystem", true, false)
+	var sliders: Array[ObjectSlider] = []
+	if systems.size() == 1:
+		sliders = systems[0].sliders()
+	var ok := (_expect(sliders.size(), 1, "sliders")
+		and _expect(sliders[0].rect, Rect2i(158, 10, 4, 8), "world rect")
+		and _expect([sliders[0].kind, sliders[0].room], [&"DOOR", &"B"], "kind and room")
+		and _expect(main.world.get_material_at(Vector2i(158, 10)), &"door", "door cells"))
+	main.free()
+	return ok

@@ -80,10 +80,24 @@ func build(dir: String) -> bool:
 	matter.world = world
 	matter.words = words
 	add_child(matter)
+	var objects := ObjectSystem.new()
+	objects.name = "ObjectSystem"
+	objects.world = world
+	objects.words = words
+	objects.player = player
+	add_child(objects)
+	for room in result.rooms:
+		var origin := data.room_origin(room)
+		for child in room.get_children():
+			if child is RoomDoor or child is RoomLift:
+				objects.add_slider(&"DOOR" if child is RoomDoor else &"LIFT", Rect2i(origin + Vector2i(child.position), child.size),
+						child.axis, child.bolted, child.track, room.room_id())
 	player.words = words
 	words.rules_changed.connect(matter.apply)  # before the player's handler
+	words.rules_changed.connect(objects.apply)
 	words.rules_changed.connect(player.set_rules)
 	matter.apply(words.rules)
+	objects.apply(words.rules)
 	player.set_rules(words.rules)  # the player and the matter agree from the first frame
 	return true
 
