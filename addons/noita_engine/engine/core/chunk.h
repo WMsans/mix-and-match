@@ -31,6 +31,9 @@ struct Chunk {
 	ChunkCoord coord{0, 0};
 	std::array<Cell, CHUNK * CHUNK> cells;
 	DirtyRect cur, next;  // cur = processed this tick; next = accumulated for the next one
+	// Simulator scratch: bits (1 << Sweep) of the later sweeps a cell here needs this tick,
+	// written by the chunk's own first-sweep job.
+	uint8_t later_sweeps = 0;
 	std::atomic_flag next_lock = ATOMIC_FLAG_INIT;  // guards `next`; other chunks' workers write it
 	std::atomic<bool> render_dirty{true};
 	std::atomic<bool> shape_dirty{true};  // set with render_dirty; PhysicsWorld clears it

@@ -80,15 +80,14 @@ void move_flow(Mover& m, int& lx, int& ly, int dx, int dy) {
 	const MatClass cls = m.mat.cls;
 	const bool cardinal = dx == 0 || dy == 0;
 	const int px = std::abs(dy), py = std::abs(dx);  // perpendicular (cardinal only)
-	const int side = dir_for(m, SALT_SIDEWAYS);
-	const int spread = spread_of(m);
 	const int v = next_speed(*here(m, lx, ly));
 
 	// Gas jitter: on half the ticks the gas drifts sideways before it moves along d.
 	if (cls == MatClass::Gas && cardinal &&
-	    hash_unit(hash5(m.seed, m.tick, m.wx, m.wy, SALT_GAS_JITTER)) < 0.5f &&
-	    run(m, lx, ly, side * px, side * py, spread) > 0)
-		return;
+	    hash_unit(hash5(m.seed, m.tick, m.wx, m.wy, SALT_GAS_JITTER)) < 0.5f) {
+		const int side = dir_for(m, SALT_SIDEWAYS);
+		if (run(m, lx, ly, side * px, side * py, spread_of(m)) > 0) return;
+	}
 
 	const int diag = dir_for(m, SALT_DIAGONAL);
 	const bool moved = run(m, lx, ly, dx, dy, v) > 0 ||
@@ -104,38 +103,50 @@ void move_flow(Mover& m, int& lx, int& ly, int dx, int dy) {
 		set_cell_velocity(*here(m, lx, ly), 0);  // settled
 	} else if (cardinal) {
 		// Blocked along d: spread sideways, keeping the speed for the next ledge.
+		const int side = dir_for(m, SALT_SIDEWAYS);
+		const int spread = spread_of(m);
 		if (run(m, lx, ly, side * px, side * py, spread) == 0) run(m, lx, ly, -side * px, -side * py, spread);
 	}
 }
 
 }  // namespace
 
-void update_cell(Neighborhood& nb, int lx, int ly, uint32_t tick, uint32_t seed,
-                 const MaterialTable& mt) {
+uint8_t update_cell(Neighborhood& nb, int lx, int ly, uint32_t tick, uint32_t seed,
+                    const MaterialTable& mt, Sweep sweep, bool first_sweep) {
 	Cell* self = nb.cell(lx, ly);
-	if (!self) return;
-	if (self->mat == MAT_AIR) return;
-	if (self->flags & FLAG_BODY) return;  // stamped body pixels are inert
-	if (self->stamp == (uint8_t)tick) return;  // already moved/updated this tick
+	if (!self) return 0;
+	if (self->mat == MAT_AIR) return 0;
+	if (self->flags & FLAG_BODY) return 0;  // stamped body pixels are inert
+	if (self->stamp == (uint8_t)tick) return 0;  // already moved/updated this tick
 
 	const ChunkCoord centre = nb.c[1][1]->coord;
-	const CompiledMaterial& def = mt.get(self->mat);
-	// X IS SOLID matter never moves, but its chemistry below still runs.
-	const bool held = mt.rule(self->mat).solid;
-	if (!held && (def.cls == MatClass::Powder || def.cls == MatClass::Liquid || def.cls == MatClass::Gas)) {
+	const MatId mat = self->mat;
+	const CompiledMaterial& def = mt.get(mat);
+	const MatterRule& rule = mt.rule(mat);
+	// X IS SOLID matter never moves, nor does a still rule or a solid material; their
+	// chemistry runs once, in the first sweep.
+	const bool moves = !rule.solid && (rule.dx != 0 || rule.dy != 0) &&
+		(def.cls == MatClass::Powder || def.cls == MatClass::Liquid || def.cls == MatClass::Gas);
+	if (moves) {
+		const Sweep own = sweep_of(rule.dx, rule.dy);
+		if (own != sweep) return (uint8_t)(1u << (unsigned)own);  // its own sweep runs it
 		// The cell is only ever handed to us from nb's centre chunk, so its world position
 		// (the hash key) comes from that chunk's coord.
 		Mover m{nb, mt, def, tick, seed, centre.x * CHUNK + lx, centre.y * CHUNK + ly};
-		const MatterRule& rule = mt.rule(self->mat);
 		move_flow(m, lx, ly, rule.dx, rule.dy);
+	} else if (!first_sweep) {
+		return 0;
 	}
-	// Solid: never moves.
 
 	// Chemistry, on the cell's final position for this tick: the move helpers update lx/ly
 	// in place, and a swap leaves `self` pointing at whatever took its place, so the cell is
 	// re-fetched.
 	self = nb.cell(lx, ly);
-	if (!self) return;
+	if (!self) return 0;
 	Chem c{nb, mt, *self, tick, seed, lx, ly, centre.x * CHUNK + lx, centre.y * CHUNK + ly};
 	run_chemistry(c);
+	// A cell chemistry turned into another material is done for this tick: a later sweep
+	// must not move it or run its chemistry again (ice that melts into rising water).
+	if (self->mat != mat) self->stamp = (uint8_t)tick;
+	return 0;
 }
