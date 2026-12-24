@@ -16,6 +16,11 @@ extends RoomObject
 	set(value):
 		bolted = value
 		queue_redraw()
+## (min, max) travel offset in cells along `axis` from the placed position; (0, 0) = no track.
+@export var track: Vector2i = Vector2i.ZERO:
+	set(value):
+		track = value
+		queue_redraw()
 
 
 func _draw() -> void:

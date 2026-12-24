@@ -196,3 +196,106 @@ func test_dir_path_forms() -> bool:
 			printerr("dir form failed: ", dir, " ", r.errors)
 			return false
 	return true
+
+
+func _edit(test: String, edit: Callable) -> LevelLoader.Result:
+	var dir := "user://lv/" + test
+	Fixture.write_valid(dir)
+	Fixture.edit_room(dir, "B", edit)
+	return _load(dir)
+
+
+func _has_error(r: LevelLoader.Result, text: String) -> bool:
+	if not r.errors.has(text):
+		printerr("missing: ", text, " got: ", r.errors)
+		return false
+	return true
+
+
+func test_crusher_and_grate_load() -> bool:
+	var r := _edit("crusher_grate_ok", func(room: Room) -> void:
+		var crusher := RoomCrusher.new()
+		crusher.name = "Crusher"
+		crusher.position = Vector2(10, 4)
+		crusher.size = Vector2i(32, 8)
+		var grate := RoomGrate.new()
+		grate.name = "Grate"
+		grate.position = Vector2(10, 20)
+		grate.size = Vector2i(16, 4)
+		grate.drop = true
+		room.add_child(crusher)
+		room.add_child(grate))
+	if not r.ok():
+		printerr(r.errors)
+		return false
+	var b := r.find_room(&"B")
+	var c := b.get_node("Crusher") as RoomCrusher
+	var g := b.get_node("Grate") as RoomGrate
+	return c.size == Vector2i(32, 8) and g.size == Vector2i(16, 4) and g.drop
+
+
+func test_crusher_outside_room_errors() -> bool:
+	var r := _edit("crusher_outside", func(room: Room) -> void:
+		var crusher := RoomCrusher.new()
+		crusher.name = "Crusher"
+		crusher.position = Vector2(50, 4)
+		crusher.size = Vector2i(32, 8)
+		room.add_child(crusher))
+	return _has_error(r, "B: crusher at (50,4,32,8) outside the room")
+
+
+func test_grate_zero_size_errors() -> bool:
+	var r := _edit("grate_zero", func(room: Room) -> void:
+		var grate := RoomGrate.new()
+		grate.name = "Grate"
+		grate.position = Vector2(10, 4)
+		room.add_child(grate))
+	return _has_error(r, "B: grate at (10,4,0,0) has no size")
+
+
+func test_spring_rate_must_be_positive() -> bool:
+	var r := _edit("spring_rate", func(room: Room) -> void:
+		var spring := RoomSpring.new()
+		spring.name = "Spring"
+		spring.position = Vector2(10, 5)
+		spring.rate = 0.0
+		room.add_child(spring))
+	return _has_error(r, "B: spring rate 0.0 must be positive")
+
+
+func test_old_spring_defaults_to_60() -> bool:
+	var dir := "user://lv/old_spring"
+	Fixture.write_valid(dir)
+	var path := Fixture.room_tscn(dir, "B")
+	var text := FileAccess.get_file_as_string(path)
+	text += '\n[node name="Spring" type="Node2D" parent="."]\nposition = Vector2(10, 5)\nscript = ExtResource("old_spring")\nemits = &"water"\n'
+	var first := text.find("[node name=")
+	text = text.insert(first, '[ext_resource type="Script" path="res://addons/mm_level/room_spring.gd" id="old_spring"]\n\n')
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var r := _load(dir)
+	if not r.ok():
+		printerr(r.errors)
+		return false
+	var spring := r.find_room(&"B").get_node_or_null("Spring") as RoomSpring
+	return spring != null and spring.rate == 60.0 and spring.emits == &"water"
+
+
+func test_old_door_has_no_track() -> bool:
+	var dir := "user://lv/old_door"
+	Fixture.write_valid(dir)
+	var path := Fixture.room_tscn(dir, "B")
+	var text := FileAccess.get_file_as_string(path)
+	text += '\n[node name="Door" type="Node2D" parent="."]\nposition = Vector2(10, 5)\nscript = ExtResource("old_door")\nsize = Vector2i(4, 20)\n'
+	var first := text.find("[node name=")
+	text = text.insert(first, '[ext_resource type="Script" path="res://addons/mm_level/room_door.gd" id="old_door"]\n\n')
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var r := _load(dir)
+	if not r.ok():
+		printerr(r.errors)
+		return false
+	var door := r.find_room(&"B").get_node_or_null("Door") as RoomDoor
+	return door != null and door.track == Vector2i.ZERO
