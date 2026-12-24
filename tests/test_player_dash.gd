@@ -189,3 +189,64 @@ func test_super_off_ledge_grace() -> bool:
 	var v := player.velocity
 	Input.action_release(&"jump")
 	return off and v.x > 570.0
+
+
+## Presses dash, waits out the press's late tick so the dash is frozen (held still, gravity off), and puts
+## the player at `at`; the burst then starts from there.
+func _dash_from(player: Player, at: Vector2) -> void:
+	await _b._hold([&"dash"], 2)
+	player.teleport(at)
+
+
+## The player's y as it passes x 305 (inside the blocks' span, past their face at 300 less half the box), or
+## INF if the dash stopped at the face.
+func _y_past_face(player: Player) -> float:
+	for i in 16:
+		await Fixture.frames(tree, 1)
+		if player.position.x > 305.0:
+			return player.position.y
+	return INF
+
+
+## Celeste's OnCollideH corner correction: a sideways dash clipping a corner by up to 4c slides past it,
+## down first. The block's bottom row 94 overlaps the top three rows of the box at y 100.
+func test_dash_nudges_under_corner() -> bool:
+	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 0, 40, 95))
+	await _dash_from(player, Vector2(240, 100))
+	var y := await _y_past_face(player)
+	return y >= 102.0 and y <= 104.5
+
+
+## The same over a block whose top row 105 overlaps the bottom three rows: it slides up.
+func test_dash_nudges_over_corner() -> bool:
+	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 105, 40, 30))
+	await _dash_from(player, Vector2(240, 100))
+	var y := await _y_past_face(player)
+	return y >= 95.5 and y <= 98.0
+
+
+## Celeste's OnCollideV corner correction: a down dash landing 2c onto the ledge's corner slips off it.
+func test_down_dash_slips_ledge() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	player.teleport(Vector2(102, 60))  # the dash starts in the air: one started on the floor never slips
+	Input.action_press(&"move_down")
+	await _b._hold([&"dash"], 2)
+	await Fixture.frames(tree, 14)
+	Input.action_release(&"move_down")
+	return player.position.x >= 104.0 and player.position.y > 140.0
+
+
+## Celeste's DashVFloorSnapDist: a sideways dash 3c above the floor snaps down onto it.
+func test_dash_floor_snap() -> bool:
+	var player := await _setup(["DASH IS 1"])
+	await _dash_from(player, Vector2(200, 189))
+	await Fixture.frames(tree, 4)
+	return player.position.y >= 191.5 and player._state == Player.State.DASH
+
+
+## A sideways ground dash into a gap it fits ducked ducks under it (Celeste's OnCollideH duck).
+func test_dash_ducks_under_gap() -> bool:
+	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 0, 60, 188))
+	await _b._hold([&"dash"], 1)
+	await Fixture.frames(tree, 14)
+	return player.position.x > 300.0 and player._ducking

@@ -100,6 +100,12 @@ const SUPER_WALL_JUMP_H := 378.0
 const SUPER_WALL_JUMP_SPEED := 386.0
 const SUPER_WALL_VAR_TIME := 0.25
 const WALL_JUMP_CHECK := 3
+## Celeste's DashCornerCorrection: a dash clipping a corner by up to DASH_CORNER cells slides past it. For
+## DASH_ATTACK_TIME after a sideways dash starts (DashAttackTime), the air within DASH_FLOOR_SNAP cells of a
+## floor snaps down onto it (DashVFloorSnapDist).
+const DASH_CORNER := 4
+const DASH_ATTACK_TIME := 0.3
+const DASH_FLOOR_SNAP := 3
 ## 100 cells per CLIMB charge.
 const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
@@ -180,6 +186,9 @@ var _max_fall := MAX_FALL
 ## dash can't also super it: Celeste's DashUpdate first runs the next frame).
 var _grace := 0.0
 var _dash_fresh := false
+## Dash-attack seconds left (the floor snap's window), and whether the running dash started on the floor.
+var _dash_attack := 0.0
+var _dash_on_floor := false
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -300,6 +309,7 @@ func touching() -> Array[StringName]:
 func _physics_process(delta: float) -> void:
 	if not (_state == State.DASH and _freeze >= delta / 2.0):  # Celeste's freeze stops its timers too
 		_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+		_dash_attack = maxf(_dash_attack - delta, 0.0)
 		for b: StringName in _refill_cooldown:
 			_refill_cooldown[b] = maxf(_refill_cooldown[b] - delta, 0.0)
 	if _lift > 0.0:
@@ -358,6 +368,7 @@ func _physics_process(delta: float) -> void:
 		State.CLIMB:
 			g = _update_climb(delta)
 	_corner_correction(delta)
+	_floor_snap()
 	_ultra()
 	gravity_scale = g
 	if not is_on_floor():
@@ -446,6 +457,8 @@ func _update_dash(delta: float) -> float:
 		_bore(_dash * DIG_SPEED * _dash_time)
 	elif not _crumbled:
 		_crumble_front()
+	if not _digging:
+		_dash_corner()
 	velocity = _dash * DIG_SPEED if _digging else _dash_vel
 	_dash_time -= delta
 	return 0.0
@@ -468,7 +481,7 @@ func _end_dash() -> Vector2:
 				f.y *= END_DASH_UP_MULT
 			end = to_world(f)
 		else:
-			end = velocity
+			end = _dash_vel  # a corner slip just before the end must not stop the fall
 		_auto_jump = true
 	if _rise != Vector2.ZERO:
 		_var_auto = not (_jumped_with and Input.is_action_pressed(_jumped_with))
@@ -566,6 +579,7 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		away = -_touched_side()
 		if away == Vector2.ZERO:
 			return false
+	_dash_attack = 0.0  # Celeste's jumps end the dash attack, and with it the floor snap
 	if (_state == State.DASH and not _digging and b.direction == Vector2.ZERO and gravity != Vector2i.ZERO
 			and not _dash_fresh and (_super() or _wallbounce())):
 		_jumped_with = input
@@ -629,6 +643,73 @@ func _wallbounce() -> bool:
 			_leave_dash()
 			return true
 	return false
+
+
+## Celeste's dash corner correction (OnCollideH, OnCollideV), on a burst tick. Sideways and blocked where this
+## tick's move ends (Celeste corrects mid-move; a tick later would stall a tick): on the floor where the duck
+## box fits there, duck under; else shift 1..DASH_CORNER cells along gravity (down first) to where it and the
+## move's end are clear. Down onto a floor, for a dash not started on one:
+## shift 1..DASH_CORNER cells sideways (the side it leans first) to clear air with no floor under it.
+func _dash_corner() -> void:
+	var world := get_world_node()
+	var size := Vector2(body_size)
+	var f := to_frame(_dash_vel)
+	var at := global_position
+	var centres := PackedVector2Array()
+	if f.y == 0.0 and f.x != 0.0:
+		var ahead := to_world(Vector2(f.x * get_physics_process_delta_time(), 0))
+		if world.probe_boxes([at + ahead], [size], BLOCKS)[0] == 0:
+			return
+		var duck_at := at + gravity_frame * DUCK_DROP + ahead
+		if (is_on_floor() and not _ducking
+				and world.probe_boxes([duck_at], [Vector2(_turned(DUCK_SIZE))], BLOCKS)[0] == 0):
+			_duck()
+			return
+		for i in range(1, DASH_CORNER + 1):
+			for s: float in [1.0, -1.0]:
+				var o := gravity_frame * i * s
+				centres.append_array([at + o, at + o + ahead])
+	elif f.y > 0.0 and not _dash_on_floor:
+		if world.probe_boxes([at + gravity_frame], [size], BLOCKS)[0] == 0:
+			return
+		var sides: Array[float] = []
+		if f.x <= 0.0:
+			sides.append(-1.0)
+		if f.x >= 0.0:
+			sides.append(1.0)
+		for s in sides:
+			for i in range(1, DASH_CORNER + 1):
+				var o := to_world(Vector2(i * s, 0))
+				centres.append_array([at + o, at + o + gravity_frame])
+	if centres.is_empty():
+		return
+	var sizes := PackedVector2Array()
+	sizes.resize(centres.size())
+	sizes.fill(size)
+	var blocked := world.probe_boxes(centres, sizes, BLOCKS)
+	for k in range(0, blocked.size(), 2):
+		if blocked[k] == 0 and blocked[k + 1] == 0:
+			teleport(centres[k] if f.y == 0.0 else centres[k + 1])
+			return
+
+
+## Celeste's dash floor snap: within the dash-attack window after a sideways dash, in the air and not rising,
+## a floor within DASH_FLOOR_SNAP cells pulls the player down onto it.
+func _floor_snap() -> void:
+	if (_dash_attack <= 0.0 or gravity == Vector2i.ZERO or is_on_floor() or _fall_speed() < 0.0
+			or to_frame(_last_dash).y != 0.0):
+		return
+	var centres := PackedVector2Array()
+	for k in range(1, DASH_FLOOR_SNAP + 2):
+		centres.append(global_position + gravity_frame * k)
+	var sizes := PackedVector2Array()
+	sizes.resize(centres.size())
+	sizes.fill(Vector2(body_size))
+	var blocked := get_world_node().probe_boxes(centres, sizes, BLOCKS)
+	for k in DASH_FLOOR_SNAP:
+		if blocked[k] == 0 and blocked[k + 1] == 1:
+			teleport(centres[k])
+			return
 
 
 ## Ends the running dash for a super or wallbounce: none of _end_dash's carry, and no paused rise resumes.
@@ -767,6 +848,7 @@ func _start_dash(d: Vector2, dig: bool) -> void:
 		_rise = gravity_frame * minf((velocity - d * velocity.dot(d)).dot(gravity_frame), 0.0)
 	_before_dash = velocity
 	_dash_fresh = true
+	_dash_on_floor = is_on_floor()
 	_set_state(State.DASH)
 	_dash = d
 	_freeze = DASH_FREEZE
@@ -793,6 +875,7 @@ func _begin_burst() -> void:
 		v = Vector2(v.x * DASH_SLIDE_MULT, 0)
 		_duck()
 	_dash_vel = to_world(v)
+	_dash_attack = DASH_ATTACK_TIME
 	var side := to_frame(_dash).x
 	if side != 0.0:
 		facing = int(signf(to_world(Vector2(side, 0)).dot(_walk_axis())))
