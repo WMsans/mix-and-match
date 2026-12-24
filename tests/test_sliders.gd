@@ -284,3 +284,34 @@ func test_jump_needs_door() -> bool:
 	player.teleport(Vector2(116, 192))  # onto the door
 	await Fixture.frames(tree, 10)
 	return _expect(on_rock, 0, "charges on rock") and _expect(player.jump_state.charges, 1, "charges on the door")
+
+
+func test_chain_pinned_words_stop_door() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var b := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
+	var a := words.add_word(&"SAND", Vector2(180, FLOOR_Y - 8), &"A")  # box x 180..196, 4 short of b
+	_rules(["DOOR IS LEFT"])
+	var deepest := INF
+	var overlap := -INF
+	for i in 180:
+		await tree.physics_frame
+		deepest = minf(deepest, minf(a.position.x, b.position.x) - 8.0)
+		overlap = maxf(overlap, (b.position.x + 8.0) - (a.position.x - 8.0))
+	return (_expect(deepest > 159.9, true, "leftmost word edge %.2f (rock at < 160)" % deepest)
+		and _expect(overlap <= 1.0, true, "words overlap %.2f" % overlap)
+		and _expect(door.rect.position.x >= 192 and door.rect.position.x <= 194, true, "door x %d" % door.rect.position.x))
+
+
+func test_chain_pushes_two_words() -> bool:
+	_setup()
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var b := words.add_word(&"ROCK", Vector2(140, FLOOR_Y - 8), &"A")  # box x 140..156
+	var a := words.add_word(&"SAND", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 240)
+	# the door ends at x 140: a flush against it (centre 132), b flush against a (centre 116)
+	return (_expect(door.offset(), -60, "door offset")
+		and _expect(absf(a.position.x - 132.0) <= 1.0, true, "a x %.2f" % a.position.x)
+		and _expect(absf(b.position.x - 116.0) <= 1.0, true, "b x %.2f" % b.position.x))

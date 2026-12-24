@@ -104,7 +104,8 @@ func _slide(s: ObjectSlider, delta: float) -> void:
 		s.fraction -= 1.0
 
 
-## One cell step of `s` and the bodies it moves: those in the cells it steps into are pushed, those
+## One cell step of `s` and the bodies it moves: those in the cells it steps into are pushed (and what
+## they run into, down the chain), those
 ## resting on its top (the side away from the floor) ride along; either kind moves only where it fits
 ## among the cells. False, nothing moved, when a word in its way has no room (it never pins a word into
 ## terrain) or its cells can't move. A player with no room is crushed and the step goes on.
@@ -112,31 +113,45 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	var ahead := _side(s.rect, step)
 	var top := _side(s.rect, -_floor) if _floor != Vector2i.ZERO else Rect2()
 	var pushed: Array[PixelRigidBody] = []
-	var riders: Array[PixelRigidBody] = []
+	var rest: Array[PixelRigidBody] = []
 	for b in bodies():
 		var box := _box(b)
 		if box.intersects(Rect2(s.rect)):
 			continue  # already inside it: crushed, or stuck where it was placed
 		if box.intersects(ahead):
 			pushed.append(b)
-		elif top.has_area() and box.intersects(top):
+		else:
+			rest.append(b)
+	# A chain: a pushed body pushes every body its moved box runs into, and so on.
+	var i := 0
+	while i < pushed.size():
+		var moved := _box(pushed[i])
+		moved.position += Vector2(step)
+		for b in rest.duplicate():
+			if moved.intersects(_box(b)):
+				pushed.append(b)
+				rest.erase(b)
+		i += 1
+	var riders: Array[PixelRigidBody] = []
+	for b in rest:
+		if top.has_area() and _box(b).intersects(top):
 			riders.append(b)
 	var blocked := _blocked(pushed, step)
-	for i in pushed.size():
-		if blocked[i] and pushed[i] != player:
+	for j in pushed.size():
+		if blocked[j] and pushed[j] != player:
 			return false
 	if not world.move_cells(grown, s.material, step):
 		return false
 	s.rect.position += step
-	for i in pushed.size():
-		if blocked[i]:
+	for j in pushed.size():
+		if blocked[j]:
 			player_crushed.emit()
 		else:
-			pushed[i].teleport(pushed[i].global_position + Vector2(step))
+			pushed[j].teleport(pushed[j].global_position + Vector2(step))
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
-	for i in riders.size():
-		if not blocked[i]:
-			riders[i].teleport(riders[i].global_position + Vector2(step))
+	for j in riders.size():
+		if not blocked[j]:
+			riders[j].teleport(riders[j].global_position + Vector2(step))
 	return true
 
 
