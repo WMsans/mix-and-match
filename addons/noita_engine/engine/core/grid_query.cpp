@@ -25,40 +25,48 @@ struct Cells {
 };
 }  // namespace
 
-bool cell_blocks(const WorldGrid& grid, int x, int y, uint32_t mask) {
+bool in_walls(const Walls& walls, int x, int y) {
+	// ponytail: every wall per cell; a spatial index if rooms ever hold many static boxes.
+	for (const CellRect& r : walls)
+		if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true;
+	return false;
+}
+
+bool cell_blocks(const WorldGrid& grid, int x, int y, uint32_t mask, const Walls& walls) {
+	if (in_walls(walls, x, y)) return true;
 	Cell c{};
 	if (!grid.get(x, y, c)) return true;
 	if (c.flags & FLAG_BODY) return false;
 	return (class_bit(grid.materials().query_class(c.mat)) & mask) != 0;
 }
 
-bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask) {
+bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask, const Walls& walls) {
 	const Cells c(x, y, w, h);
 	for (int cy = c.y0; cy <= c.y1; ++cy)
 		for (int cx = c.x0; cx <= c.x1; ++cx)
-			if (cell_blocks(grid, cx, cy, mask)) return true;
+			if (cell_blocks(grid, cx, cy, mask, walls)) return true;
 	return false;
 }
 
-int box_sides(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask) {
+int box_sides(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask, const Walls& walls) {
 	const Cells c(x, y, w, h);
 	int sides = 0;
 	for (int cx = c.x0; cx <= c.x1; ++cx) {
-		if (cell_blocks(grid, cx, c.y1 + 1, mask)) sides |= SIDE_FLOOR;
-		if (cell_blocks(grid, cx, c.y0 - 1, mask)) sides |= SIDE_CEILING;
+		if (cell_blocks(grid, cx, c.y1 + 1, mask, walls)) sides |= SIDE_FLOOR;
+		if (cell_blocks(grid, cx, c.y0 - 1, mask, walls)) sides |= SIDE_CEILING;
 	}
 	for (int cy = c.y0; cy <= c.y1; ++cy) {
-		if (cell_blocks(grid, c.x0 - 1, cy, mask)) sides |= SIDE_LEFT;
-		if (cell_blocks(grid, c.x1 + 1, cy, mask)) sides |= SIDE_RIGHT;
+		if (cell_blocks(grid, c.x0 - 1, cy, mask, walls)) sides |= SIDE_LEFT;
+		if (cell_blocks(grid, c.x1 + 1, cy, mask, walls)) sides |= SIDE_RIGHT;
 	}
 	return sides;
 }
 
 BoxSweep sweep_box(const WorldGrid& grid, float x0, float y0, float x1, float y1, int w, int h,
-                   uint32_t mask) {
+                   uint32_t mask, const Walls& walls) {
 	BoxSweep r;
 	float x = x0, y = y0;
-	auto free_at = [&](float bx, float by) { return !box_blocked(grid, bx, by, w, h, mask); };
+	auto free_at = [&](float bx, float by) { return !box_blocked(grid, bx, by, w, h, mask, walls); };
 
 	// Horizontal.
 	const float dx = x1 - x0;
@@ -93,7 +101,7 @@ BoxSweep sweep_box(const WorldGrid& grid, float x0, float y0, float x1, float y1
 
 	r.x = x;
 	r.y = y;
-	r.sides = box_sides(grid, x, y, w, h, mask);
+	r.sides = box_sides(grid, x, y, w, h, mask, walls);
 	return r;
 }
 

@@ -727,6 +727,18 @@ void PhysicsWorld::remove_static_box(int id) {
 	boxes[(size_t)id].reset();
 }
 
+Walls PhysicsWorld::walls(float dx, float dy) const {
+	Walls out;
+	const bool moving = dx != 0 || dy != 0;
+	for (const auto& box : boxes) {
+		if (!box) continue;
+		const bool one_way = box->pass_x != 0 || box->pass_y != 0;
+		if (one_way && !(moving && dx * box->pass_x + dy * box->pass_y <= 0)) continue;
+		out.push_back({(int)box->x0, (int)box->y0, (int)box->x1 - 1, (int)box->y1 - 1});
+	}
+	return out;
+}
+
 // Only box shapes have user data and pre-solve events, so one of a and b is a box.
 bool PhysicsWorld::box_keeps(b2ShapeId a, b2ShapeId b) {
 	const StaticBox* box = static_cast<const StaticBox*>(b2Shape_GetUserData(a));

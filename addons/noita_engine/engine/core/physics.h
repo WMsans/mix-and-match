@@ -8,6 +8,7 @@
 #include "box2d/box2d.h"
 #include "cell.h"
 #include "coords.h"
+#include "grid_query.h"
 #include "outline.h"
 
 class WorldGrid;
@@ -139,6 +140,10 @@ public:
 	// above. Returns an id >= 0.
 	int add_static_box(int x, int y, int w, int h, int pass_x, int pass_y);
 	void remove_static_box(int id);  // no-op for an unknown id
+	// The static boxes a grid query moving (dx, dy) meets, as walls: every two-way box, and a
+	// one-way box when the query moves against its pass direction or across it. A direction-less
+	// query, (0, 0), meets no one-way box.
+	Walls walls(float dx, float dy) const;
 
 	const std::vector<BodyHit>& hits() const { return hits_; }
 	std::vector<int> take_left_world();  // handles whose chunk unloaded since the last call

@@ -217,6 +217,8 @@ class PixelWorld : public Node2D {
 	void hide_light_overlay();
 	void free_light_overlay();
 	void reset_light_stats();
+	// The static boxes a grid query with p_mask moving p_dir (world space) treats as solid cells.
+	Walls walls(int p_mask, const Vector2 &p_dir) const;
 
 protected:
 	static void _bind_methods();
@@ -406,6 +408,9 @@ public:
 	// A Box2D wall over the rect that bodies meet and cells pass (a grate); id >= 0, or -1 for
 	// an empty rect or before _ready. A non-zero p_pass_dir lets bodies through travelling that
 	// way: a body touches it only while its centre is past the box's far edge in p_pass_dir.
+	// raycast, sweep_boxes and probe_boxes with RAY_SOLID see it as solid cells (a ray hit with
+	// an empty "material"); a one-way box only for a ray or sweep moving against or across
+	// p_pass_dir, never for a probe.
 	int add_static_box(const Rect2i &p_rect, const Vector2i &p_pass_dir);
 	void remove_static_box(int p_id);
 	// Hits on terrain carry "position", "material", "normal" (cells) and a null "collider";

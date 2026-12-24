@@ -1519,6 +1519,11 @@ void PixelWorld::remove_static_box(int p_id) {
 	if (physics) physics->remove_static_box(p_id);
 }
 
+Walls PixelWorld::walls(int p_mask, const Vector2 &p_dir) const {
+	if (!physics || !(p_mask & RAY_SOLID)) return {};
+	return physics->walls(p_dir.x, p_dir.y);
+}
+
 PackedByteArray PixelWorld::get_cells(const Rect2i &p_rect) const {
 	PackedByteArray out;
 	if (!grid || p_rect.size.x <= 0 || p_rect.size.y <= 0) return out;
@@ -1623,7 +1628,7 @@ Dictionary PixelWorld::raycast(const Vector2 &p_from, const Vector2 &p_to, int p
 	if (!grid || !p_from.is_finite() || !p_to.is_finite()) return out;
 	const Transform2D to_world = get_global_transform().affine_inverse();
 	const Vector2 from = to_world.xform(p_from), to = to_world.xform(p_to);
-	const RayHit hit = ::raycast(*grid, from.x, from.y, to.x, to.y, (uint32_t)p_mask & 15u);
+	const RayHit hit = ::raycast(*grid, from.x, from.y, to.x, to.y, (uint32_t)p_mask & 15u, walls(p_mask, to - from));
 	const float grid_distance =
 	    hit.hit ? (Vector2(hit.x + 0.5f, hit.y + 0.5f) - from).length() - 0.5f : INFINITY;
 
@@ -1640,7 +1645,7 @@ Dictionary PixelWorld::raycast(const Vector2 &p_from, const Vector2 &p_to, int p
 	}
 	if (!hit.hit) return out;
 	out["position"] = Vector2i(hit.x, hit.y);
-	out["material"] = hit.unloaded ? StringName() : StringName(table.name_of(hit.mat).c_str());
+	out["material"] = hit.unloaded || hit.wall ? StringName() : StringName(table.name_of(hit.mat).c_str());
 	out["normal"] = Vector2i(hit.nx, hit.ny);
 	out["collider"] = Variant();
 	return out;
@@ -1663,7 +1668,8 @@ Dictionary PixelWorld::sweep_boxes(const PackedVector2Array &p_from, const Packe
 	PackedInt32Array stopped, sides;
 	for (int i = 0; i < p_from.size(); ++i) {
 		const Vector2 from = to_world.xform(p_from[i]), to = to_world.xform(p_to[i]);
-		const BoxSweep swept = sweep_box(*grid, from.x, from.y, to.x, to.y, w[(size_t)i], h[(size_t)i], mask);
+		const BoxSweep swept =
+		    sweep_box(*grid, from.x, from.y, to.x, to.y, w[(size_t)i], h[(size_t)i], mask, walls(p_mask, to - from));
 		// Back to the caller's space: the queries take and return global, like `raycast`.
 		positions.push_back(to_global.xform(Vector2(swept.x, swept.y)));
 		stopped.push_back((swept.stopped_x ? STOPPED_X : 0) | (swept.stopped_y ? STOPPED_Y : 0));
@@ -1683,9 +1689,10 @@ PackedByteArray PixelWorld::probe_boxes(const PackedVector2Array &p_centres, con
 	if (!read_query_sizes("probe_boxes", p_sizes, p_centres.size(), w, h)) return out;
 	const Transform2D to_world = get_global_transform().affine_inverse();
 	const uint32_t mask = (uint32_t)p_mask & 15u;
+	const Walls boxes = walls(p_mask, Vector2());
 	for (int i = 0; i < p_centres.size(); ++i) {
 		const Vector2 centre = to_world.xform(p_centres[i]);
-		out.push_back(box_blocked(*grid, centre.x, centre.y, w[(size_t)i], h[(size_t)i], mask) ? 1 : 0);
+		out.push_back(box_blocked(*grid, centre.x, centre.y, w[(size_t)i], h[(size_t)i], mask, boxes) ? 1 : 0);
 	}
 	return out;
 }

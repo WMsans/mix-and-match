@@ -105,3 +105,46 @@ func test_remove_box() -> bool:
 	world.remove_static_box(id)
 	await Fixture.frames(tree, 60)
 	return rested and body.global_position.y > FLOOR_Y - 10
+
+
+## The grid queries see a box with RAY_SOLID: a ray, a sweep and a probe all stop at a two-way box.
+func test_queries_hit_two_way_box() -> bool:
+	var world := _world()
+	world.add_static_box(BOX, Vector2i.ZERO)
+	var ray: Dictionary = world.raycast(Vector2(72.5, 30.5), Vector2(72.5, 110.5), PixelWorld.RAY_SOLID)
+	var swept: Dictionary = world.sweep_boxes([Vector2(72, 30)], [Vector2(72, 110)], [Vector2(16, 8)], PixelWorld.RAY_SOLID)
+	var probes := world.probe_boxes([Vector2(72, 62), Vector2(72, 40), Vector2(72, 62)],
+			[Vector2(8, 8), Vector2(8, 8), Vector2(8, 8)], PixelWorld.RAY_SOLID)
+	var liquid := world.probe_boxes([Vector2(72, 62)], [Vector2(8, 8)], PixelWorld.RAY_LIQUID)
+	return (_expect(ray.get("position"), Vector2i(72, BOX.position.y), "ray hit")
+		and _expect(ray.get("collider"), null, "ray collider")
+		and _expect(swept["position"][0], Vector2(72, BOX.position.y - 4), "sweep end")
+		and _expect(swept["stopped"][0] & PixelWorld.STOPPED_Y, PixelWorld.STOPPED_Y, "sweep stopped")
+		and _expect(swept["sides"][0] & PixelWorld.SIDE_FLOOR, PixelWorld.SIDE_FLOOR, "sweep floor side")
+		and _expect(probes, PackedByteArray([1, 0, 1]), "probes")
+		and _expect(liquid, PackedByteArray([0]), "probe without RAY_SOLID"))
+
+
+## A one-way box counts only against its pass direction (sideways counts too), never for a probe.
+func test_queries_respect_one_way_box() -> bool:
+	var world := _world()
+	world.add_static_box(BOX, DOWN)
+	var down: Dictionary = world.raycast(Vector2(72.5, 30.5), Vector2(72.5, 125.5), PixelWorld.RAY_SOLID)
+	var up: Dictionary = world.raycast(Vector2(72.5, 100.5), Vector2(72.5, 30.5), PixelWorld.RAY_SOLID)
+	var side: Dictionary = world.raycast(Vector2(20.5, 61.5), Vector2(120.5, 61.5), PixelWorld.RAY_SOLID)
+	var swept: Dictionary = world.sweep_boxes([Vector2(72, 30), Vector2(72, 100)], [Vector2(72, 116), Vector2(72, 30)],
+			[Vector2(16, 8), Vector2(16, 8)], PixelWorld.RAY_SOLID)
+	var probe := world.probe_boxes([Vector2(72, 62)], [Vector2(8, 8)], PixelWorld.RAY_SOLID)
+	return (_expect(down.get("position"), Vector2i(72, FLOOR_Y), "down ray passes to the floor")
+		and _expect(up.get("position"), Vector2i(72, BOX.end.y - 1), "up ray hit")
+		and _expect(side.get("position"), Vector2i(BOX.position.x, 61), "sideways ray hit")
+		and _expect(swept["position"][0], Vector2(72, 116), "down sweep passes")
+		and _expect(swept["position"][1], Vector2(72, BOX.end.y + 4), "up sweep stops")
+		and _expect(probe, PackedByteArray([0]), "probe ignores one-way"))
+
+
+func _expect(actual: Variant, expected: Variant, what: String) -> bool:
+	if actual == expected:
+		return true
+	printerr("%s: expected %s, got %s" % [what, expected, actual])
+	return false
