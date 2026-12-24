@@ -61,7 +61,7 @@ public:
 	float get_restitution() const { return restitution; }
 
 	// The shape when there is no texture: an unstamped box, which is how a character body is made.
-	// Read at join; setting it on a joined body warns and keeps the shape it has.
+	// A joined box takes a new size live; a joined textured body warns and keeps its shape.
 	void set_body_size(const Vector2i &p_value);
 	Vector2i get_body_size() const { return body_size; }
 	// 0 = from pixels; get_mass() is the effective Box2D mass.
@@ -102,6 +102,13 @@ public:
 		apply_props();
 	}
 	int get_proxy_step_height() const { return props.proxy_step_height; }
+	// The side the cell proxies treat as the floor, a cardinal (default (0, 1), down).
+	void set_proxy_floor(const Vector2i &p_value) {
+		props.floor_x = p_value.x;
+		props.floor_y = p_value.y;
+		apply_props();
+	}
+	Vector2i get_proxy_floor() const { return Vector2i(props.floor_x, props.floor_y); }
 	void set_can_sleep(bool p_value) {
 		props.can_sleep = p_value;
 		apply_props();

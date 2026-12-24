@@ -201,10 +201,26 @@ void PhysicsWorld::set_props(int handle, const BodyProps& props) {
 	std::vector<b2ShapeId> shapes((size_t)b2Body_GetShapeCount(body.id));
 	const int n = b2Body_GetShapes(body.id, shapes.data(), (int)shapes.size());
 	for (int i = 0; i < n; ++i) b2Shape_SetFilter(shapes[i], filter);
-	if (props.cell_proxies != old.cell_proxies || props.proxy_step_height != old.proxy_step_height) {
+	if (props.cell_proxies != old.cell_proxies || props.proxy_step_height != old.proxy_step_height ||
+	    props.floor_x != old.floor_x || props.floor_y != old.floor_y) {
 		destroy_proxies(body);
 		if (props.cell_proxies) create_proxies(body, handle);
 	}
+	b2Body_SetAwake(body.id, true);
+}
+
+void PhysicsWorld::resize_box(int handle, int w, int h) {
+	if (!has_body(handle) || w <= 0 || h <= 0) return;
+	Body& body = *bodies[(size_t)handle];
+	b2ShapeId shape;
+	if (!body.pixels.empty() || (body.w == w && body.h == h) || b2Body_GetShapes(body.id, &shape, 1) != 1) return;
+	wake_footprint(body);
+	const b2Polygon box = b2MakeBox(w * 0.5f, h * 0.5f);
+	b2Shape_SetPolygon(shape, &box);  // leaves the mass as it was
+	body.w = w;
+	body.h = h;
+	destroy_proxies(body);
+	if (body.props.cell_proxies) create_proxies(body, handle);
 	b2Body_SetAwake(body.id, true);
 }
 
@@ -445,10 +461,10 @@ void PhysicsWorld::step() {
 	stats_.physics_ms = ms_since(start);
 }
 
-// The nearest blocking cells around the box: the highest floor within FOOT_REACH under any
-// column, the lowest ceiling and the nearest wall column within PROXY_REACH (walls only count
-// above proxy_step_height). The floor proxy sits at the real floor, not at the box's feet, so
-// walking down a slope or off a ledge still falls to the ground.
+// The nearest blocking cells around the box: the nearest floor within FOOT_REACH, the other
+// sides within PROXY_REACH, where the floor is the props' floor side and the walls beside it
+// only count beyond proxy_step_height from it. The floor proxy sits at the real floor, not at
+// the box's feet, so walking down a slope or off a ledge still falls to the ground.
 void PhysicsWorld::place_proxies(Body& body) {
 	constexpr int FOOT_REACH = 4, PROXY_REACH = 2;
 	constexpr uint32_t BLOCKS = RAY_SOLID | RAY_POWDER;
@@ -456,28 +472,31 @@ void PhysicsWorld::place_proxies(Body& body) {
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	const int x0 = (int)std::floor(p.x - body.w * 0.5f + 1e-4f), x1 = (int)std::floor(p.x + body.w * 0.5f - 1e-4f);
 	const int y0 = (int)std::floor(p.y - body.h * 0.5f + 1e-4f), y1 = (int)std::floor(p.y + body.h * 0.5f - 1e-4f);
+	const int fx = body.props.floor_x, fy = body.props.floor_y, step = body.props.proxy_step_height;
 	auto row_blocked = [&](int y) {
-		for (int x = x0; x <= x1; ++x)
+		for (int x = x0 + (fx < 0 ? step : 0); x <= x1 - (fx > 0 ? step : 0); ++x)
 			if (cell_blocks(grid, x, y, BLOCKS)) return true;
 		return false;
 	};
 	auto column_blocked = [&](int x) {
-		for (int y = y0; y <= y1 - body.props.proxy_step_height; ++y)
+		for (int y = y0 + (fy < 0 ? step : 0); y <= y1 - (fy > 0 ? step : 0); ++y)
 			if (cell_blocks(grid, x, y, BLOCKS)) return true;
 		return false;
 	};
+	const int below = fy > 0 ? FOOT_REACH : PROXY_REACH, above = fy < 0 ? FOOT_REACH : PROXY_REACH;
+	const int left = fx < 0 ? FOOT_REACH : PROXY_REACH, right = fx > 0 ? FOOT_REACH : PROXY_REACH;
 	int floor_row = y1 + 1;
-	while (floor_row <= y1 + FOOT_REACH && !row_blocked(floor_row)) ++floor_row;
-	set_proxy(body, 0, floor_row <= y1 + FOOT_REACH, p.x, (float)floor_row);
+	while (floor_row <= y1 + below && !row_blocked(floor_row)) ++floor_row;
+	set_proxy(body, 0, floor_row <= y1 + below, p.x, (float)floor_row);
 	int ceiling_row = y0 - 1;
-	while (ceiling_row >= y0 - PROXY_REACH && !row_blocked(ceiling_row)) --ceiling_row;
-	set_proxy(body, 1, ceiling_row >= y0 - PROXY_REACH, p.x, (float)(ceiling_row + 1));
+	while (ceiling_row >= y0 - above && !row_blocked(ceiling_row)) --ceiling_row;
+	set_proxy(body, 1, ceiling_row >= y0 - above, p.x, (float)(ceiling_row + 1));
 	int left_col = x0 - 1;
-	while (left_col >= x0 - PROXY_REACH && !column_blocked(left_col)) --left_col;
-	set_proxy(body, 2, left_col >= x0 - PROXY_REACH, (float)(left_col + 1), p.y);
+	while (left_col >= x0 - left && !column_blocked(left_col)) --left_col;
+	set_proxy(body, 2, left_col >= x0 - left, (float)(left_col + 1), p.y);
 	int right_col = x1 + 1;
-	while (right_col <= x1 + PROXY_REACH && !column_blocked(right_col)) ++right_col;
-	set_proxy(body, 3, right_col <= x1 + PROXY_REACH, (float)right_col, p.y);
+	while (right_col <= x1 + right && !column_blocked(right_col)) ++right_col;
+	set_proxy(body, 3, right_col <= x1 + right, (float)right_col, p.y);
 }
 
 void PhysicsWorld::set_proxy(Body& body, int side, bool on, float x, float y) {
@@ -491,10 +510,15 @@ void PhysicsWorld::set_proxy(Body& body, int side, bool on, float x, float y) {
 // The proxies: kinematic segments parked by place_proxies. Same positive group as their body
 // (always collide), mask 0 (nothing else), no friction (game code owns movement feel).
 void PhysicsWorld::create_proxies(Body& body, int handle) {
-	const float half_w = body.w * 0.5f, half_h = body.h * 0.5f;
-	const float wall_bottom = std::max(-half_h + 1.0f, half_h - (float)body.props.proxy_step_height);
-	const b2Segment segments[4] = {{{-half_w, 0}, {half_w, 0}}, {{-half_w, 0}, {half_w, 0}},
-	                               {{0, -half_h}, {0, wall_bottom}}, {{0, -half_h}, {0, wall_bottom}}};
+	// A wall beside the floor stops proxy_step_height short of it (keeping at least one cell).
+	auto span = [&](float half, int floor) {
+		const float open = std::min((float)body.props.proxy_step_height, 2.0f * half - 1.0f);
+		return std::pair<float, float>{floor < 0 ? -half + open : -half, floor > 0 ? half - open : half};
+	};
+	const auto [left, right] = span(body.w * 0.5f, body.props.floor_x);
+	const auto [top, bottom] = span(body.h * 0.5f, body.props.floor_y);
+	const b2Segment segments[4] = {{{left, 0}, {right, 0}}, {{left, 0}, {right, 0}},
+	                               {{0, top}, {0, bottom}}, {{0, top}, {0, bottom}}};
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	for (int side = 0; side < 4; ++side) {
 		b2BodyDef pd = b2DefaultBodyDef();

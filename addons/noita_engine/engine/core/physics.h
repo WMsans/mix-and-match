@@ -24,6 +24,9 @@ struct BodyProps {
 	float gravity_x = 0, gravity_y = 1;  // direction; the pull is this x gravity x gravity_scale
 	bool cell_proxies = false;
 	int proxy_step_height = 0;
+	// The side the proxies treat as the floor, a cardinal: it gets the long foot reach, and the
+	// walls beside it leave proxy_step_height cells open at that end.
+	int floor_x = 0, floor_y = 1;
 };
 
 // A body's pixels and spawn pose. Box2D works in cells (see PhysicsWorld), y down.
@@ -93,6 +96,8 @@ public:
 	int add_body(const BodyDef& def);
 	// Live: applies to the running b2Body and rebuilds the filter and proxies as needed.
 	void set_props(int handle, const BodyProps& props);
+	// Live: a new w x h for an unstamped box body (a character turning); its mass is kept.
+	void resize_box(int handle, int w, int h);
 	const BodyProps& props(int handle) const;
 	// The pose recorded at the start of the last step.
 	b2Vec2 previous_position(int handle) const;

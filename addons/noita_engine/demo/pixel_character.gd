@@ -6,18 +6,40 @@ extends PixelRigidBody
 ## CharacterBody2D: read `velocity`, change it, write it back each physics frame. It draws
 ## nothing; add sprites as children. Units are cells and seconds.
 
-## The hitbox. Changing it before the character joins changes the body.
+## How far a turning hitbox looks for room.
+const FIT_REACH := 16
+
+## The hitbox, standing upright. Standing on a side wall turns it (see `floor_dir`).
 @export var hitbox_size: Vector2i = Vector2i(8, 16):
 	set(value):
 		hitbox_size = value
-		body_size = value
+		body_size = _turned(value)
 
 ## Ledges up to this many cells high are walked up; it is also how far the feet reach down
-## for the floor snap, and the bottom rows the cell proxies leave open.
+## for the floor snap, and the rows at the floor end the cell proxies' walls leave open.
 @export var step_height: int = 3:
 	set(value):
 		step_height = value
 		proxy_step_height = value
+
+## The side the character stands on: (0, 1) down, another cardinal, or (0, 0) with no gravity
+## (it then keeps its last orientation). A horizontal floor turns `body_size` sideways; if the
+## turned box doesn't fit, the character moves to the nearest spot where it does. The pull
+## itself is `gravity_direction`'s.
+var floor_dir := Vector2i(0, 1):
+	set(value):
+		floor_dir = value
+		if value == Vector2i.ZERO:
+			return
+		_frame = value
+		proxy_floor = value
+		var size := _turned(hitbox_size)
+		if size != body_size:
+			_fit(size)
+			body_size = size
+
+## The last non-zero floor_dir: the frame walls, ceiling and unsticking are read in.
+var _frame := Vector2i(0, 1)
 
 # What the last tick found. CharacterSystem writes these; the queries below read them.
 var _floor := false
@@ -82,6 +104,35 @@ func get_submerged_fraction() -> float:
 
 func get_liquid_material() -> StringName:
 	return _liquid
+
+
+func _turned(size: Vector2i) -> Vector2i:
+	return size if _frame.x == 0 else Vector2i(size.y, size.x)
+
+
+## A joined character whose box of `size` would overlap blocking cells moves to the nearest
+## free spot 1..FIT_REACH cells away along either axis, against the floor first; it stays put
+## when there is none (CharacterSystem then digs it out).
+func _fit(size: Vector2i) -> void:
+	var world := get_world_node()
+	if _system == null or world == null:
+		return
+	var at := get_body_position()
+	var box := Vector2(size)
+	if world.probe_boxes([at], [box], CharacterSystem.BLOCKS)[0] == 0:
+		return
+	var up := -Vector2(_frame)
+	var dirs := [up, -up, up.orthogonal(), -up.orthogonal()]
+	var spots := PackedVector2Array()
+	var boxes := PackedVector2Array()
+	for k in range(1, FIT_REACH + 1):
+		for d: Vector2 in dirs:
+			spots.append(at + d * k)
+			boxes.append(box)
+	var blocked := world.probe_boxes(spots, boxes, CharacterSystem.BLOCKS)
+	var free := blocked.find(0)
+	if free >= 0:
+		teleport(spots[free])
 
 
 func _on_joined() -> void:

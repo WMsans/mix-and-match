@@ -9,6 +9,9 @@ extends Node
 ## Every step is one batched C++ query over all characters (plus at most one more when a
 ## character has to be dug out), so the number of calls does not grow with the character count.
 ## The behaviour itself lives here, not in C++.
+##
+## Each character is read in its own frame: its floor is the side `floor_dir` points to, its walls
+## the two sides across it. With no floor_dir (no gravity) it has no floor, so no step-up or snap.
 
 # Thresholds and limits, from the old C++ creature pass.
 const SPLASH_SPEED := 60.0  # cells/s: entering liquid faster than this throws a splash
@@ -21,6 +24,10 @@ const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 const SOLID := PixelWorld.RAY_SOLID
 const FLOOR := PixelWorld.SIDE_FLOOR
 const CEILING := PixelWorld.SIDE_CEILING
+const LEFT := PixelWorld.SIDE_LEFT
+const RIGHT := PixelWorld.SIDE_RIGHT
+## World SIDE_* bit -> the direction it faces.
+const SIDE_DIRS := {FLOOR: Vector2i(0, 1), CEILING: Vector2i(0, -1), LEFT: Vector2i(-1, 0), RIGHT: Vector2i(1, 0)}
 
 ## Time the last tick's handler took, in microseconds. The bench reports it.
 var last_tick_usec := 0
@@ -38,6 +45,40 @@ static func of(world: PixelWorld) -> CharacterSystem:
 	system.name = "CharacterSystem"
 	world.add_child(system)
 	return system
+
+
+## World SIDE_* bits -> the character's own: FLOOR is the side `floor_dir` points to, CEILING
+## its opposite, LEFT and RIGHT the other two in screen order (left/right, or up/down for a floor
+## on a side wall). A zero floor_dir reads as down.
+static func local_sides(world_sides: int, floor_dir: Vector2i) -> int:
+	var f := floor_dir if floor_dir != Vector2i.ZERO else Vector2i(0, 1)
+	var out := 0
+	for bit: int in SIDE_DIRS:
+		if world_sides & bit:
+			var d: Vector2i = SIDE_DIRS[bit]
+			out |= FLOOR if d == f else CEILING if d == -f else LEFT if d.x + d.y < 0 else RIGHT
+	return out
+
+
+## The axis the character walks along, positive towards its RIGHT side.
+static func _across(frame: Vector2i) -> Vector2:
+	return Vector2(1, 0) if frame.x == 0 else Vector2(0, 1)
+
+
+## The sweep_boxes `stopped` bit of an axis.
+static func _stopped_bit(axis: Vector2) -> int:
+	return PixelWorld.STOPPED_X if axis.x != 0.0 else PixelWorld.STOPPED_Y
+
+
+## `p` moved towards `f` so the box of `size` lies flush against the cells `k` cells that way.
+static func _snapped(p: Vector2, size: Vector2, f: Vector2i, k: int) -> Vector2:
+	var axis := 0 if f.x != 0 else 1
+	var half := size[axis] * 0.5
+	if f[axis] > 0:
+		p[axis] = floorf(p[axis] + half - EDGE) + k - half
+	else:
+		p[axis] = floorf(p[axis] - half + EDGE) + 1 - k + half
+	return p
 
 
 func add(character: PixelCharacter) -> void:
@@ -90,10 +131,10 @@ func _on_bodies_stepped() -> void:
 	var stopped: PackedInt32Array = swept.stopped
 	var sides: PackedInt32Array = swept.sides
 
-	# 2. Step up. A box stopped on x while it was walking probes every raise up to
-	#    `step_height`, both where it stands and one cell ahead, and takes the lowest free
-	#    pair; a second sweep covers the rest of the distance at that height. At most one step
-	#    per tick, which is enough at walking speed.
+	# 2. Step up. A box stopped along its walking axis while it was walking probes every raise
+	#    up to `step_height` (away from its floor), both where it stands and one cell ahead, and
+	#    takes the lowest free pair; a second sweep covers the rest of the distance at that
+	#    height. At most one step per tick, which is enough at walking speed.
 	var cands := PackedVector2Array()
 	var cand_sizes := PackedVector2Array()
 	var cand_owner := PackedInt32Array()
@@ -102,13 +143,15 @@ func _on_bodies_stepped() -> void:
 	stepping.resize(count)
 	for i: int in count:
 		var character := _characters[i]
-		var dx := cur[i].x - prev[i].x
-		if stopped[i] & PixelWorld.STOPPED_X == 0 or dx == 0.0 or not character._was_on_floor:
+		var walk := _across(character._frame)
+		var d := (cur[i] - prev[i]).dot(walk)
+		if stopped[i] & _stopped_bit(walk) == 0 or d == 0.0 or not character._was_on_floor:
 			continue
-		var ahead: float = pos[i].x + signf(dx) * minf(1.0, absf(dx))
+		var ahead: Vector2 = pos[i] + walk * signf(d) * minf(1.0, absf(d))
+		var up := -Vector2(character._frame)
 		for k: int in range(1, character.step_height + 1):
-			cands.append(Vector2(pos[i].x, pos[i].y - k))
-			cands.append(Vector2(ahead, pos[i].y - k))
+			cands.append(pos[i] + up * k)
+			cands.append(ahead + up * k)
 			cand_sizes.append(sizes[i])
 			cand_sizes.append(sizes[i])
 			cand_owner.append(i)
@@ -128,8 +171,15 @@ func _on_bodies_stepped() -> void:
 		if stepping[i] == 0:
 			continue
 		step_owner.append(i)
-		step_from.append(Vector2(pos[i].x, pos[i].y - stepping[i]))
-		step_to.append(Vector2(cur[i].x, cur[i].y - stepping[i]))
+		var frame := _characters[i]._frame
+		var raise := -Vector2(frame) * stepping[i]
+		var to := cur[i]
+		if frame.x != 0:
+			# sweep_boxes moves x first, which on a side wall is the fall: this tick's drift towards
+			# the wall would pull the raised box back into the step before it walks over it
+			to.x = pos[i].x
+		step_from.append(pos[i] + raise)
+		step_to.append(to + raise)
 		step_sizes.append(sizes[i])
 	if not step_from.is_empty():
 		var again: Dictionary = _world.sweep_boxes(step_from, step_to, step_sizes, BLOCKS)
@@ -141,18 +191,20 @@ func _on_bodies_stepped() -> void:
 			stopped[step_owner[j]] = again_stopped[j]
 			sides[step_owner[j]] = again_sides[j]
 
-	# 3. Floor snap. A box that was on the floor, is not moving up and has no floor now
-	#    probes 1..step_height cells down; the highest blocked offset drops it onto the floor,
-	#    so it walks down slopes and small steps instead of hopping.
+	# 3. Floor snap. A box that was on the floor, is not moving away from it and has no floor
+	#    now probes 1..step_height cells towards it; the nearest blocked offset drops it onto the
+	#    floor, so it walks down slopes and small steps instead of hopping.
 	var down := PackedVector2Array()
 	var down_sizes := PackedVector2Array()
 	var down_owner := PackedInt32Array()
 	var down_height := PackedInt32Array()
 	for i: int in count:
-		if not _characters[i]._was_on_floor or cur[i].y < prev[i].y or sides[i] & FLOOR != 0:
+		var f := _characters[i].floor_dir
+		if not _characters[i]._was_on_floor or f == Vector2i.ZERO or (cur[i] - prev[i]).dot(Vector2(f)) < 0.0 \
+				or sides[i] & SIDE_DIRS.find_key(f) != 0:
 			continue
 		for k: int in range(1, _characters[i].step_height + 1):
-			down.append(Vector2(pos[i].x, pos[i].y + k))
+			down.append(pos[i] + Vector2(f) * k)
 			down_sizes.append(sizes[i])
 			down_owner.append(i)
 			down_height.append(k)
@@ -162,11 +214,12 @@ func _on_bodies_stepped() -> void:
 			if blocked[c] == 0:
 				continue
 			var i := down_owner[c]
-			if sides[i] & FLOOR != 0:
+			var f := _characters[i].floor_dir
+			var floor_bit: int = SIDE_DIRS.find_key(f)
+			if sides[i] & floor_bit != 0:
 				continue  # a shorter candidate already snapped this one
-			var below: float = floorf(pos[i].y + sizes[i].y * 0.5 - EDGE) + 1.0
-			pos[i].y = below + down_height[c] - 1.0 - sizes[i].y * 0.5
-			sides[i] = sides[i] | FLOOR
+			pos[i] = _snapped(pos[i], sizes[i], f, down_height[c])
+			sides[i] = sides[i] | floor_bit
 
 	# 4. What is in each box now: solid cells mean it is buried, powder gets knocked out,
 	#    liquid is measured for the submersion and the splash.
@@ -180,7 +233,7 @@ func _on_bodies_stepped() -> void:
 	var materials: PackedStringArray = scanned.liquid_material
 
 	# 5. Unstick. A box overlapping solid cells (painted over, or shoved in) rises 1..64
-	#    cells; failing that it moves 1..32 cells to either side. Rare, so the long candidate
+	#    cells away from its floor; failing that it moves 1..32 cells to either side. Rare, so the long candidate
 	#    lists are affordable, and they all go in one query per direction.
 	var buried := PackedInt32Array()
 	for i: int in count:
@@ -192,8 +245,9 @@ func _on_bodies_stepped() -> void:
 		var up_sizes := PackedVector2Array()
 		var up_owner := PackedInt32Array()
 		for i: int in buried:
+			var up := -Vector2(_characters[i]._frame)
 			for k: int in range(1, UNSTICK_UP + 1):
-				ups.append(Vector2(pos[i].x, pos[i].y - k))
+				ups.append(pos[i] + up * k)
 				up_sizes.append(sizes[i])
 				up_owner.append(i)
 		var up_blocked: PackedByteArray = _world.probe_boxes(ups, up_sizes, SOLID)
@@ -212,9 +266,10 @@ func _on_bodies_stepped() -> void:
 			var across_sizes := PackedVector2Array()
 			var across_owner := PackedInt32Array()
 			for i: int in sideways:
+				var side := _across(_characters[i]._frame)
 				for k: int in range(1, UNSTICK_SIDE + 1):
 					for dir: int in [-1, 1]:
-						across.append(Vector2(pos[i].x + dir * k, pos[i].y))
+						across.append(pos[i] + side * dir * k)
 						across_sizes.append(sizes[i])
 						across_owner.append(i)
 			var across_blocked: PackedByteArray = _world.probe_boxes(across, across_sizes, SOLID)
@@ -258,6 +313,7 @@ func _on_bodies_stepped() -> void:
 		_world.displace_cells(splash_at, splash_sizes, PixelWorld.RAY_LIQUID, splash_vels, splash_max, false, -0.5)
 
 	# 7. Standing on a crate or another character is floor too, from the Box2D contacts.
+	#    Sides so far are the world's; the write-back reads them in each character's frame.
 	var contacts: PackedInt32Array = _world.body_contacts(_characters)
 
 	# 8. Write back: the corrected position, the velocity components the cells stopped, and
@@ -268,18 +324,23 @@ func _on_bodies_stepped() -> void:
 		# floor row and the unstick below lifts it a whole cell next tick.
 		if pos[i].x != cur[i].x or pos[i].y != cur[i].y:
 			character.teleport(pos[i])
-		var body_floor := i < contacts.size() and contacts[i] & FLOOR != 0
-		var floor_ := sides[i] & FLOOR != 0 or body_floor
-		var ceiling := sides[i] & CEILING != 0
+		var frame := character._frame
+		var local := local_sides(sides[i], frame)
+		var body := local_sides(contacts[i], frame) if i < contacts.size() else 0
+		var against_floor := (local | body) & FLOOR != 0
+		var floor_ := against_floor and character.floor_dir != Vector2i.ZERO  # no gravity, no floor
+		var ceiling := local & CEILING != 0
+		var walk := _across(frame)
+		var toward := Vector2(frame)
+		var walled := stopped[i] & _stopped_bit(walk) != 0
 		var v := to_world.basis_xform(character.linear_velocity)
-		if stopped[i] & PixelWorld.STOPPED_X != 0:
-			v.x = 0.0
-		if (floor_ and v.y > 0.0) or (ceiling and v.y < 0.0):
-			v.y = 0.0
+		if walled:
+			v -= walk * v.dot(walk)
+		var fall := v.dot(toward)
+		if (against_floor and fall > 0.0) or (ceiling and fall < 0.0):
+			v -= toward * fall
 		character.linear_velocity = to_global.basis_xform(v)
-		character._wall = 0
-		if stopped[i] & PixelWorld.STOPPED_X != 0:
-			character._wall = 1 if cur[i].x > prev[i].x else (-1 if cur[i].x < prev[i].x else 0)
+		character._wall = int(signf((cur[i] - prev[i]).dot(walk))) if walled else 0
 		character._floor = floor_
 		character._ceiling = ceiling
 		character._was_on_floor = floor_
