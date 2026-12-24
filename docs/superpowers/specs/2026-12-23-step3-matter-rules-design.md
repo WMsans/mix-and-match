@@ -18,8 +18,7 @@ there.
 
 Make every matter sentence in the GDD and the region docs do what it says, so the region
 docs' matter puzzles can be built and played: weightless lakes, sand pouring sideways,
-freezing waterfalls, rock collapsing into sand, ice slabs sliding through tunnels, burning
-words, gravity pointing anywhere.
+freezing waterfalls, rock collapsing into sand, burning words, gravity pointing anywhere.
 
 **The director's guiding rule: show off the pixel simulation as much as possible.** When a
 rule could take effect as an instant flip or as something you watch happen cell by cell,
@@ -27,13 +26,13 @@ pick the one you watch. Every rule below was decided with that in mind.
 
 ## Goals
 
-- Directions for every moving thing: sand, water, lava, gases, ice slabs, words, the player.
+- Directions for every moving thing: sand, water, lava, gases, words, the player.
   Directions add; `FLOAT` drops gravity; no `GRAVITY` sentence means nothing falls.
 - Smooth flow in every direction at once: a rising lake rises as a lake, sideways sand
   pours as a solid stream, exactly as falling looks today.
 - Live switches: `SOLID`, `WEAK`, `HOT`, `COLD`, `FLOAT`, and `NOT` on each.
 - Transforms (`X IS Y`) and `HAS` (`X HAS Y`), with `X IS X` protection.
-- Ice moves as rigid pixel slabs.
+- Solid matter (rock, wood, ice) never moves: it is terrain, whatever the sentences say.
 - The player stands, walks, jumps and climbs on whichever side gravity points to.
 - Play-test rooms for every rule, and the existing rooms still playable.
 
@@ -63,9 +62,9 @@ already parse, glow and sit in `active`; this step gives them effects.
   per-material and per-body settings; a GDScript node translates sentences into them. The
   level editor shares the addon and must not depend on game rules.
 - **Luck-dependent puzzle states.** Randomness is cosmetic (which cell converts first,
-  debris), never what decides whether a wall opens or a slab arrives.
-- **Trapping the player or a word.** Freezing water and forming slabs push bodies out to the
-  nearest free space; they never encase them.
+  debris), never what decides whether a wall opens.
+- **Trapping the player or a word.** Freezing water (and any matter turning solid around a
+  body) pushes bodies out to the nearest free space; it never encases them.
 - **Thread-dependent results.** Today a tick gives the same result single-threaded and on
   the pool, cell for cell. Multi-direction sweeps keep that.
 - Editing the source addon in `AllKindsOfRendering/noita-engine`.
@@ -92,7 +91,7 @@ already parse, glow and sit in `active`; this step gives them effects.
 
 | Choice | Options | Picked |
 |---|---|---|
-| Does solid matter move? | A. Never · **B. Ice moves as rigid slabs; rock and wood stay fixed terrain** | **B** (director). It's what the NW region was designed around (NW §0 "Cohesive ICE rigid bodies"), reuses the per-body gravity, and keeps `GRAVITY IS LEFT` from collapsing the world. Consequence: plain ice obeys gravity, so free-standing ice anywhere falls unless held up. |
+| Does solid matter move? | **A. Never** · B. Ice moves as rigid slabs (NW §0 "Cohesive ICE rigid bodies"); rock and wood stay fixed | **A** (director, after first picking B: "ice being the exception of solid that can move is weird and not elegant"). Ice is no exception: solid matter is terrain. The NW rooms built on moving ice are the director's to redesign. |
 | How much does one `WEAK` hit crumble? | A. The whole connected piece · **B. A hole around the impact** | **B** (director: "I want to showcase the pixel-level simulation as much as possible"). |
 | How the simulation moves things going different ways at once | A. One sweep following world gravity (anything else moves like today's gas: streams break up) · **B. One sweep per direction in use, each ordered along its direction** · C. Rotate the world to gravity (one direction only; ruled out by `WATER IS UP` beside falling sand) | **B** (director). A rising lake rises as a lake. Costs one extra sweep per extra direction in play. |
 | Where sentences become engine settings | C++ reads sentences · **GDScript translates the rule table into plain engine settings** | **GDScript** (designer call): the parser is already GDScript, and the editor shares the addon. |
@@ -121,8 +120,11 @@ already parse, glow and sit in `active`; this step gives them effects.
 - **Direction changes start from where matter is.** When a material's net direction
   changes, its cells' speed restarts from 0, so moving water visibly stops and accelerates
   the new way rather than jumping to full speed.
-- **Rock, wood, bedrock and word pixels never move.** Only ice, of the solids, moves (as
-  slabs, below).
+- **Solid matter never moves** (director): rock, wood, ice, bedrock and word pixels. Ice is
+  no exception and never becomes a moving slab. Direction and `FLOAT` sentences on rock,
+  wood and ice are inert: they don't glow and do nothing (GDD §3.3) *(designer call; a
+  one-line change to step 2's grammar)*. Matter made solid by `X IS SOLID` keeps its
+  direction sentences live, since they apply again once `SOLID` is pulled.
 
 ### The per-direction sweep (engine)
 
@@ -143,39 +145,12 @@ pool results identical.
 With one direction in play (the usual case) this is the same single sweep as today, at the
 same cost.
 
-### Ice slabs
-
-- At level load, every connected piece of authored ice becomes one **slab**: a
-  fixed-rotation `PixelRigidBody` built from those pixels, cells cleared.
-- Slabs move along ice's net direction as their body gravity (6400 c/s² along the
-  normalised direction), collide with terrain, words and the player, push sand and water
-  aside, and float or sink in liquids by density like other pixel bodies. Still = they hang
-  where they are.
-- **Melting and carving.** Heat reaching a slab's pixels melts them one at a time into
-  water (or into ice's `HAS` value); `DIG` and `WEAK` hits remove pixels the same way. A slab
-  that loses pixels shrinks, and splits into several slabs when it falls apart into pieces.
-  `ICE IS WATER` dissolves slabs from their surface inward like any transform.
-- **All ice is slabs** *(designer call)*. Ice made any way (water freezing, `X IS ICE`,
-  `X HAS ICE`) is gathered into slabs as below. `ROCK IS ICE` would turn walls into falling
-  slabs; designers avoid it.
-- **Slab pixels converted to something else** (`ICE IS SAND`, `ICE IS LAVA`, `ICE IS
-  ROCK`) leave the body as grid cells where they are, then behave as their new material
-  (rock stays put as terrain, sand and lava flow) *(designer call)*.
-- **New ice joins slabs.** Water that freezes (`WATER IS COLD`) becomes ice cells first;
-  once a patch of new ice has stopped growing for a short moment (builder tunes, ~0.5 s) it
-  is gathered into a slab, merging with any slab it touches. Words and the player inside a
-  freezing area are pushed out to the nearest free space, never encased (centre §0).
-- `ICE IS SOLID` holds slabs in place (they stop moving, like frozen sand).
-- **This is the riskiest engine piece:** body pixels are currently inert ("stamped body
-  pixels never react"), and bodies can't lose pixels or split. Heat exchange with stamped
-  slab pixels, pixel removal and re-splitting are new.
-
 ### Switches (reversible while the sentence stands)
 
 | Sentence | Effect |
 |---|---|
-| `X IS SOLID` | Powders and liquids stop moving and become collidable and `GROUND`. They keep their pixels and colours with a glassy sheen. Ice slabs stop moving. Rock and wood: no change. Pulling `SOLID` releases them with speed 0. **Takes effect on the frame it forms** *(designer call)*: puzzles freeze a pour mid-air at a chosen moment (NE-02, GDD "freeze sand mid-pour"), so the stop is instant; the sheen spreads across the cells over a fraction of a second as a visual only. |
-| `X IS NOT SOLID` | Removes collision: the player, words and slabs pass through X. Natively solid X (rock, wood) still doesn't move; it's drawn faded. Sand (collidable today) becomes something you fall through. Ice slabs keep moving and keep colliding with terrain (so they're never lost through the world), but the player and words pass through them *(designer call)*. Instant, like `SOLID`. |
+| `X IS SOLID` | Powders and liquids stop moving and become collidable and `GROUND`. They keep their pixels and colours with a glassy sheen. Rock, wood and ice: no change. Pulling `SOLID` releases them with speed 0. **Takes effect on the frame it forms** *(designer call)*: puzzles freeze a pour mid-air at a chosen moment (NE-02, GDD "freeze sand mid-pour"), so the stop is instant; the sheen spreads across the cells over a fraction of a second as a visual only. |
+| `X IS NOT SOLID` | Removes collision: the player and words pass through X. Natively solid X (rock, wood, ice) still doesn't move; it's drawn faded. Sand (collidable today) becomes something you fall through. Instant, like `SOLID`. |
 | `X IS WEAK` | X crumbles on impact (below) and `DIG` bores it. Shown with cracks. |
 | `X IS HOT` / `X IS COLD` | X's cells are driven toward a held temperature (builder tunes; e.g. HOT 1500°, COLD −50°), at a per-cell jittered rate, so the change creeps through a pool over a second or two rather than flipping at once. Held cells heat or cool their neighbours by normal conduction. Everything else is the existing chemistry: wood ignites, ice melts, water boils or freezes, lava cools. Both on one X cancel (no hold). Results of chemistry are permanent (GDD §3.6). |
 | `X IS FLOAT` | Gravity sentences don't count toward X's net direction; X's own directions still do. |
@@ -205,7 +180,7 @@ low_into = ice`; lava gets a low temperature (builder tunes, below its 1200°) w
 - Removed cells burst into debris: short-lived visual particles in X's colour that tumble
   along gravity and fade. If an `X HAS Y` sentence stands, each removed cell instead becomes a
   real Y cell, thrown out with the debris.
-- `DIG` (step 2's bore) now also clears `WEAK` cells, and ice slab pixels.
+- `DIG` (step 2's bore) now also clears `WEAK` cells.
 
 ### Transforms (`X IS Y`)
 
@@ -236,9 +211,9 @@ low_into = ice`; lava gets a low temperature (builder tunes, below its 1200°) w
 
 ### Bodies
 
-- **Bodies whose net direction is still coast, damped** (director). A moving word or slab
-  keeps going and slows down smoothly until it comes to rest (S-07, FL-1b and WL-3a need it to
-  come to rest). A thrown word under `WORD IS FLOAT` flies straight along its aim, slowing,
+- **Bodies whose net direction is still coast, damped** (director). A moving word keeps
+  going and slows down smoothly until it comes to rest (S-07 and FL-1b need it to come to
+  rest). A thrown word under `WORD IS FLOAT` flies straight along its aim, slowing,
   and hangs where it stops; the damping is tuned so a throw carries about the comfortable
   throw distance (~140c) and S-10's 128c firing slit is within reach (builder tunes). The
   player is the exception: in zero G they drift until they hit something (below).
@@ -252,7 +227,6 @@ low_into = ice`; lava gets a low temperature (builder tunes, below its 1200°) w
   SOLID`: the player and other words pass through words, but words still collide with
   terrain, so none can fall out of the world before step 4's homing. `WORD IS WEAK` does
   nothing (words are indestructible).
-- **Ice slabs:** ice's net direction, as above.
 - **Player:** gravity sum only (the player isn't a noun).
 - **Buoyancy** pushes opposite to the liquid's own net direction. A still (weightless)
   liquid gives no buoyancy, only drag: the player sinks and walks the bed, stone words
@@ -288,8 +262,7 @@ when they wake.
 The engine API is the builder's call. It needs, roughly: a world gravity vector for gases;
 per material a direction (8-way or still), solid / not-solid, weak, held temperature or
 none, transform target(s), `HAS` target(s); per body a gravity vector (replacing today's one
-`body_gravity` number, which is read once at start); a `WEAK` impact call (point, radius);
-and slab creation, carving and merging.
+`body_gravity` number, which is read once at start); a `WEAK` impact call (point, radius).
 
 ### Rooms
 
@@ -298,7 +271,7 @@ and slab creation, carving and merging.
   real in this step *(designer call; step 2 forced gravity down)*.
 - New play-test rooms (`playtest/step3/`, built with the level tools) cover: weightless and
   rising water, sideways and diagonal sand, `SOLID` sand and water, `HOT`/`COLD`
-  chemistry, `ROCK IS SAND`, `ICE HAS LAVA`, `WEAK` rock, ice slabs sliding and melting,
+  chemistry, `ROCK IS SAND`, `ICE HAS LAVA`, `WEAK` rock, ice melting and water freezing,
   `WORD IS FLOAT`/`HOT`, and `GRAVITY IS LEFT`/`UP`/none.
 
 ## Testing
@@ -315,8 +288,8 @@ Headless GDScript tests (`godot --headless --path . -s res://tests/run_tests.gd`
   it; `X IS X` blocks; produce-X-becomes-Y.
 - `HAS`: melt, burn, crumble and dig products.
 - `WEAK`: an impact makes a hole of about the right size and leaves bedrock alone.
-- Slabs: authored ice becomes a slab; it moves along ice's direction; melting removes pixels;
-  splitting; frozen water joins a slab without encasing a word.
+- Solids: rock, wood and ice stay put under every direction and gravity; `ICE IS LEFT`
+  doesn't glow; water freezing around a word pushes the word out instead of encasing it.
 - Bodies and player: word gravity follows `WORD` sentences; the player stands on a wall under
   `GRAVITY IS LEFT` and on the ceiling under `UP`; the step 2 player tests still pass.
 - Manual play-test in the step 3 rooms, including a performance check against the 60 fps
@@ -325,16 +298,16 @@ Headless GDScript tests (`godot --headless --path . -s res://tests/run_tests.gd`
 ## Left to the builder
 
 All numbers (held temperatures, lava's freezing point, impact threshold, hole raggedness,
-transform front speed, slab gather delay, debris look), the `SOLID` sheen, faded `NOT
+transform front speed, debris look), the `SOLID` sheen, faded `NOT
 SOLID` look and `WEAK` cracks, the exact engine API, how sweeps are scheduled on the pool,
-how slab pixels exchange heat, how the player's hitbox turn is animated, file layout, and
+how the player's hitbox turn is animated, file layout, and
 the play-test rooms' contents.
 
 ## For the director: where this differs from the region docs
 
 - Weightless water hangs in place rather than lifting (see Directions).
-- Free-standing ice anywhere now falls under gravity (consequence of slabs, option B);
-  ice plugs and walls in centre and S need something under them or an ice direction
-  sentence holding them.
+- Ice never moves (director). The NW rooms built on the Hidden Ice Engine and moving ice
+  (NW-03, NW-04, WL-1a★, WL-1b, WL-2b, WL-3a; NW §0 "Cohesive ICE rigid bodies"; the
+  `ICE IS FLOAT` payoff in 02-world §5.2) are the director's to redesign.
 - `WEAK` makes holes about 16 cells across, not whole-plug removal: thick plugs need
   several hits (NE `SL-4a`, `CORE-1` seal 1, NE-11's ceiling plug).
