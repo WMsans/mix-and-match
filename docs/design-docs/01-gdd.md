@@ -295,10 +295,6 @@ edge does a short slide. A **look** button pans to the edge of the current room.
 
 With a sentence in every room, the world holds 100+ live sentences at once. Showing them
 all is noise, so:
-- **Rules panel** (corner): the sentences in this room, any sentence elsewhere whose subject
-  is on screen right now, and the last three changes anywhere (with a ping). A remote
-  sentence in an unvisited room shows its words without its location ("`DOOR IS UP` — ???")
-  **(proposal)**.
 - **Rule book** (pause): every live sentence in the world grouped by subject, each with its
   location on the map once visited.
 - **Map** (pause): visited screens, live and anchored sentences seen, and every word's home
