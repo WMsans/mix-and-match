@@ -55,24 +55,25 @@ func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
 	return true
 
 
-func test_dash_moves_32() -> bool:
+## 80 cells of burst, then about 24 of ground carry from END_DASH_SPEED.
+func test_dash_moves_80() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH NEEDS GROUND"])
 	var r := await _watch(player, &"dash", 30)
-	return r[0] >= 30.0 and r[0] <= 44.0 and r[1] < 1.0
+	return r[0] >= 96.0 and r[0] <= 114.0 and r[1] < 1.0
 
 
 ## Charges refill on the ground only, so in the air three presses dash and the fourth can't.
 func test_one_charge_per_press() -> bool:
 	var player := await _setup(["DASH IS 3", "DASH NEEDS GROUND"], 160.0)
-	player.teleport(Vector2(160, 40))
+	player.teleport(Vector2(30, 40))
 	var moved := []
 	for i in 4:
 		var x0 := player.position.x
 		await _tap(&"dash")
-		await Fixture.frames(tree, 8)
+		await Fixture.frames(tree, 24)
 		moved.append(player.position.x - x0)
 	# the fourth only carries on at the last dash's end speed
-	return moved[0] >= 28.0 and moved[1] >= 28.0 and moved[2] >= 28.0 and absf(moved[3]) < 16.0
+	return moved[0] >= 76.0 and moved[1] >= 76.0 and moved[2] >= 76.0 and absf(moved[3]) < 16.0
 
 
 func test_dash_aims_up() -> bool:
@@ -89,28 +90,28 @@ func test_dash_aims_up() -> bool:
 	return y0 - top >= 24.0
 
 
-## A tie goes horizontal: up-right dashes right.
-func test_dash_diagonal_goes_horizontal() -> bool:
+## Eight directions: up-right dashes up and right, 80/sqrt(2) along each.
+func test_dash_diagonal_goes_diagonal() -> bool:
 	var player := await _setup(["DASH IS 1"])
 	var start := player.position
 	var top := start.y
 	Input.action_press(&"move_up")
 	Input.action_press(&"move_right")
 	Input.action_press(&"dash")
-	for i in 10:
+	for i in 14:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
 	Input.action_release(&"dash")
 	Input.action_release(&"move_right")
 	Input.action_release(&"move_up")
-	return player.position.x - start.x >= 24.0 and start.y - top < 4.0
+	return player.position.x - start.x >= 52.0 and start.y - top >= 52.0
 
 
 ## The default direction belongs to the action: JUMP IS DASH dashes the facing way, it doesn't jump.
 func test_jump_is_dash_dashes_facing() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP IS DASH"])
 	var r := await _watch(player, &"jump", 30)
-	return r[0] >= 30.0 and r[0] <= 44.0 and r[1] < 1.0
+	return r[0] >= 96.0 and r[0] <= 114.0 and r[1] < 1.0
 
 
 ## Two charges that refill on the ground: one press runs both actions (the dash, then the jump's
@@ -126,25 +127,30 @@ func test_both_actions_one_charge() -> bool:
 	return fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
 
 
-## A jump pressed during a dash's two ticks waits and happens when the dash ends.
+## A jump pressed during an air dash waits and happens when the dash ends (on the ground it supers).
 func test_jump_during_dash_rises() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
+	player.teleport(Vector2(160, 120))
+	await Fixture.frames(tree, 1)
 	var start := player.position
 	Input.action_press(&"dash")
 	await Fixture.frames(tree, 1)
 	Input.action_release(&"dash")
 	Input.action_press(&"jump")
 	var top := start.y
-	var dx := 0.0
+	var dx := -1.0
+	var dashed := false
 	for i in 40:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
 		if i == 1:
 			Input.action_release(&"jump")
-		if i == 8:  # the dash (freeze and burst) is over
+		if player._state == Player.State.DASH:
+			dashed = true
+		elif dashed and dx < 0.0:  # the dash (freeze and burst) is over
 			dx = player.position.x - start.x
 	Input.action_release(&"jump")
-	return dx >= 30.0 and dx <= 36.0 and start.y - top > 68.0
+	return dx >= 70.0 and dx <= 90.0 and start.y - top > 68.0
 
 
 ## On the ledge facing a tall sand column at x 60..90. On the dig's tick, before the cells move, the
@@ -268,40 +274,41 @@ func test_dash_knocks_word() -> bool:
 	return linked and jump.links.all(func(l: Variant) -> bool: return l == null)
 
 
-## A sideways dash ends at run speed, then slows to a stop with nothing held.
-func test_dash_ends_at_run_speed() -> bool:
+## A sideways dash ends at END_DASH_SPEED (less this tick's friction), then slows to a stop with nothing held.
+func test_dash_ends_at_end_speed() -> bool:
 	var player := await _setup(["DASH IS 1"])
 	Input.action_press(&"dash")
 	var after := 0.0
-	for i in 10:
+	for i in 20:
 		await Fixture.frames(tree, 1)
 		if i == 1:
 			Input.action_release(&"dash")
 		if player._state == Player.State.NORMAL and after == 0.0 and i > 2:
 			after = player.velocity.x
 	Input.action_release(&"dash")
-	await Fixture.frames(tree, 20)
-	return after > Player.RUN_SPEED * 0.7 and after <= Player.RUN_SPEED and absf(player.velocity.x) < 1.0
+	await Fixture.frames(tree, 30)
+	return (after >= Player.END_DASH_SPEED - Player.RUN_ACCEL / 60.0 - 1.0 and after <= Player.END_DASH_SPEED
+			and absf(player.velocity.x) < 1.0)
 
 
-## An up dash stops dead: it rises its 32 cells and no more.
-func test_up_dash_rises_32() -> bool:
+## An up dash rises its 80 cells, then carries on at 0.75 of END_DASH_SPEED under AutoJump: about 102.
+func test_up_dash_carries() -> bool:
 	var player := await _setup(["DASH IS 1"])
 	var y0 := player.position.y
 	var top := y0
 	Input.action_press(&"move_up")
 	Input.action_press(&"dash")
-	for i in 30:
+	for i in 50:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
 	Input.action_release(&"dash")
 	Input.action_release(&"move_up")
-	return y0 - top >= 31.0 and y0 - top <= 34.0
+	return y0 - top >= 98.0 and y0 - top <= 106.0
 
 
-## DASH IS 1 + DASH IS 3 (4 charges) mashed in the air, a press every 4 frames (a dash takes 8): presses
-## during a dash wait for it to end, so the four chain to 128 cells.
-func test_dash_chain_128() -> bool:
+## DASH IS 1 + DASH IS 3 (4 charges) mashed in the air, a press every 4 frames (a dash takes 12): presses
+## during a dash wait for it to end, so the four chain past 320 cells (the wall at 480 stops them).
+func test_dash_chain_320() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH NEEDS GROUND"], 160.0)
 	player.teleport(Vector2(100, 40))
 	await Fixture.frames(tree, 1)
@@ -309,5 +316,5 @@ func test_dash_chain_128() -> bool:
 	for i in 4:
 		await _tap(&"dash")
 		await Fixture.frames(tree, 2)
-	await Fixture.frames(tree, 30)
-	return player.position.x - x0 >= 128.0 and player.dash_state.charges == 0
+	await Fixture.frames(tree, 60)
+	return player.position.x - x0 >= 320.0 and player.dash_state.charges == 0

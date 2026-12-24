@@ -49,12 +49,19 @@ const THROW_RECOIL := 178.0
 const LIFT_TIME := 0.16
 ## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
 const UP_DIAGONAL := deg_to_rad(55.0)
-## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves DASH_LEN cells in
-## DASH_TIME (5 ticks).
+## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves. A dash goes
+## DASH_LEN cells in DASH_TIME (Celeste's DashSpeed 240 for DashTime .15, scaled by 200/90), a dig DIG_LEN in
+## DIG_TIME.
 const DASH_FREEZE := 0.05
-const DASH_TIME := 5.0 / 60.0
-const DASH_LEN := 32.0
+const DASH_TIME := 9.0 / 60.0
+const DASH_LEN := 80.0
 const DASH_SPEED := DASH_LEN / DASH_TIME
+## Celeste's EndDashSpeed 160 (scaled) and EndDashUpMult: the speed a sideways or upward dash leaves.
+const END_DASH_SPEED := 356.0
+const END_DASH_UP_MULT := 0.75
+const DIG_TIME := 5.0 / 60.0
+const DIG_LEN := 32.0
+const DIG_SPEED := DIG_LEN / DIG_TIME
 ## 100 cells per CLIMB charge.
 const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
@@ -110,6 +117,14 @@ var _var_auto := false
 ## The running dash or dig (State.DASH): its world direction, freeze and burst seconds left, whether it
 ## digs, and the rise against gravity it paused (or a jump queued behind it), resumed when it ends.
 var _dash := Vector2.ZERO
+## The burst's velocity (set once per dash), the velocity the dash started from (Celeste's beforeDashSpeed),
+## and the last dash's world direction, kept after it ends (Celeste's DashDir).
+var _dash_vel := Vector2.ZERO
+var _before_dash := Vector2.ZERO
+var _last_dash := Vector2.ZERO
+## Celeste's AutoJump: after a dash, the var-jump hold and apex gravity act as if the button were held, until
+## landing or a jump.
+var _auto_jump := false
 var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
@@ -264,6 +279,7 @@ func _physics_process(delta: float) -> void:
 		_remembered = touched
 		if v.dot(gravity_frame) >= 0.0:  # landed, not a launch (a jump, or one resuming after a dash)
 			_jumped_with = &""
+			_auto_jump = false
 			_directed = false
 			_var_time = 0.0
 	elif _coyote > 0.0:  # walked off: keep level, and what was underfoot still counts
@@ -325,7 +341,7 @@ func _update_normal(delta: float) -> float:
 	if _glide_with and ((is_on_floor() and not _grounded) or not Input.is_action_pressed(_glide_with)):
 		_glide_with = &""
 	var g := 1.0
-	var held := _jumped_with != &"" and Input.is_action_pressed(_jumped_with)
+	var held := _auto_jump or (_jumped_with != &"" and Input.is_action_pressed(_jumped_with))
 	if is_on_ceiling():
 		_var_time = 0.0  # a bumped head ends the hold, or it would pin the player to the ceiling
 	if _var_time > 0.0:
@@ -348,36 +364,41 @@ func _update_normal(delta: float) -> float:
 	return g
 
 
-## DASH: hold still through the freeze, then move at DASH_SPEED, boring (DIG) or crumbling what it meets.
-## Gravity is off; _physics_process ends it.
+## DASH: hold still through the freeze, then move at the burst velocity (a dig at DIG_SPEED), boring (DIG)
+## or crumbling what it meets. Gravity is off; _physics_process ends it.
 func _update_dash(delta: float) -> float:
 	if _freeze >= delta / 2.0:
 		_freeze -= delta
 		velocity = Vector2.ZERO
 		return 0.0
 	if _digging:  # the rest of the bore, every tick: powder falling into it would stop the player
-		_bore(_dash * DASH_SPEED * _dash_time)
+		_bore(_dash * DIG_SPEED * _dash_time)
 	elif not _crumbled:
 		_crumble_front()
-	velocity = _dash * DASH_SPEED
+	velocity = _dash * DIG_SPEED if _digging else _dash_vel
 	_dash_time -= delta
 	return 0.0
 
 
-## The dash is over: the velocity it leaves. Sideways it carries on at run speed, down it keeps its speed
-## (Celeste), up it stops so it rises exactly DASH_LEN; a dig, or any dash in zero G, stops. A paused rise,
-## or a jump queued behind the dash, resumes on top, holding its full height unless the button is still held.
+## The dash is over: the velocity it leaves (Celeste's DashCoroutine end). Sideways or up it carries on at
+## END_DASH_SPEED, its rise at END_DASH_UP_MULT of that; down it keeps its speed; AutoJump starts. A dig, or
+## any dash in zero G, stops. A paused rise, or a jump queued behind the dash, resumes on top, holding its
+## full height unless the button is still held.
 func _end_dash() -> Vector2:
 	if not _digging and not _crumbled:  # a wall met on the last tick still crumbles, once
 		_crumble_front()
 	_set_state(State.NORMAL)
 	var end := Vector2.ZERO
-	var along := _dash.dot(gravity_frame)
 	if gravity != Vector2i.ZERO and not _digging:
-		if is_zero_approx(along):
-			end = _dash * RUN_SPEED
-		elif along > 0.0:
-			end = _dash * DASH_SPEED
+		var f := to_frame(_dash)
+		if f.y <= 0.0:
+			f *= END_DASH_SPEED
+			if f.y < 0.0:
+				f.y *= END_DASH_UP_MULT
+			end = to_world(f)
+		else:
+			end = velocity
+		_auto_jump = true
 	if _rise != Vector2.ZERO:
 		_var_auto = not (_jumped_with and Input.is_action_pressed(_jumped_with))
 	_dash = Vector2.ZERO
@@ -442,7 +463,7 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 		&"JUMP":
 			return _jump(b, input)
 		&"DASH":
-			_start_dash(_aim(b), false)
+			_start_dash(_dash_aim(b), false)
 			return true
 		&"DIG":
 			_start_dash(_aim(b), true)
@@ -482,6 +503,7 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 	_var_time = VAR_JUMP_TIME if gravity != Vector2i.ZERO else 0.0
 	_var_speed = jv.dot(gravity_frame)
 	_var_auto = false
+	_auto_jump = false
 	if _state == State.DASH:  # the dash owns velocity; the jump starts when it ends
 		_rise = jv
 		return true
@@ -509,7 +531,7 @@ func _touched_side() -> Vector2:
 	return Vector2.ZERO
 
 
-## Dash, dig and blink direction in world axes: the rule's (gravity frame), else the held one (screen),
+## Dig and blink direction in world axes: the rule's (gravity frame), else the held one (screen),
 ## else facing; then the dominant axis, ties horizontal.
 func _aim(b: ButtonRules) -> Vector2:
 	if b.direction != Vector2.ZERO:
@@ -518,6 +540,15 @@ func _aim(b: ButtonRules) -> Vector2:
 	if d == Vector2.ZERO:
 		d = _walk_axis() * facing
 	return _dominant(d)
+
+
+## Dash direction in world axes, in 8 directions (Celeste): the rule's (gravity frame), else the held one
+## (screen), else facing.
+func _dash_aim(b: ButtonRules) -> Vector2:
+	if b.direction != Vector2.ZERO:
+		return to_world(b.direction)
+	var d := _held_dir()
+	return d.normalized() if d != Vector2.ZERO else _walk_axis() * facing
 
 
 static func _dominant(d: Vector2) -> Vector2:
@@ -529,12 +560,30 @@ static func _dominant(d: Vector2) -> Vector2:
 func _start_dash(d: Vector2, dig: bool) -> void:
 	if _state != State.DASH:
 		_rise = gravity_frame * minf((velocity - d * velocity.dot(d)).dot(gravity_frame), 0.0)
+	_before_dash = velocity
 	_set_state(State.DASH)
 	_dash = d
 	_freeze = DASH_FREEZE
-	_dash_time = DASH_TIME
+	_dash_time = DIG_TIME if dig else DASH_TIME
 	_digging = dig
 	_crumbled = false
+	if not dig:
+		_last_dash = d
+		_begin_burst()
+
+
+## Sets up the dash's burst (Celeste's DashCoroutine start; the player holds still through the freeze, so
+## this runs when the dash starts): DASH_SPEED along it, keeping a faster speed across gravity that already
+## went its way (beforeDashSpeed), and facing its sideways part.
+func _begin_burst() -> void:
+	var v := to_frame(_dash * DASH_SPEED)
+	var before := to_frame(_before_dash).x
+	if signf(before) == signf(v.x) and absf(before) > absf(v.x):
+		v.x = before
+	_dash_vel = to_world(v)
+	var side := to_frame(_dash).x
+	if side != 0.0:
+		facing = int(signf(to_world(Vector2(side, 0)).dot(_walk_axis())))
 
 
 ## Clears the cells the rules let DIG bore (powder and ice, WEAK matter) in the box the hitbox sweeps
