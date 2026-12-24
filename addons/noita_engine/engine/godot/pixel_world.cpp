@@ -58,6 +58,10 @@ constexpr int EXPLODE_FLASH_PER_RADIUS = 6;
 // A crumble: a ragged hole, debris thrown gently (cells/tick), no fire.
 constexpr float CRUMBLE_RIM_NOISE = 0.35f;
 constexpr float CRUMBLE_POWER = 0.6f;
+// move_cells: cells in a moving block's way are thrown along its step (cells/tick) from the
+// first free cell at most this far up their column.
+constexpr float MOVE_THROW_SPEED = 1.0f;
+constexpr int MOVE_THROW_SEARCH = CHUNK;
 // A rule's look spreads over this many ticks; cracks mark cells with shade below CRACK_SHADE.
 constexpr int LOOK_FRAMES = 12;
 constexpr int CRACK_SHADE = 40;
@@ -112,6 +116,9 @@ void PixelWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("explode", "position", "radius", "power"), &PixelWorld::explode);
 	ClassDB::bind_method(D_METHOD("crumble", "position", "radius"), &PixelWorld::crumble);
 	ClassDB::bind_method(D_METHOD("set_temperature_rect", "rect", "temperature"), &PixelWorld::set_temperature_rect);
+	ClassDB::bind_method(D_METHOD("get_cells", "rect"), &PixelWorld::get_cells);
+	ClassDB::bind_method(D_METHOD("set_cells", "rect", "data"), &PixelWorld::set_cells);
+	ClassDB::bind_method(D_METHOD("move_cells", "rect", "material", "step"), &PixelWorld::move_cells);
 	ClassDB::bind_method(D_METHOD("raycast", "from", "to", "mask"), &PixelWorld::raycast, DEFVAL(RAY_SOLID | RAY_POWDER | RAY_BODIES));
 	ClassDB::bind_method(D_METHOD("sweep_boxes", "from", "to", "sizes", "mask"), &PixelWorld::sweep_boxes);
 	ClassDB::bind_method(D_METHOD("probe_boxes", "centres", "sizes", "mask"), &PixelWorld::probe_boxes);
@@ -1494,6 +1501,105 @@ void PixelWorld::set_temperature_rect(const Rect2i &p_rect, int p_temperature) {
 			cell.temp = temp;
 			grid->wake(x, y);
 		}
+}
+
+PackedByteArray PixelWorld::get_cells(const Rect2i &p_rect) const {
+	PackedByteArray out;
+	if (!grid || p_rect.size.x <= 0 || p_rect.size.y <= 0) return out;
+	out.resize((int64_t)p_rect.size.x * p_rect.size.y * (int64_t)sizeof(Cell));
+	uint8_t *dst = out.ptrw();
+	for (int y = p_rect.position.y; y < p_rect.position.y + p_rect.size.y; ++y)
+		for (int x = p_rect.position.x; x < p_rect.position.x + p_rect.size.x; ++x) {
+			Cell cell{};  // stays zeroed air where unloaded
+			grid->get(x, y, cell);
+			cell.stamp = 0;
+			std::memcpy(dst, &cell, sizeof(Cell));
+			dst += sizeof(Cell);
+		}
+	return out;
+}
+
+bool PixelWorld::set_cells(const Rect2i &p_rect, const PackedByteArray &p_data) {
+	if (!grid || p_rect.size.x < 0 || p_rect.size.y < 0) return false;
+	if (p_data.size() != (int64_t)p_rect.size.x * p_rect.size.y * (int64_t)sizeof(Cell)) return false;
+	// The data may come from a save file: an unknown material id is refused before any write.
+	const uint8_t *src = p_data.ptr();
+	for (int64_t i = 0; i < p_data.size(); i += sizeof(Cell)) {
+		Cell cell;
+		std::memcpy(&cell, src + i, sizeof(Cell));
+		if (cell.mat >= table.size()) return false;
+	}
+	for (int y = p_rect.position.y; y < p_rect.position.y + p_rect.size.y; ++y)
+		for (int x = p_rect.position.x; x < p_rect.position.x + p_rect.size.x; ++x) {
+			Cell cell;
+			std::memcpy(&cell, src, sizeof(Cell));
+			src += sizeof(Cell);
+			grid->put(x, y, cell);  // marks render/shape/light dirty and wakes the sim
+		}
+	return true;
+}
+
+bool PixelWorld::move_cells(const Rect2i &p_rect, const StringName &p_material, const Vector2i &p_step) {
+	if (!grid || !particles) return false;
+	if (std::abs(p_step.x) + std::abs(p_step.y) != 1) {
+		UtilityFunctions::push_error(vformat("PixelWorld.move_cells: step %s is not a unit vector", p_step));
+		return false;
+	}
+	const MatId id = material_id(p_material);
+	if (id == NO_MAT) return false;
+	const int x0 = p_rect.position.x, y0 = p_rect.position.y;
+	const int w = std::max(0, p_rect.size.x), h = std::max(0, p_rect.size.y);
+
+	struct Placed {
+		int x, y;
+		Cell cell;
+	};
+	std::vector<Placed> block;
+	std::vector<uint8_t> in_block((size_t)w * h, 0);
+	for (int y = y0; y < y0 + h; ++y)
+		for (int x = x0; x < x0 + w; ++x) {
+			Cell cell{};
+			if (!grid->get(x, y, cell) || cell.mat != id) continue;
+			in_block[(size_t)(y - y0) * w + (x - x0)] = 1;
+			block.push_back({x, y, cell});
+		}
+	auto moving = [&](int x, int y) {
+		return x >= x0 && x < x0 + w && y >= y0 && y < y0 + h && in_block[(size_t)(y - y0) * w + (x - x0)];
+	};
+
+	// Check every destination before writing anything.
+	std::vector<Placed> thrown;
+	for (const Placed &p : block) {
+		const int tx = p.x + p_step.x, ty = p.y + p_step.y;
+		if (moving(tx, ty)) continue;
+		Cell cell{};
+		if (!grid->get(tx, ty, cell)) return false;
+		const MatClass cls = table.get(cell.mat).cls;
+		if (cls == MatClass::Solid || table.query_class(cell.mat) == MatClass::Solid) return false;
+		if (cls != MatClass::Empty) thrown.push_back({tx, ty, cell});
+	}
+
+	for (const Placed &p : thrown) grid->set(p.x, p.y, MAT_AIR);
+	for (const Placed &p : block) grid->set(p.x, p.y, MAT_AIR);
+	for (const Placed &p : block) grid->put(p.x + p_step.x, p.y + p_step.y, p.cell);
+	// As displace_cells throws them, but from the first free cell up the column, so a cell
+	// under deep liquid or the block itself still has somewhere to fly and land.
+	// ponytail: a column with no free cell within MOVE_THROW_SEARCH throws from inside the block
+	// and the particle lands within LAND_SEARCH or is dropped.
+	for (const Placed &p : thrown) {
+		int from = p.y;
+		for (int y = p.y - 1; y >= p.y - MOVE_THROW_SEARCH; --y) {
+			Cell cell{};
+			if (!grid->get(p.x, y, cell)) continue;
+			const MatClass cls = table.get(cell.mat).cls;
+			if (cls == MatClass::Empty || cls == MatClass::Gas) {
+				from = y;
+				break;
+			}
+		}
+		particles->emit(p.x + 0.5f, from + 0.5f, p_step.x * MOVE_THROW_SPEED, p_step.y * MOVE_THROW_SPEED, p.cell);
+	}
+	return true;
 }
 
 Dictionary PixelWorld::raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask) const {

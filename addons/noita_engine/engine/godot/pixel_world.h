@@ -390,6 +390,19 @@ public:
 	int crumble(const Vector2i &p_position, int p_radius);
 	// Sets the temperature (degrees C) of every loaded non-air, non-body cell in the rect.
 	void set_temperature_rect(const Rect2i &p_rect, int p_temperature);
+	// Rectangles of cells, for snapshots and moving blocks. Call between ticks.
+	// The rect's Cells, row-major, 8 bytes each; unloaded cells read as zeroed air and every
+	// stamp (sim scratch) reads 0, so set_cells then get_cells gives back the same bytes.
+	PackedByteArray get_cells(const Rect2i &p_rect) const;
+	// Writes get_cells data back, marking the chunks dirty and waking them; false (nothing
+	// written) when the size does not match the rect or a material id is unknown. Unloaded cells
+	// are skipped.
+	bool set_cells(const Rect2i &p_rect, const PackedByteArray &p_data);
+	// Moves every `p_material` cell in the rect one cell along `p_step` (a unit vector), keeping
+	// its temperature and flags; cells left behind become air. Powder, liquid and gas in the way
+	// are thrown out as particles from the first free cell above. False, nothing changed, when
+	// a destination is unloaded or holds a solid cell that is not moving with the block.
+	bool move_cells(const Rect2i &p_rect, const StringName &p_material, const Vector2i &p_step);
 	// Hits on terrain carry "position", "material", "normal" (cells) and a null "collider";
 	// hits on a body carry the body as "collider" and the exact "point".
 	Dictionary raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask = RAY_SOLID | RAY_POWDER | RAY_BODIES) const;
