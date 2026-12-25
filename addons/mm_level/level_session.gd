@@ -8,7 +8,8 @@ const SMOOTH := Color8(255, 0, 255)
 const EXTENSIONS: Array[String] = [".tscn", ".png", ".sketch.png", ".back.png", ".roughen"]
 
 var dir: String
-## What the last `roughen` or `check` found wrong, ready to print: a line and its indented fix each.
+## What is wrong with the rooms checked so far, ready to print: a line and its indented fix each.
+## Checking a room again replaces what was known about it.
 var issues := PackedStringArray()
 var world: WorldData
 
@@ -166,12 +167,14 @@ func _rebuild_back(id: StringName) -> void:
 		_changed_backs[id] = true
 
 
-## Compares the room with its sketch and adds what is wrong to `issues`.
+## Compares the room with its sketch and puts what is wrong in `issues`.
 func check(id: StringName) -> String:
 	if room(id) == null:
 		return "no room '%s'" % id
 	if sketch(id) == null or matter(id) == null or sketch(id).get_size() != matter(id).get_size():
 		return "room '%s' has no sketch to compare with" % id
+	issues = PackedStringArray(Array(issues).filter(func(line: String) -> bool:
+			return not (line.begins_with("ISSUE %s: " % id) or line.begins_with("  try: roughen %s " % id))))
 	var bounds := Rect2i(Vector2i.ZERO, matter(id).get_size())
 	for issue in TerrainCheck.issues(sketch(id), matter(id), world.palette, keep_rects(id)):
 		var area: Rect2i = issue.rect.grow(12).intersection(bounds)

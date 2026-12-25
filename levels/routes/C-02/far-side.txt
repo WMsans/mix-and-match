@@ -1,0 +1,17 @@
+# The far side of the pit, and the shaft down to S, can't be reached: the player floats.
+start C-02 w
+begin
+walk 150
+keys right 14
+wait 180
+never area C-02 262 138 110 132
+expect near 190 172 30
+keys right+down 180
+dash down
+dash down-right
+keys right+down 120
+dash right
+dash down-right
+keys down 120
+shot float
+expect gone LIFT IS LEFT

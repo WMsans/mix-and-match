@@ -5,7 +5,7 @@ extends Node2D
 const MATERIAL_SET := preload("res://game/materials/material_set.tres")
 const CheckLevels := preload("res://tools/check_levels.gd")
 
-var levels_dir := "res://playtest/step2"
+var levels_dir := "res://levels"
 var world: PixelWorld
 var player: Player
 var tracker: RoomTracker

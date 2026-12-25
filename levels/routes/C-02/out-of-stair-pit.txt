@@ -1,0 +1,11 @@
+# Falling in the stair pit is no trap: out by its two ledges.
+start C-02 e
+begin
+walk 420
+until ground
+shot bottom
+jump 408
+jump 440
+jump 400
+jump 452
+expect near 452 150 8

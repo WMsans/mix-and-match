@@ -4,33 +4,44 @@
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_jxois"]
 [ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_q4blx"]
 
-[node name="C-01" type="Node2D" unique_id=231503548]
+[node name="C-01" type="Node2D" unique_id=274314169]
 script = ExtResource("1_cn76s")
-screens = Rect2i(6, 6, 2, 1)
+screens = Rect2i(6, 6, 1, 1)
 
-[node name="w" type="Node2D" parent="." unique_id=811387735]
-position = Vector2(40, 240)
+[node name="start" type="Node2D" parent="." unique_id=28698111]
+position = Vector2(40, 150)
 script = ExtResource("2_jxois")
 
-[node name="Word" type="Node2D" parent="." unique_id=1595161164]
-position = Vector2(120, 180)
+[node name="e" type="Node2D" parent="." unique_id=1089070791]
+position = Vector2(460, 150)
+script = ExtResource("2_jxois")
+
+[node name="Jump" type="Node2D" parent="." unique_id=300149796]
+position = Vector2(100, 60)
 script = ExtResource("3_q4blx")
 text = &"JUMP"
-
-[node name="GravityWord" type="Node2D" parent="." unique_id=829904457]
-position = Vector2(24, 16)
-script = ExtResource("3_q4blx")
-text = &"GRAVITY"
 anchored = true
 
-[node name="GravityIs" type="Node2D" parent="." unique_id=1928042581]
-position = Vector2(40, 16)
+[node name="Is" type="Node2D" parent="." unique_id=108998220]
+position = Vector2(116, 60)
 script = ExtResource("3_q4blx")
 text = &"IS"
 anchored = true
 
-[node name="GravityDown" type="Node2D" parent="." unique_id=943396181]
-position = Vector2(56, 16)
+[node name="One" type="Node2D" parent="." unique_id=1676731331]
+position = Vector2(132, 60)
 script = ExtResource("3_q4blx")
-text = &"DOWN"
+text = &"1"
+anchored = true
+
+[node name="Needs" type="Node2D" parent="." unique_id=2006230697]
+position = Vector2(100, 68)
+script = ExtResource("3_q4blx")
+text = &"NEEDS"
+anchored = true
+
+[node name="Ground" type="Node2D" parent="." unique_id=881770255]
+position = Vector2(100, 76)
+script = ExtResource("3_q4blx")
+text = &"GROUND"
 anchored = true

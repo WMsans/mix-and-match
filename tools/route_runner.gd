@@ -5,7 +5,6 @@ extends RefCounted
 
 const STEP_LIMIT := 600  # ticks a step may take: 10 game seconds
 const NEAR := 8  # default distance for `expect near`
-const FEET := Vector2(0, 8)
 
 ## `shot x` saves the picture <prefix>x.png; "" = pictures are skipped.
 var shots_prefix := ""
@@ -58,7 +57,7 @@ func run(main: Node, route: Route) -> Dictionary:
 
 
 func _feet() -> Vector2:
-	return _player.position + FEET
+	return _player.position + Vector2(0, _player.body_size.y / 2.0)  # shorter when ducked
 
 
 # --- names ----------------------------------------------------------------------------------
@@ -324,7 +323,10 @@ func _play(step: Dictionary) -> void:
 		"wait":
 			await _wait(a[0].to_int())
 		"until":
+			var w := _word(a[1]) if first == "home" else null
 			await _until(_condition(a), step.text.trim_prefix("until "))
+			if _failed != "" and w:
+				_failed += ": " + _whereabouts(w)
 		"expect":
 			_expect(a)
 		"never":
@@ -354,12 +356,27 @@ func _walk_to(x: float) -> bool:
 
 
 func _walk_until_blocked(dir: Vector2i) -> void:
-	var still := [0, _player.position]
+	var still := Still.new(_player.position)
 	await _until(func() -> bool:
 		_steer(dir)
-		still[0] = still[0] + 1 if _player.position.distance_to(still[1]) < 0.25 else 0
-		still[1] = _player.position
-		return still[0] > 20, "blocked")
+		return still.tick(_player.position), "blocked")
+
+
+## Staying within 2 cells of one place for a third of a second. Not "no movement at all": pushed against
+## rough rock the player trembles.
+class Still:
+	var _at: Vector2
+	var _ticks := 0
+
+	func _init(at: Vector2) -> void:
+		_at = at
+
+	func tick(now: Vector2) -> bool:
+		_ticks += 1
+		if now.distance_to(_at) > 2.0:
+			_at = now
+			_ticks = 0
+		return _ticks > 20
 
 
 ## Presses jump, holds it while rising (2 ticks when `short`) and lands; steers to world `x` when given,
@@ -430,6 +447,10 @@ func _is_home(w: Word) -> bool:
 	return not w.carried and w.is_inside_tree() and w.global_position.distance_to(Homing.home_centre(w)) <= Homing.HOME_RADIUS
 
 
+func _whereabouts(w: Word) -> String:
+	return "it is in hand" if w.carried else "it is at %s" % _local(w.global_position)
+
+
 ## Fails the route with what is the case instead.
 func _expect(a: PackedStringArray) -> void:
 	var rest := " ".join(a.slice(1))
@@ -456,7 +477,7 @@ func _expect(a: PackedStringArray) -> void:
 		"home":
 			var w := _word(a[1])
 			if not _is_home(w):
-				_failed = "it is in hand" if w.carried else "it is at %s" % _local(w.global_position)
+				_failed = _whereabouts(w)
 		"hands":
 			var held := PackedStringArray()
 			for w in _player.carried:

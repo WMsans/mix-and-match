@@ -148,6 +148,29 @@ func test_walk_until_blocked() -> bool:
 	return _expect([out.ok, out.text], [true, ""], "stops at the wall")
 
 
+## Pushed against rough rock the player trembles by a cell: that is blocked too.
+func test_trembling_is_blocked() -> bool:
+	var still := RouteRunner.Still.new(Vector2(10, 5))
+	for i in 20:
+		if still.tick(Vector2(10 + i % 2, 5)):
+			return _expect(i, 20, "too early")
+	var ok := _expect(still.tick(Vector2(10, 5)), true, "trembling")
+	still = RouteRunner.Still.new(Vector2.ZERO)
+	for i in 60:
+		ok = _expect(still.tick(Vector2(i * 0.5, 0)), false, "slow walking, tick %d" % i) and ok
+	return ok
+
+
+func test_a_ducked_player_keeps_its_feet() -> bool:
+	var out := await _play("start A w\nbegin\nwalk 60\nduck 20\nexpect near 60 92 2")
+	return _expect([out.ok, out.text], [true, ""], "feet while ducked")
+
+
+func test_a_word_that_stays_away_is_located() -> bool:
+	var out := await _play("start A w\nbegin\nwalk right\ngrab 1\nwalk 60\nsetdown\nuntil home A/One\nexpect room A")
+	return _expect(out.text.contains("it is at ("), true, "where it is: %s" % out.text)
+
+
 func test_death_fails_unless_allowed() -> bool:
 	var out := await _play("start A w\nbegin\nwalk 90\nexpect room A", true, true)
 	var ok := _expect([out.ok, out.step, out.text], [false, 3, "the player died"], "an unplanned death")

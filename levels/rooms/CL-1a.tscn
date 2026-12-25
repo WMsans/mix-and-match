@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_48nis"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_l4t6l"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_ovf58"]
+
+[node name="CL-1a" type="Node2D" unique_id=488889669]
+script = ExtResource("1_48nis")
+screens = Rect2i(5, 5, 1, 1)
+
+[node name="in" type="Node2D" parent="." unique_id=225000966]
+position = Vector2(240, 216)
+script = ExtResource("2_l4t6l")
+
+[node name="DoorA" type="Node2D" parent="." unique_id=69557448]
+position = Vector2(100, 100)
+script = ExtResource("3_ovf58")
+text = &"DOOR"
+anchored = true
+
+[node name="IsA" type="Node2D" parent="." unique_id=306402939]
+position = Vector2(116, 100)
+script = ExtResource("3_ovf58")
+text = &"IS"
+anchored = true
+
+[node name="UpA" type="Node2D" parent="." unique_id=1909027415]
+position = Vector2(132, 100)
+script = ExtResource("3_ovf58")
+text = &"UP"
+anchored = true
+
+[node name="LiftH" type="Node2D" parent="." unique_id=1752263685]
+position = Vector2(200, 116)
+script = ExtResource("3_ovf58")
+text = &"LIFT"
+anchored = true
+
+[node name="IsH" type="Node2D" parent="." unique_id=1004068699]
+position = Vector2(216, 116)
+script = ExtResource("3_ovf58")
+text = &"IS"
+anchored = true
+
+[node name="LiftV" type="Node2D" parent="." unique_id=1395757909]
+position = Vector2(232, 100)
+script = ExtResource("3_ovf58")
+text = &"LIFT"
+anchored = true
+
+[node name="IsV" type="Node2D" parent="." unique_id=1662952863]
+position = Vector2(232, 108)
+script = ExtResource("3_ovf58")
+text = &"IS"
+anchored = true
+
+[node name="Up" type="Node2D" parent="." unique_id=311714290]
+position = Vector2(232, 116)
+script = ExtResource("3_ovf58")
+text = &"UP"

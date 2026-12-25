@@ -1,0 +1,19 @@
+# West to east: DOWN out of the crossing opens the gate, and it goes along in the hands.
+start C-02 w
+begin
+expect live DOOR IS DOWN
+walk 120
+grab DOWN
+expect hands DOWN
+expect gone DOOR IS DOWN
+until still C-02/Gate
+expect object C-02/Gate 464 46
+walk 150
+leap 152 236
+shot bridge
+walk 384
+leap 386 450
+walk right
+expect near 474 150 8
+expect hands DOWN
+shot east

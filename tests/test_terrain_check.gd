@@ -93,8 +93,11 @@ func test_command_reports_writes_and_loads() -> bool:
 	run.call("paint C bedrock rect 46 90 6 10")
 	out.clear()
 	ok = ok and _expect(run.call("roughen C --check"), "", "check")
-	ok = ok and _expect(session.issues.size() > 0 and out[0].begins_with("ISSUE C: "), true, "reported: %s" % [out])
-	ok = ok and _expect(out[1].begins_with("  try: roughen C --area "), true, "a way to fix it")
+	var first := session.issues
+	ok = ok and _expect(first.size() > 0 and first[0].begins_with("ISSUE C: "), true, "reported: %s" % [first])
+	ok = ok and _expect(first[1].begins_with("  try: roughen C --area "), true, "a way to fix it")
+	run.call("roughen C --check")
+	ok = ok and _expect(session.issues, first, "reported once, however often it is checked")
 	ok = ok and _expect(session.commit(), "", "commit")
 	ok = ok and _expect(FileAccess.get_file_as_bytes(dir + "/rooms/C.png") != before, true, "a room with issues is saved")
 	var names := PackedStringArray(["rock", "bedrock", "sand", "water"])

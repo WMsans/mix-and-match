@@ -98,7 +98,7 @@ static func run_command(session: LevelSession, args: PackedStringArray, out: Pac
 		"sketch":
 			return _cmd_sketch(session, rest)
 		"roughen":
-			return _cmd_roughen(session, rest, out)
+			return _cmd_roughen(session, rest)
 		"stamp":
 			return _cmd_stamp(session, rest)
 		"add":
@@ -296,15 +296,13 @@ static func _cmd_sketch(session: LevelSession, args: PackedStringArray) -> Strin
 	return err
 
 
-static func _cmd_roughen(session: LevelSession, args: PackedStringArray, out: PackedStringArray) -> String:
+## What is wrong afterwards is in session.issues, printed when the whole command or batch is done.
+static func _cmd_roughen(session: LevelSession, args: PackedStringArray) -> String:
 	if args.is_empty():
 		return "roughen: expected <id> [--force | --check]"
 	var id := StringName(args[0])
-	var known := session.issues.size()
 	if args.size() == 2 and args[1] == "--check":
-		var check_err := session.check(id)
-		out.append_array(session.issues.slice(known))
-		return check_err
+		return session.check(id)
 	var force := false
 	var area := Rect2i()
 	var amount := 1.0
@@ -342,9 +340,7 @@ static func _cmd_roughen(session: LevelSession, args: PackedStringArray, out: Pa
 		return "roughen: --amount and --seed need --area"
 	if has_area and (area.size.x <= 0 or area.size.y <= 0):
 		return "area is outside the room"
-	var err := session.roughen(id, force, area, amount, seed)
-	out.append_array(session.issues.slice(known))
-	return err
+	return session.roughen(id, force, area, amount, seed)
 
 
 ## Paints `args` = [shape, numbers...]; `cmd` names the command in errors.
@@ -817,6 +813,7 @@ func _initialize() -> void:
 		return
 	var out := PackedStringArray()
 	var err := run_command(session, command_args, out)
+	out.append_array(session.issues)
 	for line in out:
 		print(line)
 	if err != "":
