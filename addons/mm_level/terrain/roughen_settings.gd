@@ -1,0 +1,58 @@
+class_name RoughenSettings
+extends RefCounted
+## `rooms/<id>.roughen`: the areas that were redone with their own settings, and the room as `roughen`
+## last left it, to notice what was painted by hand since.
+
+## Each {rect: Rect2i, amount: float, seed: int}, in the order they were made.
+var areas: Array[Dictionary] = []
+var size := Vector2i.ZERO
+## The last output's RGBA bytes; empty = never roughened.
+var cells := PackedByteArray()
+
+
+static func read(path: String) -> RoughenSettings:
+	var s := RoughenSettings.new()
+	var file := ConfigFile.new()
+	if not FileAccess.file_exists(path) or file.load(path) != OK:
+		return s
+	for section in file.get_sections():
+		if section.begins_with("area"):
+			s.areas.append({rect = file.get_value(section, "rect"), amount = file.get_value(section, "amount"),
+				seed = file.get_value(section, "seed")})
+	s.size = file.get_value("last", "size", Vector2i.ZERO)
+	var packed: PackedByteArray = file.get_value("last", "cells", PackedByteArray())
+	if not packed.is_empty():
+		s.cells = packed.decompress(s.size.x * s.size.y * 4, FileAccess.COMPRESSION_ZSTD)
+	return s
+
+
+func write(path: String) -> Error:
+	var file := ConfigFile.new()
+	for i in areas.size():
+		for key: String in ["rect", "amount", "seed"]:
+			file.set_value("area%d" % (i + 1), key, areas[i][key])
+	file.set_value("last", "size", size)
+	file.set_value("last", "cells", cells.compress(FileAccess.COMPRESSION_ZSTD))
+	return file.save(path)
+
+
+func remember(img: Image) -> void:
+	size = img.get_size()
+	cells = img.get_data()
+
+
+## Where `img` differs from the last output, within `area`; no area when it doesn't.
+func hand_edits(img: Image, area: Rect2i) -> Rect2i:
+	var found := Rect2i()
+	var data := img.get_data()
+	if cells.is_empty() or size != img.get_size() or data == cells:
+		return found
+	var a := data.to_int32_array()
+	var b := cells.to_int32_array()
+	area = area.intersection(Rect2i(Vector2i.ZERO, size))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if a[y * size.x + x] != b[y * size.x + x]:
+				var cell := Rect2i(x, y, 1, 1)
+				found = found.merge(cell) if found.has_area() else cell
+	return found

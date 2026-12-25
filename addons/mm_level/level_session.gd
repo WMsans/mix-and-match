@@ -14,6 +14,8 @@ var _rooms: Dictionary[StringName, Room] = {}
 var _matter: Dictionary[StringName, Image] = {}
 var _sketches: Dictionary[StringName, Image] = {}
 var _changed_sketches: Dictionary[StringName, bool] = {}
+var _roughens: Dictionary[StringName, RoughenSettings] = {}
+var _changed_roughens: Dictionary[StringName, bool] = {}
 var _new_ids: Dictionary[StringName, bool] = {}
 var _changed_ids: Dictionary[StringName, bool] = {}
 var _deleted_ids: Dictionary[StringName, bool] = {}
@@ -104,6 +106,64 @@ func drop_sketch(id: StringName) -> void:
 func mark_sketch_changed(id: StringName) -> void:
 	if not _deleted_ids.has(id):
 		_changed_sketches[id] = true
+
+
+func roughen_settings(id: StringName) -> RoughenSettings:
+	if not _roughens.has(id):
+		_roughens[id] = RoughenSettings.read(_room_path(id, ".roughen"))
+	return _roughens[id]
+
+
+## Turns the sketch into the room's matter. Refuses only to protect what was painted by hand; `force`
+## overwrites it, and makes a sketch of the PNG when there is none.
+func roughen(id: StringName, force: bool) -> String:
+	if room(id) == null:
+		return "no room '%s'" % id
+	var img := matter(id)
+	if sketch(id) == null:
+		if not force or img == null:
+			return "room '%s' has no sketch (--force: its PNG becomes the sketch)" % id
+		_sketches[id] = img.duplicate()
+		mark_sketch_changed(id)
+	var size := room(id).screens.size * world.screen_size
+	if sketch(id).get_size() != size:
+		return "room '%s': the sketch is %s, the room %s" % [id, sketch(id).get_size(), size]
+	var settings := roughen_settings(id)
+	if img != null and not force:
+		var edits := settings.hand_edits(img, Rect2i(Vector2i.ZERO, size))
+		if edits.has_area() or (settings.cells.is_empty() and not _is_blank(img)):
+			return "room '%s' was painted by hand%s (--force overwrites it)" % [id,
+					" at " + _rect_text(edits) if edits.has_area() else ""]
+	_matter[id] = TerrainShaper.shape(sketch(id), world.palette, room(id).screens.position * world.screen_size,
+			keep_rects(id), settings.areas)
+	settings.remember(_matter[id])
+	_changed_roughens[id] = true
+	mark_changed(id)
+	return ""
+
+
+## The cells roughening must leave as sketched: every object's, doors and lifts with their whole track,
+## and the player's box at each entrance; each with 2 cells around it.
+func keep_rects(id: StringName) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for node in room(id).get_children():
+		var at := Vector2i((node as Node2D).position) if node is Node2D else Vector2i.ZERO
+		var r := Rect2i()
+		if node is RoomEntrance:
+			r = Rect2i(at - Vector2i(4, 16), Vector2i(8, 16))
+		elif node is RoomWord or node is RoomSlot:
+			r = Rect2i(at, Vector2i(16, 8))
+		elif node is RoomSpring:
+			r = Rect2i(at, Vector2i.ONE)
+		elif node is RoomDoor or node is RoomLift:
+			var along := Vector2i.RIGHT if node.axis == RoomObject.Axis.H else Vector2i.DOWN
+			r = Rect2i(at + along * node.track.x, node.size).merge(Rect2i(at + along * node.track.y, node.size)) \
+					.merge(Rect2i(at, node.size))
+		elif node is RoomCrate or node is RoomCrusher or node is RoomGrate:
+			r = Rect2i(at, node.size)
+		if r.has_area():
+			out.append(r.grow(2))
+	return out
 
 
 func bedrock() -> Color:
@@ -229,6 +289,8 @@ func delete_room(id: StringName) -> String:
 	_matter.erase(id)
 	_sketches.erase(id)
 	_changed_sketches.erase(id)
+	_roughens.erase(id)
+	_changed_roughens.erase(id)
 	_changed_ids.erase(id)
 	if _new_ids.has(id):
 		_new_ids.erase(id)
@@ -266,6 +328,9 @@ func commit() -> String:
 	for id in _changed_sketches:
 		if _sketches[id].save_png(_room_path(id, ".sketch.png")) != OK:
 			return "%s: could not write .sketch.png" % id
+	for id in _changed_roughens:
+		if _roughens[id].write(_room_path(id, ".roughen")) != OK:
+			return "%s: could not write .roughen" % id
 
 	var deleted: Array[StringName] = []
 	for id: StringName in _deleted_ids:
@@ -282,6 +347,7 @@ func commit() -> String:
 
 	_changed_ids.clear()
 	_changed_sketches.clear()
+	_changed_roughens.clear()
 	_deleted_ids.clear()
 	_new_ids.clear()
 	return ""
@@ -303,6 +369,12 @@ func _load_png(id: StringName, ext: String) -> Image:
 		return null
 	img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+func _is_blank(img: Image) -> bool:
+	var blank := Image.create_empty(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	blank.fill(bedrock())
+	return img.get_data() == blank.get_data()
 
 
 ## `img` moved by `delta` on a bedrock image of `size`.

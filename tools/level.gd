@@ -16,6 +16,7 @@ extends SceneTree
 ##   paint <id> <material|air> fill <x> <y>
 ##   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
 ##   stamp <id> <x> <y> <file> [--scale N]
+##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG)
 ## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
@@ -51,6 +52,7 @@ Matter:
   paint <id> <material|air> fill <x> <y>
   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
   stamp <id> <x> <y> <file> [--scale N]
+  roughen <id> [--force]   (sketch -> natural rock in the room's PNG)
 Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
@@ -85,6 +87,8 @@ static func run_command(session: LevelSession, args: PackedStringArray, out: Pac
 			return _cmd_paint(session, rest)
 		"sketch":
 			return _cmd_sketch(session, rest)
+		"roughen":
+			return _cmd_roughen(session, rest)
 		"stamp":
 			return _cmd_stamp(session, rest)
 		"add":
@@ -280,6 +284,18 @@ static func _cmd_sketch(session: LevelSession, args: PackedStringArray) -> Strin
 	elif is_new:
 		session.drop_sketch(id)
 	return err
+
+
+static func _cmd_roughen(session: LevelSession, args: PackedStringArray) -> String:
+	if args.is_empty():
+		return "roughen: expected <id> [--force]"
+	var force := false
+	for i in range(1, args.size()):
+		if args[i] == "--force":
+			force = true
+		else:
+			return "roughen: unknown argument '%s'" % args[i]
+	return session.roughen(StringName(args[0]), force)
 
 
 ## Paints `args` = [shape, numbers...]; `cmd` names the command in errors.
