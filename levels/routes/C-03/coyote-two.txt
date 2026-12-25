@@ -1,0 +1,15 @@
+# 1 in the empty place makes COYOTE 2: no jump, but a run from the first crest carries over the next two valleys.
+start C-03 w
+put C-01/One hands
+begin
+never area C-03 172 158 44 60
+never area C-03 246 172 66 60
+walk 92
+throw left
+wait 60
+expect slot C-01/One C-03/Slot
+expect gone JUMP IS 1
+walk 157
+keys right 70
+expect gone JUMP IS 1
+expect near 350 150 12

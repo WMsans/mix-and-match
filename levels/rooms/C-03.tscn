@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_a1ng7"]
+[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_g1fuj"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_1445b"]
+[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_5ilmb"]
+
+[node name="C-03" type="Node2D" unique_id=1296174117]
+script = ExtResource("1_a1ng7")
+screens = Rect2i(8, 6, 1, 1)
+
+[node name="Coyote" type="Node2D" parent="." unique_id=2098238295]
+position = Vector2(36, 104)
+script = ExtResource("2_g1fuj")
+text = &"COYOTE"
+anchored = true
+
+[node name="Is" type="Node2D" parent="." unique_id=540486524]
+position = Vector2(52, 104)
+script = ExtResource("2_g1fuj")
+text = &"IS"
+anchored = true
+
+[node name="One" type="Node2D" parent="." unique_id=1074779148]
+position = Vector2(68, 104)
+script = ExtResource("2_g1fuj")
+text = &"1"
+anchored = true
+
+[node name="Coyote2" type="Node2D" parent="." unique_id=1992706763]
+position = Vector2(36, 122)
+script = ExtResource("2_g1fuj")
+text = &"COYOTE"
+anchored = true
+
+[node name="Is2" type="Node2D" parent="." unique_id=632771159]
+position = Vector2(52, 122)
+script = ExtResource("2_g1fuj")
+text = &"IS"
+anchored = true
+
+[node name="Slot" type="Node2D" parent="." unique_id=1343083033]
+position = Vector2(68, 122)
+script = ExtResource("3_1445b")
+
+[node name="w" type="Node2D" parent="." unique_id=1472660737]
+position = Vector2(14, 150)
+script = ExtResource("4_5ilmb")
+
+[node name="e" type="Node2D" parent="." unique_id=535933354]
+position = Vector2(460, 150)
+script = ExtResource("4_5ilmb")
