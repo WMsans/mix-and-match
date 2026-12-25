@@ -41,6 +41,23 @@ func remember(img: Image) -> void:
 	cells = img.get_data()
 
 
+## Remembers only `area` of `img`, so edits elsewhere are still noticed.
+func remember_area(img: Image, area: Rect2i) -> void:
+	var last := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, cells)
+	last.blit_rect(img, area, area.position)
+	cells = last.get_data()
+
+
+## Adds an area on top of the others; ones it covers are forgotten. seed < 0 = the next unused one.
+func add_area(rect: Rect2i, amount: float, seed: int) -> void:
+	if seed < 0:
+		seed = 1
+		for a in areas:
+			seed = maxi(seed, a.seed + 1)
+	areas = areas.filter(func(a: Dictionary) -> bool: return not rect.encloses(a.rect))
+	areas.append({rect = rect, amount = amount, seed = seed})
+
+
 ## Where `img` differs from the last output, within `area`; no area when it doesn't.
 func hand_edits(img: Image, area: Rect2i) -> Rect2i:
 	var found := Rect2i()

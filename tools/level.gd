@@ -17,6 +17,7 @@ extends SceneTree
 ##   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
 ##   stamp <id> <x> <y> <file> [--scale N]
 ##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+##   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
 ##   roughen <id> --check   (list the room's issues, change nothing)
 ## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
@@ -54,6 +55,7 @@ Matter:
   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
   stamp <id> <x> <y> <file> [--scale N]
   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+  roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
   roughen <id> --check   (list the room's issues, change nothing)
 Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
@@ -298,12 +300,43 @@ static func _cmd_roughen(session: LevelSession, args: PackedStringArray, out: Pa
 		out.append_array(session.issues.slice(known))
 		return check_err
 	var force := false
-	for i in range(1, args.size()):
-		if args[i] == "--force":
-			force = true
-		else:
-			return "roughen: unknown argument '%s'" % args[i]
-	var err := session.roughen(id, force)
+	var area := Rect2i()
+	var amount := 1.0
+	var seed := -1
+	var has_area := false
+	var tuned := false
+	var i := 1
+	while i < args.size():
+		match args[i]:
+			"--force":
+				force = true
+			"--area":
+				var n := args.slice(i + 1, i + 5)
+				if n.size() != 4 or not Array(n).all(func(t: String) -> bool: return t.is_valid_int()):
+					return "roughen: --area needs x y w h"
+				area = Rect2i(n[0].to_int(), n[1].to_int(), n[2].to_int(), n[3].to_int())
+				has_area = true
+				i += 4
+			"--amount":
+				if i + 1 >= args.size() or not args[i + 1].is_valid_float() or absf(args[i + 1].to_float() - 0.5) > 0.5:
+					return "roughen: --amount is 0 to 1"
+				amount = args[i + 1].to_float()
+				tuned = true
+				i += 1
+			"--seed":
+				if i + 1 >= args.size() or not args[i + 1].is_valid_int() or args[i + 1].to_int() < 0:
+					return "roughen: --seed is a whole number"
+				seed = args[i + 1].to_int()
+				tuned = true
+				i += 1
+			_:
+				return "roughen: unknown argument '%s'" % args[i]
+		i += 1
+	if tuned and not has_area:
+		return "roughen: --amount and --seed need --area"
+	if has_area and (area.size.x <= 0 or area.size.y <= 0):
+		return "area is outside the room"
+	var err := session.roughen(id, force, area, amount, seed)
 	out.append_array(session.issues.slice(known))
 	return err
 

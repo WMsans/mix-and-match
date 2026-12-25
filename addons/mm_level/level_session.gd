@@ -117,8 +117,9 @@ func roughen_settings(id: StringName) -> RoughenSettings:
 
 
 ## Turns the sketch into the room's matter. Refuses only to protect what was painted by hand; `force`
-## overwrites it, and makes a sketch of the PNG when there is none.
-func roughen(id: StringName, force: bool) -> String:
+## overwrites it, and makes a sketch of the PNG when there is none. With an `area`, only that part of
+## the room changes, and its `amount` (0 = as sketched, 1 = normal) and `seed` are kept for later runs.
+func roughen(id: StringName, force: bool, area := Rect2i(), amount := 1.0, seed := -1) -> String:
 	if room(id) == null:
 		return "no room '%s'" % id
 	var img := matter(id)
@@ -131,14 +132,27 @@ func roughen(id: StringName, force: bool) -> String:
 	if sketch(id).get_size() != size:
 		return "room '%s': the sketch is %s, the room %s" % [id, sketch(id).get_size(), size]
 	var settings := roughen_settings(id)
+	var whole := not area.has_area()
+	area = Rect2i(Vector2i.ZERO, size) if whole else area.intersection(Rect2i(Vector2i.ZERO, size))
+	if not area.has_area():
+		return "area is outside the room"
 	if img != null and not force:
-		var edits := settings.hand_edits(img, Rect2i(Vector2i.ZERO, size))
+		var edits := settings.hand_edits(img, area)
 		if edits.has_area() or (settings.cells.is_empty() and not _is_blank(img)):
 			return "room '%s' was painted by hand%s (--force overwrites it)" % [id,
 					" at " + _rect_text(edits) if edits.has_area() else ""]
-	_matter[id] = TerrainShaper.shape(sketch(id), world.palette, room(id).screens.position * world.screen_size,
+	if not whole:
+		if settings.cells.is_empty() or img == null:
+			return "roughen the whole of room '%s' first" % id
+		settings.add_area(area, amount, seed)
+	var out := TerrainShaper.shape(sketch(id), world.palette, room(id).screens.position * world.screen_size,
 			keep_rects(id), settings.areas)
-	settings.remember(_matter[id])
+	if whole:
+		_matter[id] = out
+		settings.remember(out)
+	else:
+		img.blit_rect(out, area, area.position)
+		settings.remember_area(out, area)
 	_changed_roughens[id] = true
 	mark_changed(id)
 	return check(id)
@@ -154,8 +168,11 @@ func check(id: StringName) -> String:
 	for issue in TerrainCheck.issues(sketch(id), matter(id), world.palette, keep_rects(id)):
 		var area: Rect2i = issue.rect.grow(12).intersection(bounds)
 		issues.append("ISSUE %s: %s at %s" % [id, issue.text, _rect_text(issue.rect)])
-		issues.append("  try: roughen %s --area %d %d %d %d --amount 0.4" % [id, area.position.x, area.position.y,
-				area.size.x, area.size.y])
+		# Gentler; as sketched, where gentler was tried already.
+		var calmed := roughen_settings(id).areas.any(func(a: Dictionary) -> bool:
+				return a.amount <= 0.4 and a.rect.intersects(issue.rect))
+		issues.append("  try: roughen %s --area %d %d %d %d --amount %s" % [id, area.position.x, area.position.y,
+				area.size.x, area.size.y, "0" if calmed else "0.4"])
 	return ""
 
 
@@ -286,6 +303,13 @@ func resize_room(id: StringName, screens: Rect2i, force: bool) -> String:
 	if old_sketch != null:
 		_sketches[id] = _shifted(old_sketch, delta, new_size)
 		mark_sketch_changed(id)
+	var settings := roughen_settings(id)
+	if not settings.cells.is_empty():
+		for a in settings.areas:
+			a.rect.position += delta
+		settings.remember(_shifted(Image.create_from_data(settings.size.x, settings.size.y, false,
+				Image.FORMAT_RGBA8, settings.cells), delta, new_size))
+		_changed_roughens[id] = true
 	for child in r.get_children():
 		if _is_format_node(child):
 			(child as Node2D).position += Vector2(delta)
