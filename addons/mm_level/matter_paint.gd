@@ -87,6 +87,19 @@ static func circle(img: Image, center: Vector2i, radius: int, c: Color) -> Rect2
 	return Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
 
 
+## Fills the closed smooth curve (Catmull-Rom) through `points`.
+static func blob(img: Image, points: PackedVector2Array, c: Color) -> Rect2i:
+	var n := points.size()
+	if n < 3:
+		return Rect2i()
+	var curve := PackedVector2Array()
+	for i in n:
+		for step in 12:
+			curve.append(points[i].cubic_interpolate(points[(i + 1) % n], points[posmod(i - 1, n)],
+					points[(i + 2) % n], step / 12.0))
+	return poly(img, curve, c)
+
+
 static func poly(img: Image, points: PackedVector2Array, c: Color) -> Rect2i:
 	if points.size() < 3:
 		return Rect2i()

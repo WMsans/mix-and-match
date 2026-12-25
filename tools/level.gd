@@ -4,15 +4,17 @@ extends SceneTree
 ## Run with no command to print this help. Default levels dir is res://levels.
 ## Read commands:
 ##   world
-##   room <id> [--scale N]
-##   cells <id> <x> <y> <w> <h>
-##   render <id> <out.png> [--scale N]
+##   room <id> [--scale N] [--sketch]
+##   cells <id> <x> <y> <w> <h> [--sketch]
+##   render <id> <out.png> [--scale N] [--sketch]
 ## Matter:
 ##   paint <id> <material|air> rect <x> <y> <w> <h>
 ##   paint <id> <material|air> line <x1> <y1> <x2> <y2> <width>
 ##   paint <id> <material|air> circle <x> <y> <r>
 ##   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
+##   paint <id> <material|air> blob <x1> <y1> <x2> <y2> <x3> <y3> ...   (smooth curve through the points)
 ##   paint <id> <material|air> fill <x> <y>
+##   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
 ##   stamp <id> <x> <y> <file> [--scale N]
 ## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
@@ -37,15 +39,17 @@ const HELP := """Agent command line for levels:
 Default levels dir is res://levels. Run with no command to print this help.
 Read commands:
   world
-  room <id> [--scale N]
-  cells <id> <x> <y> <w> <h>
-  render <id> <out.png> [--scale N]
+  room <id> [--scale N] [--sketch]
+  cells <id> <x> <y> <w> <h> [--sketch]
+  render <id> <out.png> [--scale N] [--sketch]
 Matter:
   paint <id> <material|air> rect <x> <y> <w> <h>
   paint <id> <material|air> line <x1> <y1> <x2> <y2> <width>
   paint <id> <material|air> circle <x> <y> <r>
   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
+  paint <id> <material|air> blob <x1> <y1> <x2> <y2> <x3> <y3> ...   (smooth curve through the points)
   paint <id> <material|air> fill <x> <y>
+  sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
   stamp <id> <x> <y> <file> [--scale N]
 Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
@@ -79,6 +83,8 @@ static func run_command(session: LevelSession, args: PackedStringArray, out: Pac
 			return _cmd_render(session, rest, out)
 		"paint":
 			return _cmd_paint(session, rest)
+		"sketch":
+			return _cmd_sketch(session, rest)
 		"stamp":
 			return _cmd_stamp(session, rest)
 		"add":
@@ -131,6 +137,7 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 		return "room: expected <id> [--scale N]"
 	var id := args[0]
 	var scale := 8
+	var sketch := false
 	var i := 1
 	while i < args.size():
 		if args[i] == "--scale":
@@ -138,6 +145,9 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 				return "room: missing scale"
 			scale = args[i + 1].to_int()
 			i += 2
+		elif args[i] == "--sketch":
+			sketch = true
+			i += 1
 		else:
 			return "room: unknown argument '%s'" % args[i]
 	if scale <= 0:
@@ -145,9 +155,9 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	var screens := room.screens
 	out.append("room %s screens (%d,%d,%d,%d) size %dx%d cells" % [id,
 			screens.position.x, screens.position.y, screens.size.x, screens.size.y,
@@ -157,16 +167,17 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 		if _is_format_node(child):
 			out.append(_node_line(child))
 	out.append("map (%d cells per char):" % scale)
-	out.append_array(Mockup.room_map(room, img, session.world.palette,
+	out.append_array(Mockup.room_map(room, img, _shown_palette(session, sketch),
 			Rect2i(Vector2i.ZERO, img.get_size()), scale))
 	out.append("legend:")
-	out.append_array(Mockup.legend(session.world.palette))
+	out.append_array(Mockup.legend(_shown_palette(session, sketch)))
 	return ""
 
 
 static func _cmd_cells(session: LevelSession, args: PackedStringArray, out: PackedStringArray) -> String:
-	if args.size() != 5:
-		return "cells: expected <id> <x> <y> <w> <h>"
+	var sketch := args.size() == 6 and args[5] == "--sketch"
+	if args.size() != 5 and not sketch:
+		return "cells: expected <id> <x> <y> <w> <h> [--sketch]"
 	var id := args[0]
 	var x := args[1].to_int()
 	var y := args[2].to_int()
@@ -177,13 +188,13 @@ static func _cmd_cells(session: LevelSession, args: PackedStringArray, out: Pack
 		return "no room '%s'" % id
 	if w <= 0 or h <= 0 or w > 200 or h > 200:
 		return "area larger than 200x200"
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	out.append("cells %s (%d,%d) %dx%d:" % [id, x, y, w, h])
-	out.append_array(Mockup.room_map(room, img, session.world.palette, Rect2i(x, y, w, h), 1))
+	out.append_array(Mockup.room_map(room, img, _shown_palette(session, sketch), Rect2i(x, y, w, h), 1))
 	out.append("legend:")
-	out.append_array(Mockup.legend(session.world.palette))
+	out.append_array(Mockup.legend(_shown_palette(session, sketch)))
 	return ""
 
 
@@ -193,6 +204,7 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	var id := args[0]
 	var path := args[1]
 	var scale := 2
+	var sketch := false
 	var i := 2
 	while i < args.size():
 		if args[i] == "--scale":
@@ -200,6 +212,9 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 				return "render: missing scale"
 			scale = args[i + 1].to_int()
 			i += 2
+		elif args[i] == "--sketch":
+			sketch = true
+			i += 1
 		else:
 			return "render: unknown argument '%s'" % args[i]
 	if scale <= 0:
@@ -207,9 +222,9 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	var preview := Mockup.preview(room, img, scale)
 	var err := preview.save_png(ProjectSettings.globalize_path(path))
 	if err != OK:
@@ -218,6 +233,14 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	for kind: String in Mockup.KIND_COLORS:
 		out.append("%s %s" % [kind, (Mockup.KIND_COLORS[kind] as Color).to_html(false)])
 	return ""
+
+
+## The palette for maps; a sketch's also names `smooth`.
+static func _shown_palette(session: LevelSession, sketch: bool) -> Dictionary:
+	var palette: Dictionary = session.world.palette.duplicate()
+	if sketch:
+		palette[LevelSession.SMOOTH] = &"smooth"
+	return palette
 
 
 static func _cmd_paint(session: LevelSession, args: PackedStringArray) -> String:
@@ -235,44 +258,69 @@ static func _cmd_paint(session: LevelSession, args: PackedStringArray) -> String
 	if typeof(found) == TYPE_NIL:
 		return "unknown material '%s'" % material
 	var color: Color = found
-	var shape := args[2]
-	var coords := args.slice(3)
+	var err := _paint_shape(img, color, args.slice(2), "paint")
+	if err == "":
+		session.mark_changed(StringName(id))
+	return err
+
+
+static func _cmd_sketch(session: LevelSession, args: PackedStringArray) -> String:
+	if args.size() < 3:
+		return "sketch: expected <id> <material|smooth|air> <shape> ..."
+	var id := StringName(args[0])
+	if session.room(id) == null:
+		return "no room '%s'" % id
+	var color: Variant = LevelSession.SMOOTH if args[1] == "smooth" else _material_color(session.world, args[1])
+	if typeof(color) == TYPE_NIL:
+		return "unknown material '%s'" % args[1]
+	var is_new := session.sketch(id) == null
+	var err := _paint_shape(session.sketch(id, true), color, args.slice(2), "sketch")
+	if err == "":
+		session.mark_sketch_changed(id)
+	elif is_new:
+		session.drop_sketch(id)
+	return err
+
+
+## Paints `args` = [shape, numbers...]; `cmd` names the command in errors.
+static func _paint_shape(img: Image, color: Color, args: PackedStringArray, cmd: String) -> String:
+	var shape := args[0]
+	var coords := args.slice(1)
 	var painted := Rect2i()
 	match shape:
 		"rect":
 			if coords.size() != 4:
-				return "paint: rect needs x y w h"
+				return cmd + ": rect needs x y w h"
 			painted = MatterPaint.rect(img, Rect2i(coords[0].to_int(), coords[1].to_int(),
 					coords[2].to_int(), coords[3].to_int()), color)
 		"line":
 			if coords.size() != 5:
-				return "paint: line needs x1 y1 x2 y2 width"
+				return cmd + ": line needs x1 y1 x2 y2 width"
 			painted = MatterPaint.line(img, Vector2i(coords[0].to_int(), coords[1].to_int()),
 					Vector2i(coords[2].to_int(), coords[3].to_int()), coords[4].to_int(), color)
 		"circle":
 			if coords.size() != 3:
-				return "paint: circle needs x y r"
+				return cmd + ": circle needs x y r"
 			painted = MatterPaint.circle(img, Vector2i(coords[0].to_int(), coords[1].to_int()),
 					coords[2].to_int(), color)
-		"poly":
+		"poly", "blob":
 			if coords.size() < 6 or coords.size() % 2 != 0:
-				return "paint: poly needs at least 3 x y pairs"
+				return "%s: %s needs at least 3 x y pairs" % [cmd, shape]
 			var points := PackedVector2Array()
 			for i in range(0, coords.size(), 2):
 				points.append(Vector2(coords[i].to_float(), coords[i + 1].to_float()))
-			painted = MatterPaint.poly(img, points, color)
+			painted = MatterPaint.poly(img, points, color) if shape == "poly" else MatterPaint.blob(img, points, color)
 		"fill":
 			if coords.size() != 2:
-				return "paint: fill needs x y"
+				return cmd + ": fill needs x y"
 			var start := Vector2i(coords[0].to_int(), coords[1].to_int())
 			if start.x < 0 or start.y < 0 or start.x >= img.get_width() or start.y >= img.get_height():
 				return "shape is outside the room"
 			painted = MatterPaint.fill(img, start, color)
 		_:
-			return "paint: unknown shape '%s'" % shape
+			return "%s: unknown shape '%s'" % [cmd, shape]
 	if painted.size == Vector2i.ZERO:
 		return "shape is outside the room"
-	session.mark_changed(StringName(id))
 	return ""
 
 

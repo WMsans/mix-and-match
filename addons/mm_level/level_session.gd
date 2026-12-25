@@ -3,11 +3,17 @@ extends RefCounted
 ## Loads a levels folder, edits rooms in memory, and commits every change at once.
 ## Depends on nothing outside this folder.
 
+## Sketch-only colour: bedrock whose edge stays exactly as drawn. Never in a palette.
+const SMOOTH := Color8(255, 0, 255)
+const EXTENSIONS: Array[String] = [".tscn", ".png", ".sketch.png", ".back.png", ".roughen"]
+
 var dir: String
 var world: WorldData
 
 var _rooms: Dictionary[StringName, Room] = {}
 var _matter: Dictionary[StringName, Image] = {}
+var _sketches: Dictionary[StringName, Image] = {}
+var _changed_sketches: Dictionary[StringName, bool] = {}
 var _new_ids: Dictionary[StringName, bool] = {}
 var _changed_ids: Dictionary[StringName, bool] = {}
 var _deleted_ids: Dictionary[StringName, bool] = {}
@@ -66,15 +72,38 @@ func matter(id: StringName) -> Image:
 		return _matter[id]
 	if room(id) == null:
 		return null
-	var path := _room_path(id, ".png")
-	if not FileAccess.file_exists(path):
-		return null
-	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-	if img == null or img.is_empty():
-		return null
-	img.convert(Image.FORMAT_RGBA8)
-	_matter[id] = img
+	var img := _load_png(id, ".png")
+	if img != null:
+		_matter[id] = img
 	return img
+
+
+## The room's sketch, or null when it has none; `create` starts one as solid bedrock.
+func sketch(id: StringName, create := false) -> Image:
+	if _sketches.has(id):
+		return _sketches[id]
+	var r := room(id)
+	if r == null:
+		return null
+	var img := _load_png(id, ".sketch.png")
+	if img == null and create:
+		var size := r.screens.size * world.screen_size
+		img = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		img.fill(bedrock())
+	if img != null:
+		_sketches[id] = img
+	return img
+
+
+## Forgets an unsaved sketch.
+func drop_sketch(id: StringName) -> void:
+	_sketches.erase(id)
+	_changed_sketches.erase(id)
+
+
+func mark_sketch_changed(id: StringName) -> void:
+	if not _deleted_ids.has(id):
+		_changed_sketches[id] = true
 
 
 func bedrock() -> Color:
@@ -138,7 +167,7 @@ func move_room(id: StringName, to: Vector2i) -> String:
 	return ""
 
 
-## A non-bedrock pixel (air included) falls outside the new area.
+## A pixel that is no kind of bedrock (air included) falls outside the new area.
 func cuts_matter(id: StringName, screens: Rect2i) -> bool:
 	var r := room(id)
 	var img := matter(id)
@@ -147,14 +176,17 @@ func cuts_matter(id: StringName, screens: Rect2i) -> bool:
 	var delta := (r.screens.position - screens.position) * world.screen_size
 	var new_w := screens.size.x * world.screen_size.x
 	var new_h := screens.size.y * world.screen_size.y
-	var bedrock_rgba := bedrock().to_rgba32()
+	var bedrocks := {}
+	for color in world.palette:
+		if world.palette[color].begins_with("bedrock"):
+			bedrocks[color.to_rgba32()] = true
 	for y in img.get_height():
 		for x in img.get_width():
 			var nx := x + delta.x
 			var ny := y + delta.y
 			if nx >= 0 and ny >= 0 and nx < new_w and ny < new_h:
 				continue
-			if img.get_pixel(x, y).to_rgba32() != bedrock_rgba:
+			if not bedrocks.has(img.get_pixel(x, y).to_rgba32()):
 				return true
 	return false
 
@@ -172,22 +204,16 @@ func resize_room(id: StringName, screens: Rect2i, force: bool) -> String:
 	if old_img == null:
 		return "room '%s' has no matter PNG" % id
 	var delta := (r.screens.position - screens.position) * world.screen_size
-	var new_w := screens.size.x * world.screen_size.x
-	var new_h := screens.size.y * world.screen_size.y
-	var new_img := Image.create_empty(new_w, new_h, false, Image.FORMAT_RGBA8)
-	new_img.fill(bedrock())
-	var src_x0 := maxi(0, -delta.x)
-	var src_y0 := maxi(0, -delta.y)
-	var src_x1 := mini(old_img.get_width(), new_w - delta.x)
-	var src_y1 := mini(old_img.get_height(), new_h - delta.y)
-	if src_x1 > src_x0 and src_y1 > src_y0:
-		var src_rect := Rect2i(src_x0, src_y0, src_x1 - src_x0, src_y1 - src_y0)
-		new_img.blit_rect(old_img, src_rect, src_rect.position + delta)
+	var new_size := screens.size * world.screen_size
+	var old_sketch := sketch(id)
+	if old_sketch != null:
+		_sketches[id] = _shifted(old_sketch, delta, new_size)
+		mark_sketch_changed(id)
 	for child in r.get_children():
 		if _is_format_node(child):
 			(child as Node2D).position += Vector2(delta)
 	r.screens = screens
-	_matter[id] = new_img
+	_matter[id] = _shifted(old_img, delta, new_size)
 	mark_changed(id)
 	return ""
 
@@ -201,6 +227,8 @@ func delete_room(id: StringName) -> String:
 		if is_instance_valid(r) and not r.is_inside_tree():
 			r.free()
 	_matter.erase(id)
+	_sketches.erase(id)
+	_changed_sketches.erase(id)
 	_changed_ids.erase(id)
 	if _new_ids.has(id):
 		_new_ids.erase(id)
@@ -235,12 +263,16 @@ func commit() -> String:
 		if err != OK:
 			return "%s: could not write .png" % id
 
+	for id in _changed_sketches:
+		if _sketches[id].save_png(_room_path(id, ".sketch.png")) != OK:
+			return "%s: could not write .sketch.png" % id
+
 	var deleted: Array[StringName] = []
 	for id: StringName in _deleted_ids:
 		deleted.append(id)
 	deleted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	for id in deleted:
-		for ext: String in [".tscn", ".png"]:
+		for ext in EXTENSIONS:
 			var path := _room_path(id, ext)
 			if not FileAccess.file_exists(path):
 				continue
@@ -249,6 +281,7 @@ func commit() -> String:
 				return "%s: could not delete %s" % [id, ext]
 
 	_changed_ids.clear()
+	_changed_sketches.clear()
 	_deleted_ids.clear()
 	_new_ids.clear()
 	return ""
@@ -259,6 +292,25 @@ func _notification(what: int) -> void:
 		for r: Room in _rooms.values():
 			if is_instance_valid(r) and not r.is_inside_tree():
 				r.free()
+
+
+func _load_png(id: StringName, ext: String) -> Image:
+	var path := _room_path(id, ext)
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if img == null or img.is_empty():
+		return null
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+## `img` moved by `delta` on a bedrock image of `size`.
+func _shifted(img: Image, delta: Vector2i, size: Vector2i) -> Image:
+	var out := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	out.fill(bedrock())
+	out.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), delta)
+	return out
 
 
 func _is_format_node(node: Node) -> bool:
