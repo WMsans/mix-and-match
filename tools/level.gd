@@ -16,7 +16,8 @@ extends SceneTree
 ##   paint <id> <material|air> fill <x> <y>
 ##   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
 ##   stamp <id> <x> <y> <file> [--scale N]
-##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG)
+##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+##   roughen <id> --check   (list the room's issues, change nothing)
 ## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
@@ -52,7 +53,8 @@ Matter:
   paint <id> <material|air> fill <x> <y>
   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
   stamp <id> <x> <y> <file> [--scale N]
-  roughen <id> [--force]   (sketch -> natural rock in the room's PNG)
+  roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+  roughen <id> --check   (list the room's issues, change nothing)
 Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
@@ -88,7 +90,7 @@ static func run_command(session: LevelSession, args: PackedStringArray, out: Pac
 		"sketch":
 			return _cmd_sketch(session, rest)
 		"roughen":
-			return _cmd_roughen(session, rest)
+			return _cmd_roughen(session, rest, out)
 		"stamp":
 			return _cmd_stamp(session, rest)
 		"add":
@@ -286,16 +288,24 @@ static func _cmd_sketch(session: LevelSession, args: PackedStringArray) -> Strin
 	return err
 
 
-static func _cmd_roughen(session: LevelSession, args: PackedStringArray) -> String:
+static func _cmd_roughen(session: LevelSession, args: PackedStringArray, out: PackedStringArray) -> String:
 	if args.is_empty():
-		return "roughen: expected <id> [--force]"
+		return "roughen: expected <id> [--force | --check]"
+	var id := StringName(args[0])
+	var known := session.issues.size()
+	if args.size() == 2 and args[1] == "--check":
+		var check_err := session.check(id)
+		out.append_array(session.issues.slice(known))
+		return check_err
 	var force := false
 	for i in range(1, args.size()):
 		if args[i] == "--force":
 			force = true
 		else:
 			return "roughen: unknown argument '%s'" % args[i]
-	return session.roughen(StringName(args[0]), force)
+	var err := session.roughen(id, force)
+	out.append_array(session.issues.slice(known))
+	return err
 
 
 ## Paints `args` = [shape, numbers...]; `cmd` names the command in errors.
@@ -733,8 +743,8 @@ func _initialize() -> void:
 		print("REFUSED " + err)
 		quit(1)
 		return
-	if READ_COMMANDS.has(command_args[0]):
-		quit(0)
+	if READ_COMMANDS.has(command_args[0]) or "--check" in command_args:
+		quit(0 if session.issues.is_empty() else 2)
 		return
 	var commit_err := session.commit()
 	if commit_err != "":
@@ -747,6 +757,7 @@ func _initialize() -> void:
 		print("ERROR " + text)
 	for text in result.warnings:
 		print("WARN " + text)
-	if result.ok():
+	var clean := result.ok() and session.issues.is_empty()
+	if clean:
 		print("OK")
-	quit(0 if result.ok() else 2)
+	quit(0 if clean else 2)

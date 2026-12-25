@@ -8,6 +8,8 @@ const SMOOTH := Color8(255, 0, 255)
 const EXTENSIONS: Array[String] = [".tscn", ".png", ".sketch.png", ".back.png", ".roughen"]
 
 var dir: String
+## What the last `roughen` or `check` found wrong, ready to print: a line and its indented fix each.
+var issues := PackedStringArray()
 var world: WorldData
 
 var _rooms: Dictionary[StringName, Room] = {}
@@ -139,6 +141,21 @@ func roughen(id: StringName, force: bool) -> String:
 	settings.remember(_matter[id])
 	_changed_roughens[id] = true
 	mark_changed(id)
+	return check(id)
+
+
+## Compares the room with its sketch and adds what is wrong to `issues`.
+func check(id: StringName) -> String:
+	if room(id) == null:
+		return "no room '%s'" % id
+	if sketch(id) == null or matter(id) == null or sketch(id).get_size() != matter(id).get_size():
+		return "room '%s' has no sketch to compare with" % id
+	var bounds := Rect2i(Vector2i.ZERO, matter(id).get_size())
+	for issue in TerrainCheck.issues(sketch(id), matter(id), world.palette, keep_rects(id)):
+		var area: Rect2i = issue.rect.grow(12).intersection(bounds)
+		issues.append("ISSUE %s: %s at %s" % [id, issue.text, _rect_text(issue.rect)])
+		issues.append("  try: roughen %s --area %d %d %d %d --amount 0.4" % [id, area.position.x, area.position.y,
+				area.size.x, area.size.y])
 	return ""
 
 
