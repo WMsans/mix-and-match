@@ -330,7 +330,8 @@ func _slide(s: ObjectSlider, delta: float) -> void:
 ## they run into, down the chain), those
 ## resting on its top (the side away from the floor) ride along; either kind moves only where it fits
 ## among the cells. False, nothing moved, when a word in its way has no room (it never pins a word into
-## terrain) or its cells can't move. A player with no room is crushed and the step goes on.
+## terrain) or its cells can't move. A player with no room is crushed and the step goes on, unless it rides on top and a
+## nudge sideways makes room.
 func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	var ahead := _side(s.rect, step)
 	var top := _side(s.rect, -_floor) if _floor != Vector2i.ZERO else Rect2()
@@ -360,6 +361,8 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 			riders.append(b)
 	var blocked := _blocked(pushed, step)
 	for j in pushed.size():
+		if blocked[j] and pushed[j] == player and step == -_floor and _nudge(player, step):
+			blocked[j] = 0
 		if blocked[j] and pushed[j] != player:
 			return false
 	if not world.move_cells(grown, s.material, step):
@@ -375,6 +378,25 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		if not blocked[j]:
 			riders[j].teleport(riders[j].global_position + Vector2(step))
 	return true
+
+
+## A rider with only part of its box over the slider's edge meets the rim of the shaft: moves it sideways, by
+## less than its own width, to where `step` fits. False, not moved, when nothing does.
+func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
+	var box := _box(b)
+	var across := Vector2(step.y, step.x).abs()
+	var centres := PackedVector2Array()
+	var sizes := PackedVector2Array()
+	for k in range(1, int(box.size.dot(across))):
+		for side: int in [-k, k]:
+			centres.append_array([box.get_center() + across * side, box.get_center() + across * side + Vector2(step)])
+			sizes.append_array([box.size, box.size])
+	var blocked := world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID)
+	for i in range(0, blocked.size(), 2):
+		if blocked[i] == 0 and blocked[i + 1] == 0:
+			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
+			return true
+	return false
 
 
 ## Moves pushed body `b` by `step`, ahead of `rect` (the slider, already moved). The slider's collider

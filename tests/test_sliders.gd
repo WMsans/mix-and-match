@@ -451,3 +451,26 @@ func test_lift_without_track_into_the_room_stays_frozen() -> bool:
 	_rules(["LIFT IS UP"])
 	await Fixture.frames(tree, 30)
 	return _expect(lift.offset(), 0, "offset")
+
+
+## Riding up into the rim of a shaft with a few cells over the lift's edge: nudged onto the lift. Under a
+## flat ceiling there is nowhere to go: crushed.
+func test_rider_over_the_edge_is_nudged_into_the_shaft() -> bool:
+	var ok := true
+	for at: Array in [[113, 0], [148, 0], [118, 1]]:
+		_setup(func(img: Image) -> void:
+			img.fill_rect(Rect2i(60, 100, 54, 40), Fixture.ROCK)
+			img.fill_rect(Rect2i(146 if at[1] == 0 else 60, 100, 120, 40), Fixture.ROCK), Vector2(at[0], 192))
+		_lift(Vector2i(114, 200))
+		var crushed := [0]
+		objects.player_crushed.connect(func() -> void: crushed[0] += 1)
+		_rules([])
+		await Fixture.frames(tree, 10)
+		_rules(["LIFT IS UP"])
+		await Fixture.frames(tree, 150)
+		ok = _expect(mini(crushed[0], 1), at[1], "crushed from x %d" % at[0]) and ok
+		if at[1] == 0:
+			ok = _expect(player.position.y < 100.0, true, "carried up from x %d to %s" % [at[0], player.position]) and ok
+		for node: Node in [objects, words, world, player]:
+			node.free()
+	return ok

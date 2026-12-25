@@ -44,7 +44,7 @@ var _ceiling := false
 var _wall := 0
 var _submerged := 0.0
 var _liquid: StringName = &""
-## Set by game code while the character walks on air: it steps up onto a ledge as it would from a floor.
+## Set by game code while the character walks on air: it stays exactly level with the floor it left.
 var air_walking := false
 var _was_on_floor := false
 

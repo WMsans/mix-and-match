@@ -124,6 +124,12 @@ func _on_bodies_stepped() -> void:
 		# The batched queries take and return the same space, global, so these pass through.
 		prev[i] = character.get_previous_position()
 		cur[i] = character.get_body_position()
+		if character.air_walking:
+			# Level with the floor it left, to the cell: the solver's hair of sag would catch on a ledge ahead.
+			var fall := Vector2(character._frame)
+			var feet := prev[i].dot(fall) + absf(sizes[i].dot(fall)) / 2.0
+			prev[i] += fall * (roundf(feet) - feet)
+			cur[i] += fall * (prev[i] - cur[i]).dot(fall)
 
 	# 1. From where each box started the tick to where Box2D moved it, x first then y, one
 	#    cell per sub-step: nothing tunnels, and a blocked box ends flush against the cells.
@@ -149,7 +155,7 @@ func _on_bodies_stepped() -> void:
 		var character := _characters[i]
 		var walk := _across(character._frame)
 		var d := (cur[i] - prev[i]).dot(walk)
-		if stopped[i] & _stopped_bit(walk) == 0 or d == 0.0 or not (character._was_on_floor or character.air_walking):
+		if stopped[i] & _stopped_bit(walk) == 0 or d == 0.0 or not character._was_on_floor:
 			continue
 		var ahead: Vector2 = pos[i] + walk * signf(d) * minf(1.0, absf(d))
 		var up := -Vector2(character._frame)

@@ -388,11 +388,15 @@ func test_held_jump_leaves_ceiling() -> bool:
 
 
 ## A gap no wider than the air-walk is crossed level, also far from the origin where positions are rounded:
-## the player must not catch on the far edge.
+## the player must not catch on the far edge,
+## not even in a tunnel as high as itself, with no room to step up.
 func test_air_walk_lands_on_the_far_ledge() -> bool:
 	var ok := true
-	for x: int in [100, 4500]:
+	for at: Array in [[100, false], [4500, false], [100, true], [4500, true]]:
+		var x: int = at[0]
 		var img := Fixture.image(x + 300, 256)
+		if at[1]:
+			img.fill_rect(Rect2i(0, 0, x + 300, 84), Fixture.ROCK)
 		img.fill_rect(Rect2i(0, 100, x, 156), Fixture.ROCK)
 		img.fill_rect(Rect2i(x + 40, 100, 260, 156), Fixture.ROCK)
 		var player := Player.new()
@@ -402,7 +406,7 @@ func test_air_walk_lands_on_the_far_ledge() -> bool:
 		await Fixture.frames(tree, 10)
 		await _hold([&"move_right"], 60)
 		if player.position.x < x + 60 or absf(player.position.y - 92) > 1.0:
-			printerr("gap at x %d: ended at %s" % [x, player.position])
+			printerr("gap at x %d, tunnel %s: ended at %s" % [x, at[1], player.position])
 			ok = false
 		world.free()
 		player.free()
