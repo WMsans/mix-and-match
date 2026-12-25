@@ -121,7 +121,10 @@ const OUTLINE := Color(1, 1, 1, 0.8)
 ## Celeste's states: NORMAL walks, jumps and glides; DASH runs a dash or dig; CLIMB clings to a surface.
 enum State { NORMAL, DASH, CLIMB }
 
-## Follows the player; main.gd sets its limits to the world bounds.
+## Emitted at the end of respawn: death, restart and resuming a save.
+signal respawned
+
+## Follows the player; RoomCamera locks it to the room.
 var camera := Camera2D.new()
 var words: WordSystem
 ## Optional: the room objects (crates), for what touching() reports and what slows a push.
@@ -256,6 +259,7 @@ func respawn(feet: Vector2) -> void:
 	_buffer = {&"JUMP": 0.0, &"DASH": 0.0}; _queued = {&"JUMP": 0, &"DASH": 0}; _coyote = 0.0; _remembered = []
 	_layout = words.piece_layout(carried) if words and not carried.is_empty() else {}
 	_held.queue_redraw()
+	respawned.emit()
 
 
 func _fit_sprite() -> void:

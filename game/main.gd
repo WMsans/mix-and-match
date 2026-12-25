@@ -10,6 +10,7 @@ var world: PixelWorld
 var player: Player
 var tracker: RoomTracker
 var life: Life
+var room_camera: RoomCamera
 ## Where the game saves; "" = no saves (tests). The running game saves to user://save.
 var save_dir := ""
 var new_game := false
@@ -78,10 +79,6 @@ func build(dir: String) -> bool:
 
 	player = Player.new()
 	player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
-	player.camera.limit_left = 0
-	player.camera.limit_top = 0
-	player.camera.limit_right = data.world_size().x
-	player.camera.limit_bottom = data.world_size().y
 	add_child(player)
 
 	world = PixelWorld.new()
@@ -163,6 +160,13 @@ func build(dir: String) -> bool:
 	tracker.objects = objects
 	tracker.homing = homing
 	add_child(tracker)
+	room_camera = RoomCamera.new()
+	room_camera.name = "RoomCamera"
+	room_camera.camera = player.camera
+	room_camera.map = tracker.map
+	room_camera.tracker = tracker
+	room_camera.player = player
+	add_child(room_camera)
 	life = Life.new()
 	life.name = "Life"
 	life.levels_dir = dir
