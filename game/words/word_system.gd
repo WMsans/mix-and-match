@@ -17,7 +17,7 @@ const WELD_DAMPING := 0.7
 const BUCKET := 32.0
 ## Farthest a partner's centre can be: a step plus both tolerances, rounded up.
 const REACH := 24.0
-const STEPS: Array[Vector2] = [Vector2(16, 0), Vector2(0, 8)]  # by direction: RIGHT, DOWN
+const STEPS: Array[Vector2] = [Vector2(Word.SIZE.x, 0), Vector2(0, Word.SIZE.y)]  # by direction: RIGHT, DOWN
 const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 ## A thrown word hitting a word this hard knocks it loose (unless it snaps instead).
 const KNOCK_SPEED := 150.0

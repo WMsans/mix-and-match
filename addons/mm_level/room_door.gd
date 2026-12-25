@@ -24,4 +24,4 @@ extends RoomObject
 
 
 func _draw() -> void:
-	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "door", false)
+	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "door")

@@ -56,19 +56,19 @@ func test_bad_levels_show_errors() -> bool:
 
 
 func test_player_lands_on_floor() -> bool:
-	Fixture.write_valid("user://lv/main_ok")
+	Fixture.write_valid("user://lv/main_ok", 3, 48)  # room to walk under the words
 	_with_gravity("user://lv/main_ok")
 	var main := _start("user://lv/main_ok")
 	await _frames(120)
 	var player: PixelCharacter = main.player
 	var ok := (_expect(player.is_on_floor(), true, "on floor")
-		and _expect(absf(player.position.y - (28 - 8)) <= 1.0, true, "y %f" % player.position.y))
+		and _expect(absf(player.position.y - (44 - 8)) <= 1.0, true, "y %f" % player.position.y))
 	main.free()
 	return ok
 
 
 func test_player_walks_into_next_room() -> bool:
-	Fixture.write_valid("user://lv/main_ok")
+	Fixture.write_valid("user://lv/main_ok", 3, 48)  # room to walk under the words
 	_with_gravity("user://lv/main_ok")
 	var main := _start("user://lv/main_ok")
 	Input.action_press("move_right")
@@ -129,7 +129,7 @@ func test_anchored_word_is_fixed() -> bool:
 	if ok:
 		ok = _expect(fixed[0].text, &"JUMP", "fixed word text")
 	if ok:
-		for y in range(4, 12):
+		for y in range(4, 20):
 			for x in range(20, 36):
 				var material: StringName = main.world.get_material_at(Vector2i(x, y))
 				if material != &"bedrock":

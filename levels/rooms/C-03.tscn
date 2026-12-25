@@ -10,37 +10,37 @@ script = ExtResource("1_a1ng7")
 screens = Rect2i(8, 6, 1, 1)
 
 [node name="Coyote" type="Node2D" parent="." unique_id=1900651756]
-position = Vector2(36, 104)
+position = Vector2(36, 88)
 script = ExtResource("2_g1fuj")
 text = &"COYOTE"
 anchored = true
 
 [node name="Is" type="Node2D" parent="." unique_id=792996569]
-position = Vector2(52, 104)
+position = Vector2(52, 88)
 script = ExtResource("2_g1fuj")
 text = &"IS"
 anchored = true
 
 [node name="One" type="Node2D" parent="." unique_id=1806563340]
-position = Vector2(68, 104)
+position = Vector2(68, 88)
 script = ExtResource("2_g1fuj")
 text = &"1"
 anchored = true
 
 [node name="Coyote2" type="Node2D" parent="." unique_id=371256323]
-position = Vector2(36, 122)
+position = Vector2(36, 114)
 script = ExtResource("2_g1fuj")
 text = &"COYOTE"
 anchored = true
 
 [node name="Is2" type="Node2D" parent="." unique_id=203829240]
-position = Vector2(52, 122)
+position = Vector2(52, 114)
 script = ExtResource("2_g1fuj")
 text = &"IS"
 anchored = true
 
 [node name="Slot" type="Node2D" parent="." unique_id=1769956401]
-position = Vector2(68, 122)
+position = Vector2(68, 114)
 script = ExtResource("3_1445b")
 
 [node name="w" type="Node2D" parent="." unique_id=1081429509]

@@ -73,7 +73,7 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 ## 3. The rule system
 
 ### 3.1 Words (decided unless marked)
-- Words are physical rigid bodies, roughly 16×8 cells, with a fixed upright orientation;
+- Words are physical rigid bodies, 16×16 cells (square tiles, as in Baba Is You), with a fixed upright orientation;
   they never rotate, so they always read correctly **(proposal)**.
 - **Snapping:** words that touch end-to-end in reading order lock together magnetically into
   one rigid group. Reading order is left→right or top→bottom in world axes, unaffected by

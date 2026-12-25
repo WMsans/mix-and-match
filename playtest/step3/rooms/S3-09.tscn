@@ -10,74 +10,74 @@ script = ExtResource("1_s1jpd")
 screens = Rect2i(8, 0, 1, 1)
 
 [node name="S60_0_ROCK" type="Node2D" parent="." unique_id=963172640]
-position = Vector2(100, 60)
+position = Vector2(100, 52)
 script = ExtResource("2_agd21")
 text = &"ROCK"
 anchored = true
 
 [node name="S60_1_IS" type="Node2D" parent="." unique_id=441315902]
-position = Vector2(116, 60)
+position = Vector2(116, 52)
 script = ExtResource("2_agd21")
 text = &"IS"
 anchored = true
 
 [node name="S60_slot" type="Node2D" parent="." unique_id=1320737827]
-position = Vector2(133, 60)
+position = Vector2(133, 52)
 script = ExtResource("3_orxkw")
 
 [node name="S100_0_ROCK" type="Node2D" parent="." unique_id=1110778745]
-position = Vector2(100, 100)
+position = Vector2(100, 92)
 script = ExtResource("2_agd21")
 text = &"ROCK"
 anchored = true
 
 [node name="S100_1_HAS" type="Node2D" parent="." unique_id=1952366220]
-position = Vector2(116, 100)
+position = Vector2(116, 92)
 script = ExtResource("2_agd21")
 text = &"HAS"
 anchored = true
 
 [node name="S100_slot" type="Node2D" parent="." unique_id=1833644917]
-position = Vector2(133, 100)
+position = Vector2(133, 92)
 script = ExtResource("3_orxkw")
 
 [node name="D140_0_DASH" type="Node2D" parent="." unique_id=809035899]
-position = Vector2(100, 140)
+position = Vector2(100, 116)
 script = ExtResource("2_agd21")
 text = &"DASH"
 anchored = true
 
 [node name="D140_1_IS" type="Node2D" parent="." unique_id=1532969581]
-position = Vector2(116, 140)
+position = Vector2(116, 116)
 script = ExtResource("2_agd21")
 text = &"IS"
 anchored = true
 
 [node name="D140_2_1" type="Node2D" parent="." unique_id=72745703]
-position = Vector2(132, 140)
+position = Vector2(132, 116)
 script = ExtResource("2_agd21")
 text = &"1"
 anchored = true
 
-[node name="D140_NEEDS" type="Node2D" parent="."]
-position = Vector2(100, 148)
+[node name="D140_NEEDS" type="Node2D" parent="." unique_id=2025730780]
+position = Vector2(100, 132)
 script = ExtResource("2_agd21")
 text = &"NEEDS"
 anchored = true
 
-[node name="D140_GROUND" type="Node2D" parent="."]
-position = Vector2(100, 156)
+[node name="D140_GROUND" type="Node2D" parent="." unique_id=601484835]
+position = Vector2(100, 148)
 script = ExtResource("2_agd21")
 text = &"GROUND"
 anchored = true
 
 [node name="L0_WEAK" type="Node2D" parent="." unique_id=228316198]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_agd21")
 text = &"WEAK"
 
 [node name="L1_SAND" type="Node2D" parent="." unique_id=1123317640]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("2_agd21")
 text = &"SAND"
 

@@ -10,19 +10,19 @@ script = ExtResource("1_y7bg3")
 screens = Rect2i(7, 0, 1, 1)
 
 [node name="G_GRAVITY" type="Node2D" parent="." unique_id=1065766211]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("2_8hxiu")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G_IS" type="Node2D" parent="." unique_id=508812504]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("2_8hxiu")
 text = &"IS"
 anchored = true
 
 [node name="G_DOWN" type="Node2D" parent="." unique_id=614333243]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("2_8hxiu")
 text = &"DOWN"
 anchored = true

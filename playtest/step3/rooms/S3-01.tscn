@@ -14,79 +14,79 @@ position = Vector2(20, 240)
 script = ExtResource("2_74v7d")
 
 [node name="G16_0_GRAVITY" type="Node2D" parent="." unique_id=795645285]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("3_htrho")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G16_1_IS" type="Node2D" parent="." unique_id=25944312]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("3_htrho")
 text = &"IS"
 anchored = true
 
 [node name="G16_2_DOWN" type="Node2D" parent="." unique_id=563147398]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("3_htrho")
 text = &"DOWN"
 anchored = true
 
 [node name="J48_0_JUMP" type="Node2D" parent="." unique_id=859878478]
-position = Vector2(24, 48)
+position = Vector2(24, 40)
 script = ExtResource("3_htrho")
 text = &"JUMP"
 anchored = true
 
 [node name="J48_1_IS" type="Node2D" parent="." unique_id=1952005050]
-position = Vector2(40, 48)
+position = Vector2(40, 40)
 script = ExtResource("3_htrho")
 text = &"IS"
 anchored = true
 
 [node name="J48_2_1" type="Node2D" parent="." unique_id=101647457]
-position = Vector2(56, 48)
+position = Vector2(56, 40)
 script = ExtResource("3_htrho")
 text = &"1"
 anchored = true
 
 [node name="W160_0_WATER" type="Node2D" parent="." unique_id=1229334963]
-position = Vector2(120, 60)
+position = Vector2(120, 52)
 script = ExtResource("3_htrho")
 text = &"WATER"
 anchored = true
 
 [node name="W160_1_IS" type="Node2D" parent="." unique_id=215283059]
-position = Vector2(136, 60)
+position = Vector2(136, 52)
 script = ExtResource("3_htrho")
 text = &"IS"
 anchored = true
 
 [node name="W160_slot" type="Node2D" parent="." unique_id=634682263]
-position = Vector2(153, 60)
+position = Vector2(153, 52)
 script = ExtResource("4_v0fbc")
 
 [node name="W260_0_WATER" type="Node2D" parent="." unique_id=1190215346]
-position = Vector2(300, 60)
+position = Vector2(300, 52)
 script = ExtResource("3_htrho")
 text = &"WATER"
 anchored = true
 
 [node name="W260_1_IS" type="Node2D" parent="." unique_id=250072974]
-position = Vector2(316, 60)
+position = Vector2(316, 52)
 script = ExtResource("3_htrho")
 text = &"IS"
 anchored = true
 
 [node name="W260_slot" type="Node2D" parent="." unique_id=1782171069]
-position = Vector2(333, 60)
+position = Vector2(333, 52)
 script = ExtResource("4_v0fbc")
 
 [node name="L0_UP" type="Node2D" parent="." unique_id=1400721387]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("3_htrho")
 text = &"UP"
 
 [node name="L1_UP" type="Node2D" parent="." unique_id=452134721]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("3_htrho")
 text = &"UP"

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## How far a neighbour's centre may sit from where it would be, along or across the reading axis.
 const TOLERANCE := 4.0
-const STEPS: Array[Vector2] = [Vector2(16, 0), Vector2(0, 8)]
+const STEPS: Array[Vector2] = WordSystem.STEPS
 
 
 ## Entries {text, glow} whose first word lies in `rect` on a screen in `seen`: complete, then incomplete.

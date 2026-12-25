@@ -5,7 +5,7 @@ extends RefCounted
 const Fixture := preload("res://tests/level_fixture.gd")
 const S := preload("res://tests/test_snapshot.gd")
 const MAIN := preload("res://game/main.tscn")
-const SCREEN := Vector2i(64, 32)
+const SCREEN := Vector2i(64, 64)
 
 var tree: SceneTree
 
@@ -58,7 +58,7 @@ func test_lists_live_glowing() -> bool:
 func test_cancelled_is_grey() -> bool:
 	var main: Node = await _start("user://lv/sentences_not", func(room: Room) -> void:
 		S._add_words(room, [&"CRATE", &"IS", &"HOT"], Vector2(0, 12), true)
-		S._add_words(room, [&"CRATE", &"IS", &"NOT", &"HOT"], Vector2(0, 20), true))
+		S._add_words(room, [&"CRATE", &"IS", &"NOT", &"HOT"], Vector2(0, 28), true))
 	var list := _list(main)
 	var ok := (_expect(list.has({text = "CRATE IS HOT", glow = false}), true, "cancelled grey in %s" % [list])
 		and _expect(list.has({text = "CRATE IS NOT HOT", glow = true}), true, "NOT glows in %s" % [list]))

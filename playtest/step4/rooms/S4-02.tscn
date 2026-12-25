@@ -11,19 +11,19 @@ script = ExtResource("1_ql4ga")
 screens = Rect2i(1, 0, 1, 1)
 
 [node name="G_GRAVITY" type="Node2D" parent="." unique_id=580208452]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("2_20auk")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G_IS" type="Node2D" parent="." unique_id=1225514454]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("2_20auk")
 text = &"IS"
 anchored = true
 
 [node name="G_DOWN" type="Node2D" parent="." unique_id=2133552662]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("2_20auk")
 text = &"DOWN"
 anchored = true
@@ -35,23 +35,23 @@ size = Vector2i(40, 8)
 axis = 0
 
 [node name="D_DOOR" type="Node2D" parent="." unique_id=462417772]
-position = Vector2(60, 196)
+position = Vector2(60, 188)
 script = ExtResource("2_20auk")
 text = &"DOOR"
 anchored = true
 
 [node name="D_IS" type="Node2D" parent="." unique_id=100093015]
-position = Vector2(76, 196)
+position = Vector2(76, 188)
 script = ExtResource("2_20auk")
 text = &"IS"
 anchored = true
 
 [node name="D_slot" type="Node2D" parent="." unique_id=2091727146]
-position = Vector2(93, 196)
+position = Vector2(93, 188)
 script = ExtResource("4_y3wt1")
 
 [node name="L_LEFT" type="Node2D" parent="." unique_id=497113358]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_20auk")
 text = &"LEFT"
 

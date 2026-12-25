@@ -14,88 +14,88 @@ position = Vector2(20, 240)
 script = ExtResource("2_ai2wu")
 
 [node name="Word1" type="Node2D" parent="." unique_id=1726619128]
-position = Vector2(30, 232)
+position = Vector2(30, 224)
 script = ExtResource("3_1vv7k")
 text = &"JUMP"
 
 [node name="Word2" type="Node2D" parent="." unique_id=1936531012]
-position = Vector2(49, 232)
+position = Vector2(49, 224)
 script = ExtResource("3_1vv7k")
 text = &"IS"
 
 [node name="Word3" type="Node2D" parent="." unique_id=232207428]
-position = Vector2(68, 232)
+position = Vector2(68, 224)
 script = ExtResource("3_1vv7k")
 text = &"1"
 
 [node name="Word4" type="Node2D" parent="." unique_id=1942233339]
-position = Vector2(87, 232)
+position = Vector2(87, 224)
 script = ExtResource("3_1vv7k")
 text = &"UP"
 
 [node name="Word5" type="Node2D" parent="." unique_id=454254495]
-position = Vector2(106, 232)
+position = Vector2(106, 224)
 script = ExtResource("3_1vv7k")
 text = &"DOWN"
 
 [node name="Word6" type="Node2D" parent="." unique_id=1925844954]
-position = Vector2(125, 232)
+position = Vector2(125, 224)
 script = ExtResource("3_1vv7k")
 text = &"CLIMB"
 
 [node name="Word7" type="Node2D" parent="." unique_id=609232259]
-position = Vector2(144, 232)
+position = Vector2(144, 224)
 script = ExtResource("3_1vv7k")
 text = &"DIG"
 
 [node name="Word8" type="Node2D" parent="." unique_id=1517954362]
-position = Vector2(330, 110)
+position = Vector2(330, 86)
 script = ExtResource("3_1vv7k")
 text = &"DASH"
 anchored = true
 
 [node name="Word9" type="Node2D" parent="." unique_id=884994159]
-position = Vector2(330, 118)
+position = Vector2(330, 102)
 script = ExtResource("3_1vv7k")
 text = &"IS"
 anchored = true
 
 [node name="Slot10" type="Node2D" parent="." unique_id=571843196]
-position = Vector2(330, 126)
+position = Vector2(330, 118)
 script = ExtResource("4_mclf3")
 
 [node name="GravityWord" type="Node2D" parent="." unique_id=1889259436]
-position = Vector2(24, 16)
+position = Vector2(24, 4)
 script = ExtResource("3_1vv7k")
 text = &"GRAVITY"
 anchored = true
 
 [node name="GravityIs" type="Node2D" parent="." unique_id=1091003192]
-position = Vector2(40, 16)
+position = Vector2(40, 4)
 script = ExtResource("3_1vv7k")
 text = &"IS"
 anchored = true
 
-[node name="DashGroundDash" type="Node2D" parent="."]
-position = Vector2(24, 32)
+[node name="DashGroundDash" type="Node2D" parent="." unique_id=1954115872]
+position = Vector2(24, 24)
 script = ExtResource("3_1vv7k")
 text = &"DASH"
 anchored = true
 
-[node name="DashGroundNeeds" type="Node2D" parent="."]
-position = Vector2(40, 32)
+[node name="DashGroundNeeds" type="Node2D" parent="." unique_id=1674892996]
+position = Vector2(40, 24)
 script = ExtResource("3_1vv7k")
 text = &"NEEDS"
 anchored = true
 
-[node name="DashGroundGround" type="Node2D" parent="."]
-position = Vector2(56, 32)
+[node name="DashGroundGround" type="Node2D" parent="." unique_id=354566126]
+position = Vector2(56, 24)
 script = ExtResource("3_1vv7k")
 text = &"GROUND"
 anchored = true
 
 [node name="GravityDown" type="Node2D" parent="." unique_id=268092483]
-position = Vector2(56, 16)
+position = Vector2(56, 4)
 script = ExtResource("3_1vv7k")
 text = &"DOWN"
 anchored = true

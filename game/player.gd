@@ -50,7 +50,7 @@ const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEEDS sentence names.
 const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
 		&"door": &"DOOR", &"lift": &"LIFT"}
-const GRAB_REACH := 16.0
+const GRAB_REACH := 20.0
 ## Sideways throws leave along THROW_SIDE (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
 ## WordSystem.THROW_FLOAT): about 140 cells.
 const THROW_SPEED := 460.0

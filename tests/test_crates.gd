@@ -282,7 +282,7 @@ func test_big_crate_pinned_stops_door() -> bool:
 func test_door_pushes_crate_and_word() -> bool:
 	_setup()
 	var c := _crate(160, FLOOR_Y - 16)
-	var w := words.add_word(&"ROCK", Vector2(130, FLOOR_Y - 8), &"A")
+	var w := words.add_word(&"ROCK", Vector2(130, FLOOR_Y - 16), &"A")
 	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
 	_rules(["DOOR IS LEFT"])
 	await Fixture.frames(tree, 240)

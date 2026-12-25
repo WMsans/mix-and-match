@@ -15,4 +15,5 @@ expect near 440 150 8
 walk 150
 throw left
 until live JUMP IS 1
+wait 10
 expect slot C-01/One C-01/Slot

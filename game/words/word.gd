@@ -1,9 +1,9 @@
 class_name Word
 extends PixelRigidBody
-## One loose word: a 16x8 block of stamped `word` pixels with its text drawn on top.
+## One loose word: a 16x16 block of stamped `word` pixels with its text drawn on top.
 ## The node position is the block's centre.
 
-const SIZE := Vector2i(16, 8)
+const SIZE := RoomWord.SIZE
 const RIGHT := 0
 const DOWN := 1
 const LEFT := 2
@@ -53,6 +53,6 @@ func _draw() -> void:
 
 static func draw_tile(item: CanvasItem, centre: Vector2, text: String, glowing: bool, fixed: bool) -> void:
 	var rect := Rect2(centre - Vector2(SIZE) / 2, SIZE)
-	RoomObject.draw_box(item, rect, text, not fixed)  # fixed: outline over its bedrock
+	RoomObject.draw_word(item, rect, text, not fixed)  # fixed: outline over its bedrock
 	if glowing:
 		item.draw_rect(rect.grow(1), Color(1, 0.95, 0.35), false, 1.0)

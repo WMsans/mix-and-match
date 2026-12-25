@@ -10,44 +10,44 @@ script = ExtResource("1_kkiaj")
 screens = Rect2i(4, 0, 1, 1)
 
 [node name="S60_0_WATER" type="Node2D" parent="." unique_id=2006824422]
-position = Vector2(100, 60)
+position = Vector2(100, 52)
 script = ExtResource("2_30sjv")
 text = &"WATER"
 anchored = true
 
 [node name="S60_1_IS" type="Node2D" parent="." unique_id=244515806]
-position = Vector2(116, 60)
+position = Vector2(116, 52)
 script = ExtResource("2_30sjv")
 text = &"IS"
 anchored = true
 
 [node name="S60_slot" type="Node2D" parent="." unique_id=1609159812]
-position = Vector2(133, 60)
+position = Vector2(133, 52)
 script = ExtResource("3_2irkx")
 
 [node name="S100_0_WOOD" type="Node2D" parent="." unique_id=1951683240]
-position = Vector2(100, 100)
+position = Vector2(100, 92)
 script = ExtResource("2_30sjv")
 text = &"WOOD"
 anchored = true
 
 [node name="S100_1_IS" type="Node2D" parent="." unique_id=1009368961]
-position = Vector2(116, 100)
+position = Vector2(116, 92)
 script = ExtResource("2_30sjv")
 text = &"IS"
 anchored = true
 
 [node name="S100_slot" type="Node2D" parent="." unique_id=1477148120]
-position = Vector2(133, 100)
+position = Vector2(133, 92)
 script = ExtResource("3_2irkx")
 
 [node name="L0_COLD" type="Node2D" parent="." unique_id=185232038]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_30sjv")
 text = &"COLD"
 
 [node name="L1_HOT" type="Node2D" parent="." unique_id=499872991]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("2_30sjv")
 text = &"HOT"
 

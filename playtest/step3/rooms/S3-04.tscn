@@ -10,23 +10,23 @@ script = ExtResource("1_d5u6a")
 screens = Rect2i(3, 0, 1, 1)
 
 [node name="S100_0_WATER" type="Node2D" parent="." unique_id=593751362]
-position = Vector2(60, 100)
+position = Vector2(60, 92)
 script = ExtResource("2_uapus")
 text = &"WATER"
 anchored = true
 
 [node name="S100_1_IS" type="Node2D" parent="." unique_id=392119616]
-position = Vector2(76, 100)
+position = Vector2(76, 92)
 script = ExtResource("2_uapus")
 text = &"IS"
 anchored = true
 
 [node name="S100_slot" type="Node2D" parent="." unique_id=1218658613]
-position = Vector2(93, 100)
+position = Vector2(93, 92)
 script = ExtResource("3_y3qyh")
 
 [node name="L0_SOLID" type="Node2D" parent="." unique_id=1673550385]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_uapus")
 text = &"SOLID"
 

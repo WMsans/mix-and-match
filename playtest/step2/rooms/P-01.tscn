@@ -14,78 +14,78 @@ position = Vector2(20, 240)
 script = ExtResource("2_e2hks")
 
 [node name="Word1" type="Node2D" parent="." unique_id=177180132]
-position = Vector2(60, 196)
+position = Vector2(60, 172)
 script = ExtResource("3_i2ds2")
 text = &"JUMP"
 anchored = true
 
 [node name="Word2" type="Node2D" parent="." unique_id=1420454563]
-position = Vector2(76, 196)
+position = Vector2(76, 172)
 script = ExtResource("3_i2ds2")
 text = &"IS"
 anchored = true
 
 [node name="Slot3" type="Node2D" parent="." unique_id=1075517875]
-position = Vector2(93, 196)
+position = Vector2(93, 172)
 script = ExtResource("4_h60e3")
 
 [node name="Word4" type="Node2D" parent="." unique_id=1469531913]
-position = Vector2(60, 204)
+position = Vector2(60, 188)
 script = ExtResource("3_i2ds2")
 text = &"NEEDS"
 anchored = true
 
 [node name="Word5" type="Node2D" parent="." unique_id=546598145]
-position = Vector2(60, 212)
+position = Vector2(60, 204)
 script = ExtResource("3_i2ds2")
 text = &"GROUND"
 anchored = true
 
 [node name="Word6" type="Node2D" parent="." unique_id=965323494]
-position = Vector2(360, 196)
+position = Vector2(360, 188)
 script = ExtResource("3_i2ds2")
 text = &"COYOTE"
 anchored = true
 
 [node name="Word7" type="Node2D" parent="." unique_id=1140976662]
-position = Vector2(376, 196)
+position = Vector2(376, 188)
 script = ExtResource("3_i2ds2")
 text = &"IS"
 anchored = true
 
 [node name="Slot8" type="Node2D" parent="." unique_id=1528842018]
-position = Vector2(393, 196)
+position = Vector2(393, 188)
 script = ExtResource("4_h60e3")
 
 [node name="Word9" type="Node2D" parent="." unique_id=995290576]
-position = Vector2(124, 232)
+position = Vector2(124, 224)
 script = ExtResource("3_i2ds2")
 text = &"1"
 
 [node name="Word10" type="Node2D" parent="." unique_id=1679239177]
-position = Vector2(144, 232)
+position = Vector2(144, 224)
 script = ExtResource("3_i2ds2")
 text = &"1"
 
 [node name="Word11" type="Node2D" parent="." unique_id=8375464]
-position = Vector2(164, 232)
+position = Vector2(164, 224)
 script = ExtResource("3_i2ds2")
 text = &"2"
 
 [node name="GravityWord" type="Node2D" parent="." unique_id=1848327943]
-position = Vector2(24, 16)
+position = Vector2(24, 4)
 script = ExtResource("3_i2ds2")
 text = &"GRAVITY"
 anchored = true
 
 [node name="GravityIs" type="Node2D" parent="." unique_id=1654014185]
-position = Vector2(40, 16)
+position = Vector2(40, 4)
 script = ExtResource("3_i2ds2")
 text = &"IS"
 anchored = true
 
 [node name="GravityDown" type="Node2D" parent="." unique_id=1024134947]
-position = Vector2(56, 16)
+position = Vector2(56, 4)
 script = ExtResource("3_i2ds2")
 text = &"DOWN"
 anchored = true

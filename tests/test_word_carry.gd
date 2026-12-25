@@ -26,7 +26,7 @@ func _no_links(w: Node2D) -> bool:
 func _row(ws: WordSystem, texts: Array[StringName]) -> Array[Word]:
 	var out: Array[Word] = []
 	for i in texts.size():
-		out.append(ws.add_word(texts[i], Vector2(40 + 17 * i, 92), &"r"))
+		out.append(ws.add_word(texts[i], Vector2(40 + 17 * i, 84), &"r"))
 	await Fixture.frames(tree, 30)
 	return out
 
@@ -85,7 +85,7 @@ func test_release_restores_layout() -> bool:
 
 func test_release_into_wall_finds_space() -> bool:
 	var ws := _ws()
-	var w := ws.add_word(&"UP", Vector2(40, 92), &"r")
+	var w := ws.add_word(&"UP", Vector2(40, 84), &"r")
 	ws.release(ws.grab(w, false), Vector2(128, 110), Vector2.ZERO)
 	await Fixture.frames(tree, 1)
 	var blocked := ws.world.probe_boxes(PackedVector2Array([w.global_position]), PackedVector2Array([Vector2(Word.SIZE)]),
@@ -142,12 +142,12 @@ func test_thrown_word_snaps_at_free_end() -> bool:
 
 ## Review Focus 3. JUMP IS 1 rests on a ledge; JUMP NEEDS GROUND hangs down from JUMP to the floor.
 func test_grab_crossing_word() -> bool:
-	var ws := _ws(Rect2i(56, 84, 32, 4))
-	var jump := ws.add_word(&"JUMP", Vector2(40, 76), &"r")
-	var is_word := ws.add_word(&"IS", Vector2(56, 76), &"r")
-	var one := ws.add_word(&"1", Vector2(72, 76), &"r")
-	var needs := ws.add_word(&"NEEDS", Vector2(40, 84), &"r")
-	var ground := ws.add_word(&"GROUND", Vector2(40, 92), &"r")
+	var ws := _ws(Rect2i(56, 68, 32, 4))
+	var jump := ws.add_word(&"JUMP", Vector2(40, 52), &"r")
+	var is_word := ws.add_word(&"IS", Vector2(56, 52), &"r")
+	var one := ws.add_word(&"1", Vector2(72, 52), &"r")
+	var needs := ws.add_word(&"NEEDS", Vector2(40, 68), &"r")
+	var ground := ws.add_word(&"GROUND", Vector2(40, 84), &"r")
 	await Fixture.frames(tree, 30)
 	var said := ws.rules.describe()
 	if not ("JUMP IS 1" in said and "JUMP NEEDS GROUND" in said and said.size() == 2):
@@ -159,9 +159,9 @@ func test_grab_crossing_word() -> bool:
 
 func test_nearest_word() -> bool:
 	var ws := _ws()
-	var far := ws.add_word(&"IS", Vector2(40, 78), &"r")  # centre (48, 82)
-	var near := ws.add_word(&"UP", Vector2(40, 92), &"r")  # centre (48, 96)
-	var carried := ws.add_word(&"2", Vector2(36, 87), &"r")  # centre (44, 91), would be nearest
+	var far := ws.add_word(&"IS", Vector2(40, 62), &"r")  # centre (48, 70)
+	var near := ws.add_word(&"UP", Vector2(40, 84), &"r")  # centre (48, 92)
+	var carried := ws.add_word(&"2", Vector2(36, 79), &"r")  # centre (44, 87), would be nearest
 	ws.grab(carried, false)
-	var pos := Vector2(48, 91)
+	var pos := Vector2(48, 87)
 	return ws.nearest_word(pos, 20.0) == near and ws.nearest_word(pos, 4.0) == null and far != null

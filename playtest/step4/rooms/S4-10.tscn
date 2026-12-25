@@ -11,19 +11,19 @@ script = ExtResource("1_n38df")
 screens = Rect2i(9, 0, 1, 1)
 
 [node name="G_GRAVITY" type="Node2D" parent="." unique_id=1620355482]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("2_s3qgk")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G_IS" type="Node2D" parent="." unique_id=1380150541]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("2_s3qgk")
 text = &"IS"
 anchored = true
 
 [node name="G_DOWN" type="Node2D" parent="." unique_id=8852335]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("2_s3qgk")
 text = &"DOWN"
 anchored = true
@@ -44,54 +44,54 @@ script = ExtResource("3_h22tg")
 size = Vector2i(16, 16)
 
 [node name="W_CRATE" type="Node2D" parent="." unique_id=1785531371]
-position = Vector2(24, 196)
+position = Vector2(24, 188)
 script = ExtResource("2_s3qgk")
 text = &"CRATE"
 anchored = true
 
 [node name="W_IS" type="Node2D" parent="." unique_id=906989913]
-position = Vector2(40, 196)
+position = Vector2(40, 188)
 script = ExtResource("2_s3qgk")
 text = &"IS"
 anchored = true
 
 [node name="W_slot" type="Node2D" parent="." unique_id=3918976]
-position = Vector2(57, 196)
+position = Vector2(57, 188)
 script = ExtResource("4_sr5jm")
 
 [node name="H_CRATE" type="Node2D" parent="." unique_id=1878923328]
-position = Vector2(24, 172)
+position = Vector2(24, 164)
 script = ExtResource("2_s3qgk")
 text = &"CRATE"
 anchored = true
 
 [node name="H_HAS" type="Node2D" parent="." unique_id=200813848]
-position = Vector2(40, 172)
+position = Vector2(40, 164)
 script = ExtResource("2_s3qgk")
 text = &"HAS"
 anchored = true
 
 [node name="H_slot" type="Node2D" parent="." unique_id=908888413]
-position = Vector2(57, 172)
+position = Vector2(57, 164)
 script = ExtResource("4_sr5jm")
 
 [node name="L_WEAK" type="Node2D" parent="." unique_id=299833008]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_s3qgk")
 text = &"WEAK"
 
 [node name="L_SAND" type="Node2D" parent="." unique_id=448281020]
-position = Vector2(70, 232)
+position = Vector2(70, 224)
 script = ExtResource("2_s3qgk")
 text = &"SAND"
 
 [node name="T_UP" type="Node2D" parent="." unique_id=304258502]
-position = Vector2(100, 232)
+position = Vector2(100, 224)
 script = ExtResource("2_s3qgk")
 text = &"UP"
 
 [node name="T_LEFT" type="Node2D" parent="." unique_id=339573157]
-position = Vector2(120, 232)
+position = Vector2(120, 224)
 script = ExtResource("2_s3qgk")
 text = &"LEFT"
 

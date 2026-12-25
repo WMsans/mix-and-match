@@ -13,30 +13,30 @@ position = Vector2(240, 216)
 script = ExtResource("2_ve50b")
 
 [node name="LiftH" type="Node2D" parent="." unique_id=542308013]
-position = Vector2(200, 116)
+position = Vector2(200, 108)
 script = ExtResource("3_7ua36")
 text = &"LIFT"
 anchored = true
 
 [node name="IsH" type="Node2D" parent="." unique_id=837316517]
-position = Vector2(216, 116)
+position = Vector2(216, 108)
 script = ExtResource("3_7ua36")
 text = &"IS"
 anchored = true
 
 [node name="LiftV" type="Node2D" parent="." unique_id=437263375]
-position = Vector2(232, 100)
+position = Vector2(232, 76)
 script = ExtResource("3_7ua36")
 text = &"LIFT"
 anchored = true
 
 [node name="IsV" type="Node2D" parent="." unique_id=389281388]
-position = Vector2(232, 108)
+position = Vector2(232, 92)
 script = ExtResource("3_7ua36")
 text = &"IS"
 anchored = true
 
 [node name="Up" type="Node2D" parent="." unique_id=549911185]
-position = Vector2(232, 116)
+position = Vector2(232, 108)
 script = ExtResource("3_7ua36")
 text = &"UP"

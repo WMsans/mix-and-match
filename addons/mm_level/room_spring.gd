@@ -17,4 +17,4 @@ extends RoomObject
 
 
 func _draw() -> void:
-	RoomObject.draw_box(self, Rect2(-4, -4, 8, 8), "spring", false)
+	RoomObject.draw_box(self, Rect2(-4, -4, 8, 8), "spring")

@@ -226,7 +226,7 @@ func test_lift_carries_player() -> bool:
 func test_lift_carries_word_sideways() -> bool:
 	_setup()
 	var lift := objects.add_slider(&"LIFT", Rect2i(150, 200, 32, 8), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
-	var word := words.add_word(&"ROCK", Vector2(158, 192), &"A")  # centre (166, 196), on the lift
+	var word := words.add_word(&"ROCK", Vector2(158, 184), &"A")  # centre (166, 192), on the lift
 	_rules([])
 	await Fixture.frames(tree, 20)
 	var x0 := word.position.x
@@ -234,13 +234,13 @@ func test_lift_carries_word_sideways() -> bool:
 	await Fixture.frames(tree, 180)
 	return (_expect(lift.offset(), -60, "lift offset")
 		and _expect(absf(word.position.x - (x0 - 60.0)) <= 1.0, true, "word x %.2f from %.2f" % [word.position.x, x0])
-		and _expect(absf(word.position.y - 196.0) <= 1.0, true, "word y %.2f" % word.position.y))
+		and _expect(absf(word.position.y - 192.0) <= 1.0, true, "word y %.2f" % word.position.y))
 
 
 func test_door_pushes_word() -> bool:
 	_setup()
 	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
-	var word := words.add_word(&"ROCK", Vector2(176, FLOOR_Y - 8), &"A")  # box x 176..192, 8 short of the door
+	var word := words.add_word(&"ROCK", Vector2(176, FLOOR_Y - 16), &"A")  # box x 176..192, 8 short of the door
 	_rules(["DOOR IS LEFT"])
 	await Fixture.frames(tree, 240)
 	# the door ends at x 140; the word flush against it
@@ -252,7 +252,7 @@ func test_pinned_word_stops_door() -> bool:
 	_setup(func(img: Image) -> void:
 		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
 	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
-	var word := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
+	var word := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 16), &"A")  # box x 160..176, against the wall
 	_rules(["DOOR IS LEFT"])
 	var deepest := INF
 	for i in 180:
@@ -290,8 +290,8 @@ func test_chain_pinned_words_stop_door() -> bool:
 	_setup(func(img: Image) -> void:
 		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
 	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
-	var b := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
-	var a := words.add_word(&"SAND", Vector2(180, FLOOR_Y - 8), &"A")  # box x 180..196, 4 short of b
+	var b := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 16), &"A")  # box x 160..176, against the wall
+	var a := words.add_word(&"SAND", Vector2(180, FLOOR_Y - 16), &"A")  # box x 180..196, 4 short of b
 	_rules(["DOOR IS LEFT"])
 	var deepest := INF
 	var overlap := -INF
@@ -307,8 +307,8 @@ func test_chain_pinned_words_stop_door() -> bool:
 func test_chain_pushes_two_words() -> bool:
 	_setup()
 	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
-	var b := words.add_word(&"ROCK", Vector2(140, FLOOR_Y - 8), &"A")  # box x 140..156
-	var a := words.add_word(&"SAND", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176
+	var b := words.add_word(&"ROCK", Vector2(140, FLOOR_Y - 16), &"A")  # box x 140..156
+	var a := words.add_word(&"SAND", Vector2(160, FLOOR_Y - 16), &"A")  # box x 160..176
 	_rules(["DOOR IS LEFT"])
 	await Fixture.frames(tree, 240)
 	# the door ends at x 140: a flush against it (centre 132), b flush against a (centre 116)
@@ -320,10 +320,10 @@ func test_chain_pushes_two_words() -> bool:
 ## A lift rising under a drop grate (passable downward only): the word riding it stops under the grate.
 func test_lift_rider_stays_below_drop_grate() -> bool:
 	_setup()
-	var grate := Rect2i(90, 120, 60, 4)  # rows 120-123, a 66-cell ride over the word
+	var grate := Rect2i(90, 120, 60, 4)  # rows 120-123, a 60-cell ride over the word
 	objects.add_grate(grate, true, &"A")
 	_lift(Vector2i(100, 200))
-	var word := words.add_word(&"ROCK", Vector2(108, 192), &"A")  # on the lift's top, row 200
+	var word := words.add_word(&"ROCK", Vector2(108, 184), &"A")  # on the lift's top, row 200
 	_rules([])
 	await Fixture.frames(tree, 20)
 	_rules(["LIFT IS UP"])
@@ -333,8 +333,8 @@ func test_lift_rider_stays_below_drop_grate() -> bool:
 		highest = minf(highest, word.position.y - Word.SIZE.y / 2.0)
 	var lift: ObjectSlider = objects.sliders()[0]
 	return (_expect(highest >= grate.end.y - 0.5, true, "word top reached %.2f (grate ends at %d)" % [highest, grate.end.y])
-		and _expect(lift.rect.position.y, grate.end.y + 8, "lift stops a word's height under the grate")
-		and _expect(absf(word.position.y - (lift.rect.position.y - 4.0)) <= 0.5, true, "word y %.2f rides the lift top %d" % [word.position.y, lift.rect.position.y]))
+		and _expect(lift.rect.position.y, grate.end.y + Word.SIZE.y, "lift stops a word's height under the grate")
+		and _expect(absf(word.position.y - (lift.rect.position.y - Word.SIZE.y / 2.0)) <= 0.5, true, "word y %.2f rides the lift top %d" % [word.position.y, lift.rect.position.y]))
 
 
 ## A body resting on a lift rides it UP to the track end, on its top all the way (gravity never sinks it
@@ -358,7 +358,7 @@ func _rides_up(body: PixelRigidBody, half: float) -> bool:
 func test_word_rides_lift_up() -> bool:
 	_setup()
 	_lift(Vector2i(100, 200))
-	return await _rides_up(words.add_word(&"ROCK", Vector2(108, 192), &"A"), Word.SIZE.y / 2.0)
+	return await _rides_up(words.add_word(&"ROCK", Vector2(108, 184), &"A"), Word.SIZE.y / 2.0)
 
 
 func test_crate_rides_lift_up() -> bool:

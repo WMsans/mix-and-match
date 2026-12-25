@@ -10,19 +10,19 @@ script = ExtResource("1_ps1do")
 screens = Rect2i(9, 5, 1, 1)
 
 [node name="Lift" type="Node2D" parent="." unique_id=916718754]
-position = Vector2(162, 216)
+position = Vector2(162, 208)
 script = ExtResource("3_m3rn3")
 text = &"LIFT"
 anchored = true
 
 [node name="Is" type="Node2D" parent="." unique_id=342871539]
-position = Vector2(178, 216)
+position = Vector2(178, 208)
 script = ExtResource("3_m3rn3")
 text = &"IS"
 anchored = true
 
 [node name="Down" type="Node2D" parent="." unique_id=1901369927]
-position = Vector2(194, 216)
+position = Vector2(194, 208)
 script = ExtResource("3_m3rn3")
 text = &"DOWN"
 anchored = true

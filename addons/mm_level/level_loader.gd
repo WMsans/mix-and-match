@@ -201,11 +201,11 @@ static func _check_room(result: Result, entry: _Entry, material_names: PackedStr
 		if not VOCABULARY.has(w.text):
 			_error(result, base, "unknown word '%s'" % w.text)
 		var wpos := Vector2i(w.position)
-		if not bounds.encloses(Rect2i(wpos, Vector2i(16, 8))):
+		if not bounds.encloses(Rect2i(wpos, RoomWord.SIZE)):
 			_error(result, base, "word '%s' at (%d,%d) outside the room" % [w.text, wpos.x, wpos.y])
 	for s in checked_slots:
 		var spos := Vector2i(s.position)
-		if not bounds.encloses(Rect2i(spos, Vector2i(16, 8))):
+		if not bounds.encloses(Rect2i(spos, RoomWord.SIZE)):
 			_error(result, base, "slot at (%d,%d) outside the room" % [spos.x, spos.y])
 
 	for obj in checked_objects:

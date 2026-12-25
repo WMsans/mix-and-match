@@ -99,7 +99,7 @@ func _play(route: String, open := false, lava := false) -> Dictionary:
 	ResourceSaver.save(session.world, DIR + "/world.tres")
 	var lines: Array[String] = ["paint B air rect 0 0 20 92", "add A word 60 20 text=GRAVITY anchored=true", "add A word 76 20 text=IS anchored=true",
 			"add A word 92 20 text=DOWN anchored=true", "add A word 60 40 text=JUMP anchored=true", "add A word 76 40 text=IS anchored=true",
-			"add A slot 92 40 --name Slot", "add A word 20 84 text=1 --name One", "remove A Word", "remove B Word"]
+			"add A slot 92 40 --name Slot", "add A word 20 76 text=1 --name One", "remove A Word", "remove B Word"]
 	if not route.contains("One") and not route.contains("grab"):
 		lines.append("remove A One")  # a loose word is solid: it would stand in the way
 	if not open:

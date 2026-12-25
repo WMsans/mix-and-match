@@ -145,9 +145,9 @@ static func _apply_markers(room: Room, grid: Array, x0: int, y0: int, x1: int, y
 		if node is RoomEntrance:
 			_mark_block(grid, cols, rows, x0, y0, x1, y1, scale, Vector2i(node.position), "@")
 		elif node is RoomWord:
-			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), Vector2i(16, 8)), "=")
+			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), RoomWord.SIZE), "=")
 		elif node is RoomSlot:
-			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), Vector2i(16, 8)), "_")
+			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), RoomWord.SIZE), "_")
 		elif node is RoomDoor:
 			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), node.size), "|")
 		elif node is RoomLift:
@@ -306,7 +306,7 @@ static func _node_rect(node: Node) -> Rect2:
 	if node is RoomEntrance:
 		return Rect2(p - Vector2(4, 16), Vector2(8, 16))
 	if node is RoomWord or node is RoomSlot:
-		return Rect2(p, Vector2(16, 8))
+		return Rect2(p, RoomWord.SIZE)
 	if node is RoomDoor:
 		return Rect2(p, Vector2((node as RoomDoor).size))
 	if node is RoomLift:

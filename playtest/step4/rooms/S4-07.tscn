@@ -9,30 +9,30 @@ script = ExtResource("1_mris8")
 screens = Rect2i(6, 0, 1, 1)
 
 [node name="G_GRAVITY" type="Node2D" parent="." unique_id=361086507]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("2_ad7ij")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G_IS" type="Node2D" parent="." unique_id=579317218]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("2_ad7ij")
 text = &"IS"
 anchored = true
 
 [node name="G_DOWN" type="Node2D" parent="." unique_id=1503223998]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("2_ad7ij")
 text = &"DOWN"
 anchored = true
 
 [node name="L_DOWN" type="Node2D" parent="." unique_id=1084121178]
-position = Vector2(140, 232)
+position = Vector2(140, 224)
 script = ExtResource("2_ad7ij")
 text = &"DOWN"
 
 [node name="Lakebed_UP" type="Node2D" parent="." unique_id=2029920205]
-position = Vector2(280, 252)
+position = Vector2(280, 244)
 script = ExtResource("2_ad7ij")
 text = &"UP"
 

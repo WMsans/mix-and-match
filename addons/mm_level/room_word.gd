@@ -1,8 +1,11 @@
 @tool
 class_name RoomWord
 extends Node2D
-## A word tile lying in the room. Its position is the top-left of the 16x8 tile:
+## A word tile lying in the room. Its position is the top-left of the 16x16 tile:
 ## room-local cell (origin top-left, y down).
+
+## Every word tile and slot, here and in the game.
+const SIZE := Vector2i(16, 16)
 
 @export var text: StringName:
 	set(value):
@@ -22,10 +25,9 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func _draw() -> void:
-	var rect := Rect2(Vector2.ZERO, Vector2(16, 8))
+	var rect := Rect2(Vector2.ZERO, SIZE)
 	if anchored:
 		draw_rect(rect, Color(0.6, 0.6, 0.6))
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, rect.size.y - 1), String(text),
-				HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 6, Color.BLACK)
+		WordText.draw(self, rect, String(text), Color.BLACK)
 	else:
-		RoomObject.draw_box(self, rect, String(text), true)
+		RoomObject.draw_word(self, rect, String(text), true)

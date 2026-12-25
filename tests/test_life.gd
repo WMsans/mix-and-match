@@ -111,8 +111,8 @@ func test_crushed_by_door_kills() -> bool:
 
 func test_carried_word_homes_on_death() -> bool:
 	var main := _start("user://lv/life_up", func(room: Room) -> void:
-		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 34), true)
-		S._add_words(room, [&"UP"], Vector2(72, 34), false))
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 26), true)
+		S._add_words(room, [&"UP"], Vector2(72, 26), false))
 	await _frames(5)
 	var up := S._word(main, &"UP", &"A")
 	var home := Homing.home_centre(up)
@@ -133,11 +133,11 @@ func test_carried_word_homes_on_death() -> bool:
 
 func test_carried_group_splits_home() -> bool:
 	var main := _start("user://lv/life_group", func(room: Room) -> void:
-		S._add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 8), false))
+		S._add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 16), false))
 	await _frames(5)
 	var piece := [S._word(main, &"LIFT", &"A"), S._word(main, &"IS", &"A"), S._word(main, &"UP", &"A")]
 	var homes := piece.map(Homing.home_centre)
-	await _grab(main, Vector2(50, FLOOR - 20))
+	await _grab(main, Vector2(50, FLOOR - 24))
 	var held: int = main.player.carried.size()
 	main.player.teleport(Vector2(110, FLOOR - 8))
 	main.life.die()

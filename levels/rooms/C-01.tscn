@@ -12,52 +12,52 @@ script = ExtResource("1_cn76s")
 screens = Rect2i(6, 6, 1, 1)
 
 [node name="Jump" type="Node2D" parent="." unique_id=2005594444]
-position = Vector2(96, 121)
+position = Vector2(128, 81)
 script = ExtResource("3_q4blx")
 text = &"JUMP"
 anchored = true
 
 [node name="Is" type="Node2D" parent="." unique_id=1480431573]
-position = Vector2(112, 121)
+position = Vector2(128, 97)
 script = ExtResource("3_q4blx")
 text = &"IS"
 anchored = true
 
 [node name="Slot" type="Node2D" parent="." unique_id=963382729]
-position = Vector2(128, 121)
+position = Vector2(128, 113)
 script = ExtResource("3_j0cef")
 
 [node name="One" type="Node2D" parent="." unique_id=263912806]
-position = Vector2(128, 121)
+position = Vector2(128, 113)
 script = ExtResource("3_q4blx")
 text = &"1"
 
 [node name="Needs" type="Node2D" parent="." unique_id=119906912]
-position = Vector2(96, 129)
+position = Vector2(144, 81)
 script = ExtResource("3_q4blx")
 text = &"NEEDS"
 anchored = true
 
 [node name="Ground" type="Node2D" parent="." unique_id=74230648]
-position = Vector2(96, 137)
+position = Vector2(160, 81)
 script = ExtResource("3_q4blx")
 text = &"GROUND"
 anchored = true
 
 [node name="Jump2" type="Node2D" parent="." unique_id=1062613241]
-position = Vector2(48, 137)
+position = Vector2(48, 129)
 script = ExtResource("3_q4blx")
 text = &"JUMP"
 anchored = true
 
 [node name="Needs2" type="Node2D" parent="." unique_id=1593426453]
-position = Vector2(64, 137)
+position = Vector2(64, 129)
 script = ExtResource("3_q4blx")
 text = &"NEEDS"
 anchored = true
 
 [node name="NotSlot" type="Node2D" parent="." unique_id=1430390316]
-position = Vector2(80, 137)
+position = Vector2(80, 129)
 script = ExtResource("3_j0cef")
 
 [node name="Bolted" type="Node2D" parent="." unique_id=1765975271]
@@ -79,3 +79,9 @@ position = Vector2(238, 12)
 script = ExtResource("6_j0cef")
 color = Color(0.22, 0.26, 0.33, 1)
 radius = 300.0
+
+[node name="Ground2" type="Node2D" parent="." unique_id=775828927]
+position = Vector2(96, 129)
+script = ExtResource("3_q4blx")
+text = &"GROUND"
+anchored = true

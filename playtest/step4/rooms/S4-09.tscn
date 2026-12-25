@@ -11,19 +11,19 @@ script = ExtResource("1_l6yka")
 screens = Rect2i(8, 0, 1, 1)
 
 [node name="G_GRAVITY" type="Node2D" parent="." unique_id=773769958]
-position = Vector2(24, 16)
+position = Vector2(24, 8)
 script = ExtResource("2_mnunu")
 text = &"GRAVITY"
 anchored = true
 
 [node name="G_IS" type="Node2D" parent="." unique_id=1089342239]
-position = Vector2(40, 16)
+position = Vector2(40, 8)
 script = ExtResource("2_mnunu")
 text = &"IS"
 anchored = true
 
 [node name="G_DOWN" type="Node2D" parent="." unique_id=1085725117]
-position = Vector2(56, 16)
+position = Vector2(56, 8)
 script = ExtResource("2_mnunu")
 text = &"DOWN"
 anchored = true
@@ -39,44 +39,44 @@ script = ExtResource("3_h1od1")
 rate = 120.0
 
 [node name="S1_SPRING" type="Node2D" parent="." unique_id=1850148282]
-position = Vector2(24, 196)
+position = Vector2(24, 188)
 script = ExtResource("2_mnunu")
 text = &"SPRING"
 anchored = true
 
 [node name="S1_IS" type="Node2D" parent="." unique_id=555327993]
-position = Vector2(40, 196)
+position = Vector2(40, 188)
 script = ExtResource("2_mnunu")
 text = &"IS"
 anchored = true
 
 [node name="S1_slot" type="Node2D" parent="." unique_id=706041466]
-position = Vector2(57, 196)
+position = Vector2(57, 188)
 script = ExtResource("4_0nrf8")
 
 [node name="S2_SPRING" type="Node2D" parent="." unique_id=618563174]
-position = Vector2(24, 172)
+position = Vector2(24, 164)
 script = ExtResource("2_mnunu")
 text = &"SPRING"
 anchored = true
 
 [node name="S2_IS" type="Node2D" parent="." unique_id=1802740556]
-position = Vector2(40, 172)
+position = Vector2(40, 164)
 script = ExtResource("2_mnunu")
 text = &"IS"
 anchored = true
 
 [node name="S2_slot" type="Node2D" parent="." unique_id=910966817]
-position = Vector2(57, 172)
+position = Vector2(57, 164)
 script = ExtResource("4_0nrf8")
 
 [node name="L_LAVA" type="Node2D" parent="." unique_id=1171179665]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_mnunu")
 text = &"LAVA"
 
 [node name="L_SPRING" type="Node2D" parent="." unique_id=1859315694]
-position = Vector2(70, 232)
+position = Vector2(70, 224)
 script = ExtResource("2_mnunu")
 text = &"SPRING"
 

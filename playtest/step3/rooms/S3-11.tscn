@@ -9,32 +9,32 @@ script = ExtResource("1_uwsjt")
 screens = Rect2i(10, 0, 1, 1)
 
 [node name="L0_GRAVITY" type="Node2D" parent="." unique_id=1855152166]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_jx0sl")
 text = &"GRAVITY"
 
 [node name="L1_IS" type="Node2D" parent="." unique_id=1769687214]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("2_jx0sl")
 text = &"IS"
 
 [node name="L2_LEFT" type="Node2D" parent="." unique_id=1146955893]
-position = Vector2(80, 232)
+position = Vector2(80, 224)
 script = ExtResource("2_jx0sl")
 text = &"LEFT"
 
 [node name="L3_UP" type="Node2D" parent="." unique_id=1839982007]
-position = Vector2(100, 232)
+position = Vector2(100, 224)
 script = ExtResource("2_jx0sl")
 text = &"UP"
 
 [node name="L4_NOT" type="Node2D" parent="." unique_id=1844048957]
-position = Vector2(120, 232)
+position = Vector2(120, 224)
 script = ExtResource("2_jx0sl")
 text = &"NOT"
 
 [node name="L5_DOWN" type="Node2D" parent="." unique_id=1138887682]
-position = Vector2(140, 232)
+position = Vector2(140, 224)
 script = ExtResource("2_jx0sl")
 text = &"DOWN"
 
@@ -43,11 +43,11 @@ position = Vector2(20, 240)
 script = ExtResource("3_jx0sl")
 
 [node name="L6_GRAVITY" type="Node2D" parent="." unique_id=488132683]
-position = Vector2(160, 232)
+position = Vector2(160, 224)
 script = ExtResource("2_jx0sl")
 text = &"GRAVITY"
 
 [node name="L7_IS" type="Node2D" parent="." unique_id=1349905348]
-position = Vector2(180, 232)
+position = Vector2(180, 224)
 script = ExtResource("2_jx0sl")
 text = &"IS"

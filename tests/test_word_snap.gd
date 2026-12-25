@@ -24,40 +24,40 @@ func _no_links(w: Node2D) -> bool:
 
 func test_aligned_words_snap() -> bool:
 	var ws := _ws()
-	var jump := ws.add_word(&"JUMP", Vector2(40, 92), &"r")
-	var is_word := ws.add_word(&"IS", Vector2(57, 92), &"r")
+	var jump := ws.add_word(&"JUMP", Vector2(40, 84), &"r")
+	var is_word := ws.add_word(&"IS", Vector2(57, 84), &"r")
 	await Fixture.frames(tree, 30)
 	if jump.links[Word.RIGHT] != is_word or is_word.links[Word.LEFT] != jump:
 		return false
-	ws.add_word(&"2", Vector2(74, 92), &"r")
+	ws.add_word(&"2", Vector2(74, 84), &"r")
 	await Fixture.frames(tree, 30)
 	return ws.rules.describe() == PackedStringArray(["JUMP IS 2"])
 
 
 func test_non_grammatical_pair_stays_loose() -> bool:
 	var ws := _ws()
-	var jump := ws.add_word(&"JUMP", Vector2(40, 92), &"r")
-	var door := ws.add_word(&"DOOR", Vector2(57, 92), &"r")
+	var jump := ws.add_word(&"JUMP", Vector2(40, 84), &"r")
+	var door := ws.add_word(&"DOOR", Vector2(57, 84), &"r")
 	await Fixture.frames(tree, 30)
 	return _no_links(jump) and _no_links(door)
 
 
 func test_vertical_stack_by_grammar() -> bool:
 	var ws := _ws()
-	var two := ws.add_word(&"2", Vector2(40, 92), &"r")
-	var is_word := ws.add_word(&"IS", Vector2(41, 70), &"r")
-	var jump := ws.add_word(&"JUMP", Vector2(120, 92), &"r")
-	var door := ws.add_word(&"DOOR", Vector2(121, 70), &"r")
+	var two := ws.add_word(&"2", Vector2(40, 84), &"r")
+	var is_word := ws.add_word(&"IS", Vector2(41, 62), &"r")
+	var jump := ws.add_word(&"JUMP", Vector2(120, 84), &"r")
+	var door := ws.add_word(&"DOOR", Vector2(121, 62), &"r")
 	await Fixture.frames(tree, 60)
 	return is_word.links[Word.DOWN] == two and two.links[Word.UP] == is_word and _no_links(jump) and _no_links(door)
 
 
 func test_glow() -> bool:
 	var ws := _ws()
-	var live: Array[Word] = [ws.add_word(&"JUMP", Vector2(40, 92), &"r"), ws.add_word(&"IS", Vector2(57, 92), &"r"),
-			ws.add_word(&"2", Vector2(74, 92), &"r")]
-	var dark: Array[Word] = [ws.add_word(&"UP", Vector2(120, 92), &"r"), ws.add_word(&"LIFT", Vector2(150, 92), &"r"),
-			ws.add_word(&"IS", Vector2(167, 92), &"r"), ws.add_word(&"2", Vector2(184, 92), &"r")]
+	var live: Array[Word] = [ws.add_word(&"JUMP", Vector2(40, 84), &"r"), ws.add_word(&"IS", Vector2(57, 84), &"r"),
+			ws.add_word(&"2", Vector2(74, 84), &"r")]
+	var dark: Array[Word] = [ws.add_word(&"UP", Vector2(120, 84), &"r"), ws.add_word(&"LIFT", Vector2(150, 84), &"r"),
+			ws.add_word(&"IS", Vector2(167, 84), &"r"), ws.add_word(&"2", Vector2(184, 84), &"r")]
 	await Fixture.frames(tree, 30)
 	if dark[2].links[Word.LEFT] != dark[1] or dark[2].links[Word.RIGHT] != dark[3]:
 		return false  # LIFT IS 2 must be snapped, so it is dark for being inert
@@ -83,9 +83,9 @@ func test_fixed_word_is_bedrock() -> bool:
 
 func test_stretched_sentence_parses_same() -> bool:
 	var ws := _ws()
-	ws.add_word(&"JUMP", Vector2(40, 92), &"r")
-	ws.add_word(&"IS", Vector2(57, 92), &"r")
-	var two := ws.add_word(&"2", Vector2(74, 92), &"r")
+	ws.add_word(&"JUMP", Vector2(40, 84), &"r")
+	ws.add_word(&"IS", Vector2(57, 84), &"r")
+	var two := ws.add_word(&"2", Vector2(74, 84), &"r")
 	await Fixture.frames(tree, 30)
 	if ws.rules.describe() != PackedStringArray(["JUMP IS 2"]):
 		return false
@@ -107,8 +107,8 @@ func test_stretched_sentence_parses_same() -> bool:
 ## catches it. The sentence stands vertically above the slot so nothing blocks the flight.
 func test_fast_word_snaps_into_slot() -> bool:
 	var ws := _ws()
-	ws.add_fixed(&"DOOR", Vector2(72, 24))
-	ws.add_fixed(&"IS", Vector2(72, 32))
+	ws.add_fixed(&"DOOR", Vector2(72, 8))
+	ws.add_fixed(&"IS", Vector2(72, 24))
 	var slot := ws.add_slot(Vector2(72, 40))
 	var up := ws.add_word(&"UP", Vector2(8, 41), &"r")
 	up.gravity_scale = 0.0
@@ -125,7 +125,7 @@ func test_fast_word_snaps_into_slot() -> bool:
 ## Review Focus 2.
 func test_room_placed_sentence_live_at_start() -> bool:
 	var ws := _ws()
-	for spec: Array in [[&"JUMP", 40, 40], [&"IS", 56, 40], [&"1", 72, 40], [&"NEEDS", 40, 48], [&"GROUND", 40, 56]]:
+	for spec: Array in [[&"JUMP", 40, 40], [&"IS", 56, 40], [&"1", 72, 40], [&"NEEDS", 40, 56], [&"GROUND", 40, 72]]:
 		ws.add_fixed(spec[0], Vector2(spec[1], spec[2]))
 	await Fixture.frames(tree, 2)
 	return (ws.rules.describe() == PackedStringArray(["JUMP IS 1", "JUMP NEEDS GROUND"])
@@ -135,10 +135,10 @@ func test_room_placed_sentence_live_at_start() -> bool:
 ## Review Focus 4.
 func test_square_block_links() -> bool:
 	var ws := _ws()
-	var jump := ws.add_word(&"JUMP", Vector2(40, 84), &"r")
-	var is_top := ws.add_word(&"IS", Vector2(56, 84), &"r")
-	var is_left := ws.add_word(&"IS", Vector2(40, 92), &"r")
-	var two := ws.add_word(&"2", Vector2(56, 92), &"r")
+	var jump := ws.add_word(&"JUMP", Vector2(40, 68), &"r")
+	var is_top := ws.add_word(&"IS", Vector2(56, 68), &"r")
+	var is_left := ws.add_word(&"IS", Vector2(40, 84), &"r")
+	var two := ws.add_word(&"2", Vector2(56, 84), &"r")
 	await Fixture.frames(tree, 30)
 	var words: Array[Word] = [jump, is_top, is_left, two]
 	var ends := 0
@@ -161,7 +161,7 @@ func test_square_block_links() -> bool:
 ## its stale sweep, or two static welds 12 cells apart fight forever.
 func test_one_path_never_snaps_twice() -> bool:
 	var ws := _ws()
-	var jump := ws.add_fixed(&"JUMP", Vector2(68, 32))
+	var jump := ws.add_fixed(&"JUMP", Vector2(68, 24))
 	var slot := ws.add_slot(Vector2(56, 40))
 	var is_word := ws.add_word(&"IS", Vector2(8, 41), &"r")
 	is_word.gravity_scale = 0.0
@@ -169,17 +169,17 @@ func test_one_path_never_snaps_twice() -> bool:
 	is_word.linear_velocity = Vector2(900, 0)
 	await Fixture.frames(tree, 30)
 	return (is_word.links[Word.UP] == jump and slot.occupant == null and is_word.slot == null
-			and is_word.global_position.distance_to(jump.position + Vector2(0, 8)) < 1.5)
+			and is_word.global_position.distance_to(jump.position + Vector2(0, 16)) < 1.5)
 
 
 ## A fast word flying up past the free end of a resting loose JUMP IS (on a ledge) snaps from
 ## its swept point and takes IS's velocity instead of keeping its own 900 c/s.
 func test_fast_word_snaps_to_free_end() -> bool:
 	var ws := _ws(Rect2i(30, 60, 42, 4))
-	ws.add_word(&"JUMP", Vector2(40, 52), &"r")
-	var is_word := ws.add_word(&"IS", Vector2(57, 52), &"r")
+	ws.add_word(&"JUMP", Vector2(40, 44), &"r")
+	var is_word := ws.add_word(&"IS", Vector2(57, 44), &"r")
 	await Fixture.frames(tree, 30)
-	var two := ws.add_word(&"2", Vector2(74, 90), &"r")
+	var two := ws.add_word(&"2", Vector2(74, 82), &"r")
 	two.gravity_scale = 0.0
 	await Fixture.frames(tree, 1)
 	two.linear_velocity = Vector2(0, -900)

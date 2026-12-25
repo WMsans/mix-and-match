@@ -12,35 +12,35 @@ script = ExtResource("1_d2ial")
 screens = Rect2i(7, 6, 1, 1)
 
 [node name="DoorH" type="Node2D" parent="." unique_id=37214090]
-position = Vector2(80, 122)
+position = Vector2(80, 114)
 script = ExtResource("2_pjok8")
 text = &"DOOR"
 anchored = true
 
 [node name="IsH" type="Node2D" parent="." unique_id=111156953]
-position = Vector2(96, 122)
+position = Vector2(96, 114)
 script = ExtResource("2_pjok8")
 text = &"IS"
 anchored = true
 
 [node name="DoorV" type="Node2D" parent="." unique_id=1638084821]
-position = Vector2(112, 106)
+position = Vector2(112, 82)
 script = ExtResource("2_pjok8")
 text = &"DOOR"
 anchored = true
 
 [node name="IsV" type="Node2D" parent="." unique_id=635955195]
-position = Vector2(112, 114)
+position = Vector2(112, 98)
 script = ExtResource("2_pjok8")
 text = &"IS"
 anchored = true
 
 [node name="Slot" type="Node2D" parent="." unique_id=1543405874]
-position = Vector2(112, 122)
+position = Vector2(112, 114)
 script = ExtResource("3_0klib")
 
 [node name="Down" type="Node2D" parent="." unique_id=968753307]
-position = Vector2(112, 122)
+position = Vector2(112, 114)
 script = ExtResource("2_pjok8")
 text = &"DOWN"
 

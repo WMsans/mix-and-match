@@ -10,23 +10,23 @@ script = ExtResource("1_fbyvj")
 screens = Rect2i(6, 0, 1, 1)
 
 [node name="S60_0_ROCK" type="Node2D" parent="." unique_id=1093193982]
-position = Vector2(100, 60)
+position = Vector2(100, 52)
 script = ExtResource("2_ome3y")
 text = &"ROCK"
 anchored = true
 
 [node name="S60_1_IS" type="Node2D" parent="." unique_id=1241189836]
-position = Vector2(116, 60)
+position = Vector2(116, 52)
 script = ExtResource("2_ome3y")
 text = &"IS"
 anchored = true
 
 [node name="S60_slot" type="Node2D" parent="." unique_id=2028275530]
-position = Vector2(133, 60)
+position = Vector2(133, 52)
 script = ExtResource("3_rjkvm")
 
 [node name="L0_SAND" type="Node2D" parent="." unique_id=1731946268]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_ome3y")
 text = &"SAND"
 

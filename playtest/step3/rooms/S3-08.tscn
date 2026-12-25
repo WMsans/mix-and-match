@@ -10,44 +10,44 @@ script = ExtResource("1_qq7ub")
 screens = Rect2i(7, 0, 1, 1)
 
 [node name="S60_0_ICE" type="Node2D" parent="." unique_id=2048305681]
-position = Vector2(100, 60)
+position = Vector2(100, 52)
 script = ExtResource("2_ccplt")
 text = &"ICE"
 anchored = true
 
 [node name="S60_1_HAS" type="Node2D" parent="." unique_id=1866933685]
-position = Vector2(116, 60)
+position = Vector2(116, 52)
 script = ExtResource("2_ccplt")
 text = &"HAS"
 anchored = true
 
 [node name="S60_slot" type="Node2D" parent="." unique_id=1079054902]
-position = Vector2(133, 60)
+position = Vector2(133, 52)
 script = ExtResource("3_6oq16")
 
 [node name="S100_0_WORD" type="Node2D" parent="." unique_id=1531874228]
-position = Vector2(100, 100)
+position = Vector2(100, 92)
 script = ExtResource("2_ccplt")
 text = &"WORD"
 anchored = true
 
 [node name="S100_1_IS" type="Node2D" parent="." unique_id=1974938566]
-position = Vector2(116, 100)
+position = Vector2(116, 92)
 script = ExtResource("2_ccplt")
 text = &"IS"
 anchored = true
 
 [node name="S100_slot" type="Node2D" parent="." unique_id=419177899]
-position = Vector2(133, 100)
+position = Vector2(133, 92)
 script = ExtResource("3_6oq16")
 
 [node name="L0_LAVA" type="Node2D" parent="." unique_id=1996426776]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_ccplt")
 text = &"LAVA"
 
 [node name="L1_HOT" type="Node2D" parent="." unique_id=949316673]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("2_ccplt")
 text = &"HOT"
 

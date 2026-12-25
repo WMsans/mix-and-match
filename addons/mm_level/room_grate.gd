@@ -16,7 +16,7 @@ extends RoomObject
 
 
 func _draw() -> void:
-	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "grate", false)
+	RoomObject.draw_box(self, Rect2(Vector2.ZERO, Vector2(size)), "grate")
 	draw_multiline(hatch(size), Color(0.9, 0.9, 0.9, 0.6))
 
 

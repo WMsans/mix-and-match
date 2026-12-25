@@ -1,3 +1,4 @@
+@tool
 class_name WordText
 extends RefCounted
 ## The text on a word tile, as big as fits. AutoSizeLabel picks the font size; the text is then drawn straight
@@ -8,6 +9,8 @@ const SPLIT_FROM := 5
 const MAX_FONT := 12
 ## Words are all capitals: the second line moves up into the room under the first one's letters.
 const LINE_SPACING := -3
+## Cells kept clear left and right, so letters never touch the tile's outline.
+const MARGIN := 1.0
 ## Height of a capital, in font sizes.
 const CAPITAL := 0.72
 
@@ -39,13 +42,14 @@ static func _layout(text: String, box: Vector2) -> Array:
 	var key := [text, box]
 	if not _layouts.has(key):
 		var half := text.length() / 2
+		var room := box - Vector2(2.0 * MARGIN, 0)
 		var whole := PackedStringArray([text])
 		var split := PackedStringArray([text.left(half), text.substr(half)])
 		var best := whole if text.length() < SPLIT_FROM else split
-		var size := _fit(best, box)
-		if text.length() == SPLIT_FROM - 1 and _fit(split, box) > size:
+		var size := _fit(best, room)
+		if text.length() == SPLIT_FROM - 1 and _fit(split, room) > size:
 			best = split
-			size = _fit(split, box)
+			size = _fit(split, room)
 		_layouts[key] = [best, size]
 	return _layouts[key]
 
@@ -55,6 +59,7 @@ static func _fit(parts: PackedStringArray, box: Vector2) -> int:
 	label.force_default_settings()  # wrapping and clipping before the size, or the label grows to its text
 	label.add_theme_font_override("font", ThemeDB.fallback_font)
 	label.add_theme_constant_override("line_spacing", LINE_SPACING)
+	label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())  # the editor's theme pads its labels
 	label.min_font_size = 1
 	label.max_font_size = MAX_FONT
 	label.text = "\n".join(parts)

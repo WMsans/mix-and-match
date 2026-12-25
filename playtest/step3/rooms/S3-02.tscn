@@ -10,28 +10,28 @@ script = ExtResource("1_0kisq")
 screens = Rect2i(1, 0, 1, 1)
 
 [node name="S60_0_SAND" type="Node2D" parent="." unique_id=1678509852]
-position = Vector2(120, 60)
+position = Vector2(120, 52)
 script = ExtResource("2_3hluw")
 text = &"SAND"
 anchored = true
 
 [node name="S60_1_IS" type="Node2D" parent="." unique_id=8748383]
-position = Vector2(136, 60)
+position = Vector2(136, 52)
 script = ExtResource("2_3hluw")
 text = &"IS"
 anchored = true
 
 [node name="S60_slot" type="Node2D" parent="." unique_id=938691918]
-position = Vector2(153, 60)
+position = Vector2(153, 52)
 script = ExtResource("3_4a2ne")
 
 [node name="L0_LEFT" type="Node2D" parent="." unique_id=1856215790]
-position = Vector2(40, 232)
+position = Vector2(40, 224)
 script = ExtResource("2_3hluw")
 text = &"LEFT"
 
 [node name="L1_RIGHT" type="Node2D" parent="." unique_id=1646870498]
-position = Vector2(60, 232)
+position = Vector2(60, 224)
 script = ExtResource("2_3hluw")
 text = &"RIGHT"
 

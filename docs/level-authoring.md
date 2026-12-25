@@ -26,7 +26,8 @@ A gate route only shows that *those* tries fail. Check that it really gets to th
 
 ## Sizes that matter
 
-- Grab reaches 16 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
+- A word is a 16×16 tile; words in a sentence sit 16 cells apart, across or down.
+- Grab reaches 20 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
   at most 20 cells above the floor, and needs 17 so the player fits under it. Ducking lowers the player out of that reach.
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
   exact cell.

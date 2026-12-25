@@ -197,7 +197,7 @@ func keep_rects(id: StringName) -> Array[Rect2i]:
 		if node is RoomEntrance:
 			r = Rect2i(at - Vector2i(4, 16), Vector2i(8, 16))
 		elif node is RoomWord or node is RoomSlot:
-			r = Rect2i(at, Vector2i(16, 8))
+			r = Rect2i(at, RoomWord.SIZE)
 		elif node is RoomSpring:
 			r = Rect2i(at, Vector2i.ONE)
 		elif node is RoomDoor or node is RoomLift:
