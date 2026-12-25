@@ -73,7 +73,7 @@ func test_jump_away_from_wall() -> bool:
 		await Fixture.frames(tree, 1)
 		far = maxf(far, player.position.x)
 	Input.action_release(&"jump")
-	return far - x0 >= 68.0 and far - x0 <= 78.0 and absf(player.position.x - x0) <= 0.5
+	return far - x0 >= 50.0 and far - x0 <= 58.0 and absf(player.position.x - x0) <= 0.5
 
 
 func test_throw_up_is_screen_up() -> bool:

@@ -55,11 +55,11 @@ func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
 	return true
 
 
-## 80 cells of burst, then about 24 of ground carry from END_DASH_SPEED.
-func test_dash_moves_80() -> bool:
+## 52 cells of burst, then about 10 of ground carry from END_DASH_SPEED.
+func test_dash_distance() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH NEEDS GROUND"])
 	var r := await _watch(player, &"dash", 30)
-	return r[0] >= 96.0 and r[0] <= 114.0 and r[1] < 1.0
+	return r[0] >= 58.0 and r[0] <= 68.0 and r[1] < 1.0
 
 
 ## Charges refill on the ground only, so in the air three presses dash and the fourth can't.
@@ -73,7 +73,7 @@ func test_one_charge_per_press() -> bool:
 		await Fixture.frames(tree, 24)
 		moved.append(player.position.x - x0)
 	# the fourth only carries on at the last dash's end speed
-	return moved[0] >= 76.0 and moved[1] >= 76.0 and moved[2] >= 76.0 and absf(moved[3]) < 16.0
+	return moved[0] >= Player.DASH_LEN and moved[1] >= Player.DASH_LEN and moved[2] >= Player.DASH_LEN and absf(moved[3]) < 16.0
 
 
 func test_dash_aims_up() -> bool:
@@ -90,7 +90,7 @@ func test_dash_aims_up() -> bool:
 	return y0 - top >= 24.0
 
 
-## Eight directions: up-right dashes up and right, 80/sqrt(2) along each.
+## Eight directions: up-right dashes up and right, 52/sqrt(2) along each.
 func test_dash_diagonal_goes_diagonal() -> bool:
 	var player := await _setup(["DASH IS 1"])
 	var start := player.position
@@ -104,14 +104,14 @@ func test_dash_diagonal_goes_diagonal() -> bool:
 	Input.action_release(&"dash")
 	Input.action_release(&"move_right")
 	Input.action_release(&"move_up")
-	return player.position.x - start.x >= 52.0 and start.y - top >= 52.0
+	return player.position.x - start.x >= 36.0 and start.y - top >= 36.0
 
 
 ## The default direction belongs to the action: JUMP IS DASH dashes the facing way, it doesn't jump.
 func test_jump_is_dash_dashes_facing() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP IS DASH"])
 	var r := await _watch(player, &"jump", 30)
-	return r[0] >= 96.0 and r[0] <= 114.0 and r[1] < 1.0
+	return r[0] >= 58.0 and r[0] <= 68.0 and r[1] < 1.0
 
 
 ## Two charges that refill on the ground: one press runs both actions (the dash, then the jump's
@@ -154,7 +154,7 @@ func test_jump_during_dash_rises() -> bool:
 		elif dashed and dx < 0.0:  # the dash (freeze and burst) is over
 			dx = player.position.x - start.x
 	Input.action_release(&"jump")
-	return dx >= 70.0 and dx <= 90.0 and start.y - top > 68.0
+	return dx >= 46.0 and dx <= 60.0 and start.y - top > 46.0
 
 
 ## On the ledge facing a tall sand column at x 60..90. On the dig's tick, before the cells move, the
@@ -214,7 +214,7 @@ func test_jump_climb_jumps() -> bool:
 		await Fixture.frames(tree, 1)
 		top = minf(top, player.position.y)
 	Input.action_release(&"jump")
-	return y0 - top >= 60.0
+	return y0 - top >= 50.0
 
 
 ## JUMP + GLIDE on one button: the floor jump also starts the glide, so the fall stays capped.
@@ -229,7 +229,7 @@ func test_jump_glide_glides() -> bool:
 	var v := player.velocity.y
 	var airborne := not player.is_on_floor()
 	Input.action_release(&"jump")
-	return y0 - top >= 60.0 and airborne and v > 50.0 and v <= Player.GLIDE_FALL + 1.0
+	return y0 - top >= 50.0 and airborne and v > 50.0 and v <= Player.GLIDE_FALL + 1.0
 
 
 func test_glide_slow_fall() -> bool:
@@ -295,7 +295,7 @@ func test_dash_ends_at_end_speed() -> bool:
 			and absf(player.velocity.x) < 1.0)
 
 
-## An up dash rises its 80 cells, then carries on at 0.75 of END_DASH_SPEED under AutoJump: about 102.
+## An up dash rises its 52 cells, then carries on at 0.75 of END_DASH_SPEED under AutoJump: about 62.
 func test_up_dash_carries() -> bool:
 	var player := await _setup(["DASH IS 1"])
 	var y0 := player.position.y
@@ -307,12 +307,12 @@ func test_up_dash_carries() -> bool:
 		top = minf(top, player.position.y)
 	Input.action_release(&"dash")
 	Input.action_release(&"move_up")
-	return y0 - top >= 98.0 and y0 - top <= 106.0
+	return y0 - top >= 59.0 and y0 - top <= 66.0
 
 
 ## DASH IS 1 + DASH IS 3 (4 charges) mashed in the air, a press every 4 frames (a dash takes 12): presses
-## during a dash wait for it to end, so the four chain past 320 cells (the wall at 480 stops them).
-func test_dash_chain_320() -> bool:
+## during a dash wait for it to end, so the four chain past four bursts (208).
+func test_dash_chain() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH NEEDS GROUND"], 160.0)
 	player.teleport(Vector2(100, 40))
 	await Fixture.frames(tree, 1)
@@ -321,4 +321,4 @@ func test_dash_chain_320() -> bool:
 		await _tap(&"dash")
 		await Fixture.frames(tree, 2)
 	await Fixture.frames(tree, 60)
-	return player.position.x - x0 >= 320.0 and player.dash_state.charges == 0
+	return player.position.x - x0 >= 4.0 * Player.DASH_LEN and player.dash_state.charges == 0

@@ -5,7 +5,7 @@ extends PixelCharacter
 ## and throws are screen directions; rule directions (DASH IS UP) are in the gravity frame.
 
 ## The world's body gravity (main.gd and the test fixture set it): with JUMP_SPEED and the var-jump hold, a
-## held jump rises 72 cells and clears 144 at run speed, its apex 0.34 s in.
+## held jump rises about 53 cells and clears about 127 at run speed.
 const GRAVITY := 1800.0
 ## Walking: Celeste's run (MaxRun 90, RunAccel 1000, RunReduce 400, AirMult .65) scaled by 200/90.
 const RUN_SPEED := 200.0
@@ -13,11 +13,13 @@ const RUN_ACCEL := 2200.0
 ## Slowing from above RUN_SPEED (a dash's carry) while still pushing that way.
 const RUN_REDUCE := 900.0
 const AIR_MULT := 0.65
-const JUMP_SPEED := 253.0
-## A held jump keeps its launch speed this long (Celeste's VarJumpTime); letting go cuts it to a hop.
-const VAR_JUMP_TIME := 0.2
+const JUMP_SPEED := 255.0
+## A held jump keeps its launch speed this long (Celeste's VarJumpTime, but shorter than its .2: at our size
+## that long at one speed feels like a lift); letting go cuts it to a hop.
+const VAR_JUMP_TIME := 8.0 / 60.0
 ## A directed jump launches this fast along its direction: JUMP IS UP rises 100 cells.
 const DIRECTED_JUMP_SPEED := 327.0
+const DIRECTED_VAR_TIME := 13.0 / 60.0
 ## A directed jump ignores horizontal input this long, and at least until its apex, so a launch carries.
 const DIRECTED_NO_CONTROL := 0.15
 ## The fastest fall; above a full jump's landing speed (~500), so a jump's reach is unchanged.
@@ -57,14 +59,16 @@ const LIFT_TIME := 0.16
 ## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
 const UP_DIAGONAL := deg_to_rad(55.0)
 ## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves. A dash goes
-## DASH_LEN cells in DASH_TIME (Celeste's DashSpeed 240 for DashTime .15, scaled by 200/90), a dig DIG_LEN in
-## DIG_TIME.
+## DASH_LEN cells in DASH_TIME (Celeste's DashSpeed 240 for DashTime .15, scaled by DASH_SCALE: 52 cells), a
+## dig DIG_LEN in DIG_TIME. DASH_SCALE tunes the dash, its carry, supers and wallbounces together: 16/11 is
+## Celeste's dash for our body height, 200/90 its dash for our run speed.
+const DASH_SCALE := 16.0 / 11.0
 const DASH_FREEZE := 0.05
 const DASH_TIME := 9.0 / 60.0
-const DASH_LEN := 80.0
-const DASH_SPEED := DASH_LEN / DASH_TIME
+const DASH_SPEED := 240.0 * DASH_SCALE
+const DASH_LEN := DASH_SPEED * DASH_TIME
 ## Celeste's EndDashSpeed 160 (scaled) and EndDashUpMult: the speed a sideways or upward dash leaves.
-const END_DASH_SPEED := 356.0
+const END_DASH_SPEED := 160.0 * DASH_SCALE
 const END_DASH_UP_MULT := 0.75
 const DIG_TIME := 5.0 / 60.0
 const DIG_LEN := 32.0
@@ -91,15 +95,15 @@ const DASH_SLIDE_MULT := 1.2
 ## leaves at SUPER_JUMP_H (260, scaled) along facing and JUMP_SPEED up; ducked (a hyper) the sideways part is
 ## DUCK_SUPER_X times that and the rise DUCK_SUPER_Y.
 const SUPER_GRACE := 0.1
-const SUPER_JUMP_H := 578.0
+const SUPER_JUMP_H := 260.0 * DASH_SCALE
 const DUCK_SUPER_X := 1.25
 const DUCK_SUPER_Y := 0.5
 ## Celeste's SuperWallJump (a wallbounce): a jump during a straight-up dash with a wall within WALL_JUMP_CHECK
-## cells leaves at SUPER_WALL_JUMP_H away (MaxRun + 2 JumpHBoost, scaled) and SUPER_WALL_JUMP_SPEED up (160,
-## scaled like JUMP_SPEED), holding it SUPER_WALL_VAR_TIME.
-const SUPER_WALL_JUMP_H := 378.0
-const SUPER_WALL_JUMP_SPEED := 386.0
-const SUPER_WALL_VAR_TIME := 0.25
+## cells leaves at SUPER_WALL_JUMP_H away (MaxRun + 2 JumpHBoost, scaled) and SUPER_WALL_JUMP_SPEED up,
+## holding it SUPER_WALL_VAR_TIME.
+const SUPER_WALL_JUMP_H := 170.0 * DASH_SCALE
+const SUPER_WALL_JUMP_SPEED := 380.0
+const SUPER_WALL_VAR_TIME := VAR_JUMP_TIME * 1.25
 const WALL_JUMP_CHECK := 3
 ## Celeste's DashCornerCorrection: a dash clipping a corner by up to DASH_CORNER cells slides past it. For
 ## DASH_ATTACK_TIME after a sideways dash starts (DashAttackTime), the air within DASH_FLOOR_SNAP cells of a
@@ -468,7 +472,7 @@ func _update_normal(delta: float) -> float:
 	var held := _auto_jump or (_jumped_with != &"" and _pressed(_jumped_with))
 	if is_on_ceiling():
 		_var_time = 0.0  # a bumped head ends the hold, or it would pin the player to the ceiling
-	if _var_time > 0.0:
+	if _var_time > delta / 2.0:  # half a tick: float residue would hold one tick more
 		if held or _var_auto:
 			velocity += gravity_frame * (minf(_fall_speed(), _var_speed) - _fall_speed())
 			g = 0.0
@@ -643,7 +647,7 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		_no_control = DIRECTED_NO_CONTROL
 	else:
 		jv = away * JUMP_SPEED
-	_var_time = VAR_JUMP_TIME if gravity != Vector2i.ZERO else 0.0
+	_var_time = 0.0 if gravity == Vector2i.ZERO else DIRECTED_VAR_TIME if _directed else VAR_JUMP_TIME
 	_var_speed = jv.dot(gravity_frame)
 	_var_auto = false
 	_auto_jump = false

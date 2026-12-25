@@ -61,26 +61,26 @@ func test_no_count_no_jump() -> bool:
 	return absf(player.position.y - FLOOR_Y) <= 0.5
 
 
-func test_jump_rises_72() -> bool:
+func test_jump_height() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
 	var rise: float = (await _peak(player))[0]
-	return rise >= 70.0 and rise <= 76.0
+	return rise >= 52.0 and rise <= 56.0
 
 
-## Holding a direction while jumping keeps the 72-cell rise: Box2D's 960 speed cap must
+## Holding a direction while jumping keeps the 53-cell rise: Box2D's 960 speed cap must
 ## not trim the vertical component against the horizontal run speed.
-func test_running_jump_rises_72() -> bool:
+func test_running_jump_height() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 2)
 	var rise: float = (await _peak(player))[0]
 	Input.action_release(&"move_right")
-	return rise >= 70.0 and rise <= 76.0
+	return rise >= 52.0 and rise <= 56.0
 
 
-## A jump pressed mid-dash while running right supers, and a held super still rises the full 72 cells:
+## A jump pressed mid-dash while running right supers, and a held super still rises the full 53 cells:
 ## the horizontal speed must not take from the rise.
-func test_running_dash_jump_rises_72() -> bool:
+func test_running_dash_jump_height() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
 	Input.action_press(&"move_right")
 	Input.action_press(&"dash")
@@ -97,7 +97,7 @@ func test_running_dash_jump_rises_72() -> bool:
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")
 	var rise := start.y - top
-	return rise >= 70.0 and rise <= 76.0
+	return rise >= 52.0 and rise <= 56.0
 
 
 func test_one_charge_no_air_jump() -> bool:
@@ -247,7 +247,7 @@ func test_jump_buffer() -> bool:
 	await _tap(&"jump")
 	var up := false
 	for i in 8:
-		up = up or player.velocity.y < -200.0
+		up = up or player.velocity.y < -0.7 * Player.JUMP_SPEED
 		await Fixture.frames(tree, 1)
 	return waiting and up
 
@@ -265,7 +265,7 @@ func test_needs_wall_resting() -> bool:
 func test_ceiling_corner_correction() -> bool:
 	var player := await _setup(["JUMP IS 1"], 240.0, Rect2i(242, 140, 60, 20))
 	var r: Array = await _peak(player)
-	return r[0] > 60.0 and r[1] <= 4.0
+	return r[0] > 52.0 and r[1] <= 4.0
 
 
 ## Standing on rock with an ice cell just above the head (on the ring) and sand two cells to the left
@@ -314,7 +314,7 @@ func test_carrying_the_one_disables_jump() -> bool:
 	return live and held and grounded and back and rise > 40.0
 
 
-## Letting go early cuts the var-jump hold: a tap is a short hop, well under the held 72.
+## Letting go early cuts the var-jump hold: a tap is a short hop, well under the held 53.
 func test_tap_is_short_hop() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
 	var y0 := player.position.y
@@ -355,8 +355,8 @@ func test_fall_capped() -> bool:
 	return fastest > Player.MAX_FALL - 1.0 and fastest < Player.MAX_FALL + 1.0
 
 
-## A held jump at run speed lands back on its own level 144 cells on (the level docs' reach).
-func test_running_jump_reaches_144() -> bool:
+## A held jump at run speed lands back on its own level about 127 cells on.
+func test_running_jump_reach() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"], 120.0)
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 12)
@@ -370,7 +370,7 @@ func test_running_jump_reaches_144() -> bool:
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")
 	var reach := player.position.x - x0
-	return reach >= 136.0 and reach <= 156.0
+	return reach >= 120.0 and reach <= 135.0
 
 
 ## Holding jump into a low ceiling: the hold ends on the bump and the player falls back at once.
@@ -384,4 +384,4 @@ func test_held_jump_leaves_ceiling() -> bool:
 			landed = i
 			break
 	Input.action_release(&"jump")
-	return landed > 0 and landed < 20
+	return landed > 0 and landed < 22

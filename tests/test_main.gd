@@ -348,8 +348,10 @@ func _drive_s4_03(lift_frozen: bool) -> int:
 				Input.action_press("jump")
 			else:
 				Input.action_release("jump")
-		elif main.player.velocity.y > 0:
-			Input.action_release("jump")
+		else:
+			held = 0  # hop on the first tick of every landing
+			if main.player.velocity.y > 0:
+				Input.action_release("jump")
 		if main.tracker.map.room_at(main.player.global_position) == &"S4-04":
 			reached = i
 			break

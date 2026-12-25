@@ -124,8 +124,8 @@ func test_dash_slide() -> bool:
 	Input.action_press(&"move_right")
 	await _b._hold([&"dash"], 1)
 	await Fixture.frames(tree, 4)
-	var ok := (player._ducking and absf(player.velocity.y) < 1.0 and player.velocity.x > 445.0
-			and player.velocity.x < 460.0)
+	var ok := (player._ducking and absf(player.velocity.y) < 1.0 and player.velocity.x > 290.0
+			and player.velocity.x < 300.0)
 	Input.action_release(&"move_right")
 	Input.action_release(&"move_down")
 	return ok
@@ -135,7 +135,7 @@ func test_dash_slide() -> bool:
 ## sees the landing a tick before the player's tick does, which also takes off that tick's run reduce (15).
 func test_ultra_after_dash() -> bool:
 	var player := await _setup(["DASH IS 1"])
-	player.teleport(Vector2(160, 60))
+	player.teleport(Vector2(160, 145))
 	await Fixture.frames(tree, 1)
 	Input.action_press(&"move_down")
 	Input.action_press(&"move_right")
@@ -153,7 +153,7 @@ func test_ultra_after_dash() -> bool:
 			break
 	Input.action_release(&"move_right")
 	Input.action_release(&"move_down")
-	return before > 250.0 and absf(after - (before - 15.0) * 1.2) <= 2.0 and player._ducking
+	return before > 214.0 and absf(after - (before - 15.0) * 1.2) <= 2.0 and player._ducking
 
 
 func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:

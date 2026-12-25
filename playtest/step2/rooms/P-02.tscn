@@ -76,6 +76,24 @@ script = ExtResource("3_1vv7k")
 text = &"IS"
 anchored = true
 
+[node name="DashGroundDash" type="Node2D" parent="."]
+position = Vector2(24, 32)
+script = ExtResource("3_1vv7k")
+text = &"DASH"
+anchored = true
+
+[node name="DashGroundNeeds" type="Node2D" parent="."]
+position = Vector2(40, 32)
+script = ExtResource("3_1vv7k")
+text = &"NEEDS"
+anchored = true
+
+[node name="DashGroundGround" type="Node2D" parent="."]
+position = Vector2(56, 32)
+script = ExtResource("3_1vv7k")
+text = &"GROUND"
+anchored = true
+
 [node name="GravityDown" type="Node2D" parent="." unique_id=268092483]
 position = Vector2(56, 16)
 script = ExtResource("3_1vv7k")

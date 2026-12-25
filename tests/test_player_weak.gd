@@ -115,9 +115,9 @@ func test_dash_no_crumble_without_weak() -> bool:
 	return _count(world, WALL, &"rock") == WALL.get_area()
 
 
-## A dash that first meets the wall on its last tick (a 75-cell gap) still crumbles it, once.
+## A dash that first meets the wall on its last tick (a 50-cell gap) still crumbles it, once.
 func test_dash_crumbles_weak_on_last_tick() -> bool:
-	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"], 177.0)
+	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"], 202.0)
 	var world := player.get_world_node()
 	await _b._hold([&"dash"], 2)
 	await Fixture.frames(tree, 16)

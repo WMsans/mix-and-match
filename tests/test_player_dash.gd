@@ -114,21 +114,22 @@ func _dash_jump(player: Player, dirs: Array, jump_dirs := []) -> Vector2:
 func test_super() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
 	var v := await _dash_jump(player, [])
-	return v.x > 570.0 and v.y < -240.0 and player._state == Player.State.NORMAL
+	return v.x > Player.SUPER_JUMP_H - 8.0 and v.y < -Player.JUMP_SPEED + 13.0 and player._state == Player.State.NORMAL
 
 
 ## Facing follows the walk input, so holding back at the jump supers backwards.
 func test_reverse_super() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
 	var v := await _dash_jump(player, [], [&"move_left"])
-	return v.x < -570.0
+	return v.x < -Player.SUPER_JUMP_H + 8.0
 
 
 ## A super while ducked (the dash slide) is a hyper: 1.25x sideways, half the rise, and the duck ends.
 func test_hyper() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"])
 	var v := await _dash_jump(player, [&"move_down", &"move_right"], [&"move_right"])
-	return v.x > 715.0 and v.y > -130.0 and v.y < -120.0 and not player._ducking
+	var up := Player.JUMP_SPEED * Player.DUCK_SUPER_Y
+	return v.x > Player.SUPER_JUMP_H * Player.DUCK_SUPER_X - 8.0 and absf(v.y + up) < 5.0 and not player._ducking
 
 
 ## A wavedash: a down-right air dash lands mid-burst (an ultra, ducked), and a jump then hypers.
@@ -150,14 +151,14 @@ func test_wavedash() -> bool:
 	var v := player.velocity
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")
-	return slid and v.x > 650.0
+	return slid and v.x > 0.9 * Player.SUPER_JUMP_H * Player.DUCK_SUPER_X
 
 
 ## Celeste's SuperWallJump: a jump during an up dash beside a wall (within 3c) bounces away and up.
 func test_wallbounce() -> bool:
 	var player := await _setup(["DASH IS 1", "JUMP IS 1"], 474.0)
 	var v := await _dash_jump(player, [&"move_up"])
-	return v.x < -370.0 and v.y < -370.0
+	return v.x < -Player.SUPER_WALL_JUMP_H + 8.0 and v.y < -Player.SUPER_WALL_JUMP_SPEED + 16.0
 
 
 ## A jump whose button has a rule direction never supers: it waits for the dash's end, as before.
@@ -188,7 +189,7 @@ func test_super_off_ledge_grace() -> bool:
 	await Fixture.frames(tree, 2)
 	var v := player.velocity
 	Input.action_release(&"jump")
-	return off and v.x > 570.0
+	return off and v.x > Player.SUPER_JUMP_H - 8.0
 
 
 ## Presses dash, waits out the press's late tick so the dash is frozen (held still, gravity off), and puts
@@ -212,7 +213,7 @@ func _y_past_face(player: Player) -> float:
 ## down first. The block's bottom row 94 overlaps the top three rows of the box at y 100.
 func test_dash_nudges_under_corner() -> bool:
 	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 0, 40, 95))
-	await _dash_from(player, Vector2(240, 100))
+	await _dash_from(player, Vector2(258, 100))
 	var y := await _y_past_face(player)
 	return y >= 102.0 and y <= 104.5
 
@@ -220,7 +221,7 @@ func test_dash_nudges_under_corner() -> bool:
 ## The same over a block whose top row 105 overlaps the bottom three rows: it slides up.
 func test_dash_nudges_over_corner() -> bool:
 	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 105, 40, 30))
-	await _dash_from(player, Vector2(240, 100))
+	await _dash_from(player, Vector2(258, 100))
 	var y := await _y_past_face(player)
 	return y >= 95.5 and y <= 98.0
 
@@ -228,7 +229,7 @@ func test_dash_nudges_over_corner() -> bool:
 ## Celeste's OnCollideV corner correction: a down dash landing 2c onto the ledge's corner slips off it.
 func test_down_dash_slips_ledge() -> bool:
 	var player := await _setup(["DASH IS 1"])
-	player.teleport(Vector2(102, 60))  # the dash starts in the air: one started on the floor never slips
+	player.teleport(Vector2(102, 84))  # the dash starts in the air: one started on the floor never slips
 	Input.action_press(&"move_down")
 	await _b._hold([&"dash"], 2)
 	await Fixture.frames(tree, 14)
@@ -246,7 +247,7 @@ func test_dash_floor_snap() -> bool:
 
 ## A sideways ground dash into a gap it fits ducked ducks under it (Celeste's OnCollideH duck).
 func test_dash_ducks_under_gap() -> bool:
-	var player := await _setup(["DASH IS 1"], 240.0, Rect2i(300, 0, 60, 188))
+	var player := await _setup(["DASH IS 1"], 258.0, Rect2i(300, 0, 60, 188))
 	await _b._hold([&"dash"], 1)
 	await Fixture.frames(tree, 14)
 	return player.position.x > 300.0 and player._ducking
