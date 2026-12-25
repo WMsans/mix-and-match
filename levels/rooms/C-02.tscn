@@ -7,58 +7,58 @@
 [ext_resource type="Script" path="res://addons/mm_level/room_spring.gd" id="5_xquvg"]
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="6_d7lhv"]
 
-[node name="C-02" type="Node2D" unique_id=429389098]
+[node name="C-02" type="Node2D" unique_id=249833841]
 script = ExtResource("1_d2ial")
 screens = Rect2i(7, 6, 1, 1)
 
-[node name="DoorH" type="Node2D" parent="." unique_id=1048487384]
+[node name="DoorH" type="Node2D" parent="." unique_id=464538032]
 position = Vector2(80, 122)
 script = ExtResource("2_pjok8")
 text = &"DOOR"
 anchored = true
 
-[node name="IsH" type="Node2D" parent="." unique_id=1901177560]
+[node name="IsH" type="Node2D" parent="." unique_id=378337628]
 position = Vector2(96, 122)
 script = ExtResource("2_pjok8")
 text = &"IS"
 anchored = true
 
-[node name="DoorV" type="Node2D" parent="." unique_id=872165032]
+[node name="DoorV" type="Node2D" parent="." unique_id=266591053]
 position = Vector2(112, 106)
 script = ExtResource("2_pjok8")
 text = &"DOOR"
 anchored = true
 
-[node name="IsV" type="Node2D" parent="." unique_id=1730505171]
+[node name="IsV" type="Node2D" parent="." unique_id=706329751]
 position = Vector2(112, 114)
 script = ExtResource("2_pjok8")
 text = &"IS"
 anchored = true
 
-[node name="Slot" type="Node2D" parent="." unique_id=1519083560]
+[node name="Slot" type="Node2D" parent="." unique_id=302295915]
 position = Vector2(112, 122)
 script = ExtResource("3_0klib")
 
-[node name="Down" type="Node2D" parent="." unique_id=255318945]
+[node name="Down" type="Node2D" parent="." unique_id=1008658037]
 position = Vector2(112, 122)
 script = ExtResource("2_pjok8")
 text = &"DOWN"
 
-[node name="Gate" type="Node2D" parent="." unique_id=1589771399]
+[node name="Gate" type="Node2D" parent="." unique_id=775859843]
 position = Vector2(464, 98)
 script = ExtResource("4_urfat")
 size = Vector2i(8, 52)
 track = Vector2i(-52, 0)
 
-[node name="Spring" type="Node2D" parent="." unique_id=876235826]
+[node name="Spring" type="Node2D" parent="." unique_id=190923923]
 position = Vector2(178, 170)
 script = ExtResource("5_xquvg")
 rate = 30.0
 
-[node name="w" type="Node2D" parent="." unique_id=1146144102]
+[node name="w" type="Node2D" parent="." unique_id=2100352026]
 position = Vector2(16, 150)
 script = ExtResource("6_d7lhv")
 
-[node name="e" type="Node2D" parent="." unique_id=1409059423]
+[node name="e" type="Node2D" parent="." unique_id=1458206297]
 position = Vector2(452, 150)
 script = ExtResource("6_d7lhv")

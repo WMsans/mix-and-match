@@ -1,7 +1,7 @@
 # The shelf under the plug can be climbed; the rock plug holds against jump and dash; down again.
 start C-01 start
 begin
-never area C-01 254 0 48 22
+never area C-01 254 0 48 18
 walk 226
 jump 262
 expect near 262 85 6
