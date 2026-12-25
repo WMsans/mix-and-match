@@ -7,8 +7,8 @@ const STEP_LIMIT := 600  # ticks a step may take: 10 game seconds
 const NEAR := 8  # default distance for `expect near`
 const FEET := Vector2(0, 8)
 
-## Where `shot` steps save pictures; "" = they are skipped.
-var shots_dir := ""
+## `shot x` saves the picture <prefix>x.png; "" = pictures are skipped.
+var shots_prefix := ""
 
 var _main: Node
 var _tree: SceneTree
@@ -334,11 +334,11 @@ func _play(step: Dictionary) -> void:
 				area = Rect2i(_main.tracker.map.rect(room).position + Vector2i(a[2].to_int(), a[3].to_int()), Vector2i(a[4].to_int(), a[5].to_int()))
 			_nevers.append({line = step.line, room = room, area = area})
 		"shot":
-			if shots_dir != "":
+			if shots_prefix != "":
 				await RenderingServer.frame_post_draw
-				var err := _tree.root.get_texture().get_image().save_png(shots_dir.path_join(a[0] + ".png"))
+				var err := _tree.root.get_texture().get_image().save_png(shots_prefix + a[0] + ".png")
 				if err != OK:
-					_failed = "could not save the picture in " + shots_dir
+					_failed = "could not save the picture %s%s.png" % [shots_prefix, a[0]]
 
 
 ## Steers towards world `x`, letting go early enough to stop there; true once standing within 2 cells.

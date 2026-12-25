@@ -32,6 +32,9 @@ extends SceneTree
 ##   delete <id>
 ## Batch:
 ##   batch <file>
+## Playtest:
+##   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
+##   play help   (the steps of a route)
 
 const MATERIAL_SET := "res://game/materials/material_set.tres"
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -70,6 +73,9 @@ Rooms:
   delete <id>
 Batch:
   batch <file>
+Playtest:
+  play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
+  play help   (the steps of a route)
 """
 
 
@@ -614,6 +620,44 @@ static func _cmd_batch(session: LevelSession, args: PackedStringArray, out: Pack
 	return ""
 
 
+## Plays routes and prints the report as it goes; the exit code.
+static func _play(session: LevelSession, args: PackedStringArray) -> int:
+	if args == PackedStringArray(["help"]):
+		print(Route.HELP)
+		return 0
+	var player := PlayRoutes.new(ProjectSettings.globalize_path(session.dir))
+	var trace := false
+	var refused := "" if not args.is_empty() else "expected <route file | room id | all>"
+	var i := 1
+	while i < args.size():
+		if args[i] == "--trace":
+			trace = true
+		elif args[i] == "--shots" and i + 1 < args.size():
+			player.shots = ProjectSettings.globalize_path(args[i + 1])
+			DirAccess.make_dir_recursive_absolute(player.shots)
+			i += 1
+		else:
+			refused = "unknown argument '%s'" % args[i]
+		i += 1
+	var files := player.find(args[0]) if refused == "" else PackedStringArray()
+	if refused == "" and files.is_empty():
+		refused = "no routes for '%s'" % args[0]
+	if refused != "":
+		print("REFUSED play: " + refused)
+		return 1
+	var results := player.play(files)
+	var failed := 0
+	for k in files.size():
+		failed += int(not results[k].ok)
+		print("\n".join(player.report(files[k], results[k], session)))
+		if trace:
+			print("\n".join(player.trace(results[k].path, session)))
+	for note in player.notes:
+		print("NOTE " + note)
+	print("%d routes, %d failed" % [files.size(), failed])
+	return 1 if failed else 0
+
+
 static func _exported_props(node: Node) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for prop: Dictionary in node.get_property_list():
@@ -767,6 +811,9 @@ func _initialize() -> void:
 	if session == null:
 		print("REFUSED world: world.tres missing or unreadable")
 		quit(1)
+		return
+	if command_args[0] == "play":
+		quit(_play(session, command_args.slice(1)))
 		return
 	var out := PackedStringArray()
 	var err := run_command(session, command_args, out)
