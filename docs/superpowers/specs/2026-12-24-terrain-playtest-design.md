@@ -46,6 +46,7 @@ are missing:
 - **A playtest that cheats.** After a route starts, nothing may move the player or change rules
   except key presses.
 - **Losing hand edits.** Re-roughening never silently overwrites brush work.
+- **Forgetting a known problem.** `roughen` saves a flawed room, so it must say so every time.
 
 ## Approaches considered
 
@@ -98,20 +99,33 @@ are missing:
 - One extra colour, **`smooth`**, allowed in sketches only and not in `world.tres`'s palette, means "bedrock whose edge stays exactly as drawn".
   Use it only where roughness breaks something, such as a door's frame.
 - The room's `.png` format, the loader's checks and the brush don't change. `resize`,
-  `delete` and the World tab carry the extra files along.
+  `delete` and the World tab carry the room's extra files along.
 
 ### Commands (added to `tools/level.gd`)
 
 - `sketch <id> <material|smooth|air> <shape…>`: like `paint`, but on the sketch, which starts as
   solid bedrock. All `paint` shapes, plus `blob <x1> <y1> <x2> <y2> <x3> <y3> …`: a closed smooth
   curve through the points. `paint` gets `blob` too.
-- `roughen <id> [--force]`: sketch → room PNG and background. The same sketch and room position
-  always give the same result. Works in `batch`, and follows the existing output contract.
+- `roughen <id> [--force]`: sketch → room PNG and background. The same sketch, settings and room
+  position always give the same result. Works in `batch`.
+  - **It always writes the rock, even when something is wrong, and lists the issues**
+    *(director)*. See "What `roughen` checks".
   - If the PNG has changed since the last `roughen`, it refuses and says so. `--force` overrides.
   - A room with an existing PNG but no sketch also needs `--force`.
+- `roughen <id> --area <x> <y> <w> <h> [--amount <0..1>] [--seed <n>]`: redo one part only
+  *(director)*. `--amount` is how rough (0 = as sketched, 1 = normal); `--seed` tries different
+  bumps. The rest of the room, hand edits included, stays as it is, and the new part blends into
+  it at the edges. It needs `--force` only if there are hand edits inside the area.
+- `roughen <id> --check`: list the room's current issues without changing anything, for use after
+  a fix by brush or `paint`.
+- Area settings are kept in a small text file, `rooms/<id>.roughen`, so a later full `roughen`
+  applies them again instead of bringing the old problem back. It also holds what is needed to
+  notice hand edits.
 - `room`, `cells` and `render` take `--sketch` to show the sketch instead.
 
-### What `roughen` guarantees
+### What `roughen` checks
+
+It aims for all of these, then checks the result:
 
 1. **Openings line up.** Roughness fades to nothing at the room's edge, so neighbours match if
    their sketches match.
@@ -123,10 +137,22 @@ are missing:
    track, crates, crushers and grates keep the air or solid cells the sketch gives them.
 5. **Places stay connected or separate** as drawn, measured for a player-sized box.
 6. **Liquid stays level and held.** Liquid and sand fill the rough hollow up to the drawn top
-   line. It is an error if liquid could drain somewhere the sketch doesn't let it.
+   line, and can't drain anywhere the sketch doesn't let it.
 7. **`wood` keeps straight, built edges.** `rock` and `ice` are roughened.
 
-If one of these can't be met, `roughen` writes nothing and names the place in room cells.
+Each miss is an **issue**: what broke, the rectangle in room cells, and a ready-to-run `--area`
+command for it. For example (wording is the builder's):
+
+```
+ISSUE C-02: water can drain over the pit's rim at (318,160,24,14)
+  try: roughen C-02 --area 306 148 48 38 --amount 0.4
+```
+
+- The room is saved, and the exit code is `2` (written, with errors), as for other commands.
+- The agent then fixes it: redo the area gentler or with another seed, change the sketch there, or
+  touch it up with `paint`.
+- Issues never block the game from loading the room. They do block calling it finished: a room goes
+  to the director with none left, or with each one named and explained in the report.
 
 ### Background
 
@@ -196,7 +222,8 @@ the region doc in the same commit.
 ### The working loop
 
 A short guide, `docs/level-authoring.md`, tells any agent the loop: read the room's doc row and
-its neighbours → sketch → place objects → `roughen` → look at a screenshot → write routes → fix
+its neighbours → sketch → place objects → `roughen` → fix its issues
+area by area → look at a screenshot → write routes → fix
 until they pass → rerun the neighbours' routes → report. Word blocks are solid, so leave
 room to walk past them. The report has a screenshot per
 room, the routes and their results, every change from the doc, and anything that felt doubtful.
@@ -234,8 +261,10 @@ for the director to play.
 
 ## Testing
 
-- `roughen`: each guarantee gets a small sketch that would break it, including the snapped bridge
-  and the drained pit from the test. Same input gives same output. Refusal after hand edits.
+- `roughen`: each check gets a small room that breaks it, including the snapped bridge and the
+  drained pit from the test; the issue names the right place and the room is still written.
+  `--area` changes nothing outside its rectangle, and a later full `roughen` keeps its settings.
+  Same input gives same output. Refusal after hand edits.
 - Engine: painted worlds get crust on edges and not inside; a save and load keeps it.
 - Blink stops at all three bedrocks.
 - `play`: a route that passes, one that fails with the right step, one that times out, one
@@ -244,7 +273,7 @@ for the director to play.
 
 ## Left to the builder
 
-Noise recipe and numbers; texture art; route spelling; file format for noticing hand edits; where
+Noise recipe and numbers; texture art; route spelling; layout of the `.roughen` file; where
 the terrain code lives (it must be shared by the command line and the editor plugin, without
 the game depending on either); how many routes run at once; ambient level. The test's
 throwaway generator is kept, untracked, in `.superpowers/brainstorm/terrain-spike/`: use it for the
