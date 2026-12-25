@@ -30,6 +30,7 @@ var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
 var _springs: Array[Spring] = []
 var _crushers: Array[Rect2i] = []
+var _grates: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
 var _breaks: Array[Crate] = []
 var _rules := ObjectRules.build(RuleTable.build([]))
@@ -113,8 +114,13 @@ func crushers() -> Array[Rect2i]:
 	return _crushers
 
 
+func grates() -> Array[Rect2i]:
+	return _grates
+
+
 ## A grate over `rect` (world cells): bodies meet it, matter passes; a `drop` grate lets bodies fall through.
 func add_grate(rect: Rect2i, drop: bool, _room: StringName) -> void:
+	_grates.append(rect)
 	world.add_static_box(rect, Vector2i(0, 1) if drop else Vector2i.ZERO)
 	_drawn(rect, func(n: Node2D) -> void:
 		var c := Color(0.75, 0.75, 0.8)

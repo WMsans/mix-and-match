@@ -96,6 +96,10 @@ func add_slot(top_left: Vector2) -> WordSlot:
 	return s
 
 
+func slots() -> Array[WordSlot]:
+	return _slots
+
+
 func tiles() -> Array[Node2D]:
 	return _tiles
 
