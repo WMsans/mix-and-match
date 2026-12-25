@@ -22,5 +22,7 @@ expect near 313 84 5
 jump 292
 expect near 290 40 6
 jump 262
+until ground
+walk 262
 expect room C-05
 expect near 262 266 6

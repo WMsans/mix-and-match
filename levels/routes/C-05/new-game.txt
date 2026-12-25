@@ -1,0 +1,28 @@
+# A new game, played from the start to the C-05 landing: C-01, C-02 (pull DOWN), C-03, C-04 (ride up).
+start C-01 start
+begin
+walk 480
+until room C-02
+walk 120
+grab DOWN
+until still C-02/Gate
+walk 150
+leap 152 236
+walk 384
+leap 386 450
+throw left
+walk 494
+expect room C-03
+walk 494
+expect room C-04
+walk 209
+jump 219
+keys jump 5
+grab DOWN
+until room C-05
+until still C-04/Piston
+walk 170
+expect room C-05
+expect near 170 266 6
+expect deaths 0
+shot end

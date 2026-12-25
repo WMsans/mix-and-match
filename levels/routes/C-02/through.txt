@@ -13,7 +13,7 @@ leap 152 236
 shot bridge
 walk 384
 leap 386 450
-walk right
+walk 474
 expect near 474 150 8
 expect hands DOWN
 shot east
