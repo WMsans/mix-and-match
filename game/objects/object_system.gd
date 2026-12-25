@@ -386,14 +386,17 @@ func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
 	var box := _box(b)
 	var across := Vector2(step.y, step.x).abs()
 	var centres := PackedVector2Array()
+	var ends := PackedVector2Array()
 	var sizes := PackedVector2Array()
 	for k in range(1, int(box.size.dot(across))):
 		for side: int in [-k, k]:
-			centres.append_array([box.get_center() + across * side, box.get_center() + across * side + Vector2(step)])
-			sizes.append_array([box.size, box.size])
+			centres.append(box.get_center() + across * side)
+			ends.append(box.get_center() + across * side + Vector2(step))
+			sizes.append(box.size)
 	var blocked := world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID)
-	for i in range(0, blocked.size(), 2):
-		if blocked[i] == 0 and blocked[i + 1] == 0:
+	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]  # knows a one-way grate
+	for i in blocked.size():
+		if blocked[i] == 0 and stopped[i] == 0:
 			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
 			return true
 	return false

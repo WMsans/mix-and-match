@@ -213,3 +213,32 @@ func test_playing_uses_input_only() -> bool:
 			"velocity =", "position =", ".carried =", ".rect =", ".set("]:
 		ok = _expect(playing.contains(call), false, "'%s' while playing" % call) and ok
 	return ok
+
+
+func test_a_sentence_of_unknown_words_fails_before_playing() -> bool:
+	var ok := true
+	for line: String in ["expect gone JMUP IS DOWN", "until gone JMUP IS DOWN", "expect live JMUP IS DOWN"]:
+		var out := await _play("start A w\nbegin\n%s\nexpect room A" % line)
+		ok = _expect([out.ok, out.step, out.tick, out.text], [false, 3, 0, "no word 'JMUP' in any room"], line) and ok
+	return ok
+
+
+## An allowed death ends a move, but it is no proof of what an `until` waits for.
+func test_until_goes_on_waiting_after_an_allowed_death() -> bool:
+	var died_waiting := 0
+	for ticks in range(1, 16, 2):  # at some of these the player slides into the lava only after letting go
+		var start := "start A w\nbegin deaths=1\nkeys right %d\n" % ticks
+		var before := await _play(start + "expect deaths 0", true, true)
+		var after := await _play(start + "wait 40\nexpect deaths 1", true, true)
+		if before.ok and after.ok:
+			died_waiting += 1
+			var out := await _play(start + "until live DOWN IS JUMP\nexpect deaths 1", true, true)
+			if not _expect([out.ok, out.step], [false, 4], "%d ticks" % ticks):
+				return false
+	return _expect(died_waiting > 0, true, "a death while waiting was tried")
+
+
+func test_a_last_never_is_checked() -> bool:
+	var last := await _play("start A w\nbegin\nwalk 30\nnever area A 0 0 128 96")
+	var before_expect := await _play("start A w\nbegin\nnever room A\nexpect room A")
+	return _expect([last.ok, before_expect.ok], [false, false], "inside the forbidden place")

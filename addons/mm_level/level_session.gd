@@ -273,13 +273,18 @@ func move_room(id: StringName, to: Vector2i) -> String:
 	return ""
 
 
-## A pixel that is no kind of bedrock (air included) falls outside the new area.
+## A pixel that is no kind of bedrock (air included) falls outside the new area, in the room or its sketch.
 func cuts_matter(id: StringName, screens: Rect2i) -> bool:
 	var r := room(id)
 	var img := matter(id)
 	if r == null or img == null:
 		return false
-	var delta := (r.screens.position - screens.position) * world.screen_size
+	var drawn := sketch(id)
+	return _cuts(img, r.screens, screens) or (drawn != null and _cuts(drawn, r.screens, screens))
+
+
+func _cuts(img: Image, from: Rect2i, screens: Rect2i) -> bool:
+	var delta := (from.position - screens.position) * world.screen_size
 	var new_w := screens.size.x * world.screen_size.x
 	var new_h := screens.size.y * world.screen_size.y
 	var bedrocks := {}

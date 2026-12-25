@@ -124,3 +124,11 @@ func test_cutting_any_bedrock_is_free() -> bool:
 	var ok := _expect(session.cuts_matter(&"A", Rect2i(0, 0, 1, 1)), false, "bedrocks only")
 	img.set_pixel(100, 20, Fixture.ROCK)
 	return ok and _expect(session.cuts_matter(&"A", Rect2i(0, 0, 1, 1)), true, "one rock cell")
+
+
+func test_cutting_a_sketch_needs_force() -> bool:
+	var session := _open()
+	session.matter(&"A").fill(BEDROCK)  # drawn, not roughened yet
+	var ok := _expect(_run(session, "sketch A air rect 70 5 10 10"), "", "sketch")
+	return (ok and _expect(session.cuts_matter(&"A", Rect2i(0, 0, 1, 1)), true, "sketch lost")
+		and _expect(session.resize_room(&"A", Rect2i(0, 0, 1, 1), false), "resize would cut away matter (use --force)", "refused"))

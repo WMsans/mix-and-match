@@ -52,6 +52,8 @@ func run(main: Node, route: Route) -> Dictionary:
 		await _play(step)
 		_release_all()
 	_release_all()
+	if _failed == "":
+		await _next()  # a `never` or a death on the very last step counts too
 	return {ok = _failed == "", step = line, tick = _tick, text = _failed, at = _feet(), room = main.tracker.current,
 		live = _words.rules.describe(), path = _path}
 
@@ -82,6 +84,11 @@ func _check_names(step: Dictionary) -> void:
 					_word(a[1])
 				"still", "object":
 					_object(a[1])
+				"live", "gone":
+					for text in a.slice(1):
+						if not _words.tiles().any(func(t: Node2D) -> bool: return t.get(&"text") == text):
+							_failed = "no word '%s' in any room" % text
+							return
 				"slot":
 					if _word(a[1]) != null:
 						_slot(a[2])
@@ -247,12 +254,13 @@ func _release_all() -> void:
 
 
 ## Ticks until `done` returns true; fails after STEP_LIMIT, or `limit` without failing when it is given.
-func _until(done: Callable, waiting_for: String, limit := 0) -> void:
+## An allowed death ends the wait, unless it goes on `past_death`.
+func _until(done: Callable, waiting_for: String, limit := 0, past_death := false) -> void:
 	_just_died()
 	for i in (limit if limit > 0 else STEP_LIMIT):
 		if done.call():
 			return
-		if not await _next() or _just_died():
+		if not await _next() or (_just_died() and not past_death):
 			return
 	if limit == 0:
 		_failed = "after 10 seconds, still not %s" % waiting_for
@@ -324,7 +332,7 @@ func _play(step: Dictionary) -> void:
 			await _wait(a[0].to_int())
 		"until":
 			var w := _word(a[1]) if first == "home" else null
-			await _until(_condition(a), step.text.trim_prefix("until "))
+			await _until(_condition(a), step.text.trim_prefix("until "), 0, true)
 			if _failed != "" and w:
 				_failed += ": " + _whereabouts(w)
 		"expect":

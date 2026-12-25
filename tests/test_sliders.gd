@@ -491,3 +491,21 @@ func test_full_jump_from_a_crate_with_coyote() -> bool:
 		top = minf(top, player.position.y)
 	Input.action_release(&"jump")
 	return _expect(from - top > 48.0, true, "rise of %.1f" % (from - top))
+
+
+## A drop grate is solid from below: a rider isn't nudged up through it.
+func test_rider_is_not_nudged_through_a_drop_grate() -> bool:
+	_setup(Callable(), Vector2(130, 192))
+	objects.add_grate(Rect2i(60, 120, 180, 4), true, &"A")
+	_lift(Vector2i(114, 200))
+	var crushed := [0, 0.0]
+	objects.player_crushed.connect(func() -> void:
+		if crushed[0] == 0:
+			crushed[1] = player.position.x
+		crushed[0] += 1)
+	_rules([])
+	await Fixture.frames(tree, 10)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 150)
+	return (_expect(crushed[0] > 0, true, "crushed under the grate (player at %s)" % player.position)
+		and _expect(absf(crushed[1] - 130.0) < 1.0, true, "not moved sideways: x %.1f" % crushed[1]))
