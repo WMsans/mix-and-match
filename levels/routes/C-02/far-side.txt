@@ -14,4 +14,4 @@ dash right
 dash down-right
 keys down 120
 shot float
-expect gone LIFT IS LEFT
+expect near 227 170 16
