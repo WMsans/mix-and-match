@@ -60,11 +60,11 @@ func toggle() -> void:
 		if not pictures.has(id) or id == tracker.current or recorder.dirty.has(id):
 			var img := MapPicture.render(world, map.rect(id), recorder.memory.room_screens(map, id, screen_size), screen_size)
 			pictures[id] = ImageTexture.create_from_image(img)
-		_overlays[id] = MapPicture.overlays(objects, map.rect(id), material_set)
+		_overlays[id] = MapPicture.overlays(objects, recorder.memory.room_screens(map, id, screen_size), screen_size, material_set)
 	recorder.dirty.clear()
 	selected = &""
 	select(tracker.current)
-	pan = _clamp_pan(Vector2(map.rect(selected).get_center()) - _view_cells() / 2.0) if selected != &"" else Vector2.ZERO
+	pan = _clamp_pan(Vector2(_seen(selected).get_center()) - _view_cells() / 2.0) if selected != &"" else Vector2.ZERO
 	_pan_to = null
 	_canvas.queue_redraw()
 
@@ -82,6 +82,7 @@ func select(id: StringName) -> void:
 		label.add_theme_font_size_override("font_size", 8)
 		label.add_theme_color_override("font_color", GLOW if e.glow else GREY)
 		_lines.add_child(label)
+	_box.reset_size()  # placing it keeps its size, so shrink to the new list first
 	_canvas.queue_redraw()
 
 
@@ -100,8 +101,11 @@ func _process(delta: float) -> void:
 	for pair: Array in [[&"move_left", Vector2i.LEFT], [&"move_right", Vector2i.RIGHT], [&"move_up", Vector2i.UP],
 			[&"move_down", Vector2i.DOWN]]:
 		if Input.is_action_just_pressed(pair[0]) and selected != &"":
-			select(MapNav.neighbour(map, _visited, selected, pair[1]))
-			_pan_to = _clamp_pan(_keep_in_view(Rect2(map.rect(selected))))
+			var rects := {}
+			for id in _visited:
+				rects[id] = recorder.memory.seen_bounds(map, id, screen_size)
+			select(MapNav.neighbour(rects, selected, pair[1]))
+			_pan_to = _clamp_pan(_keep_in_view(Rect2(_seen(selected))))
 	if _pan_to != null:
 		pan = pan.lerp(_pan_to, minf(1.0, PAN_EASE * delta))
 		if pan.distance_to(_pan_to) < 0.5:
@@ -119,9 +123,15 @@ func _input(event: InputEvent) -> void:
 			pan = _clamp_pan(pan - event.relative * _scale())
 			_pan_to = null
 			_canvas.queue_redraw()
-		var id := map.room_at(pan + event.position * _scale())
-		if id != &"" and not recorder.memory.room_screens(map, id, screen_size).is_empty():
-			select(id)
+		var at: Vector2 = pan + event.position * _scale()
+		var screen := Vector2i((at / Vector2(screen_size)).floor())
+		if recorder.memory.seen.has(screen):  # an unseen part of a visited room is black, not the room
+			select(map.room_at(at))
+
+
+## The part of room `id` the player has seen: the only extent the map may show.
+func _seen(id: StringName) -> Rect2i:
+	return recorder.memory.seen_bounds(map, id, screen_size)
 
 
 ## World cells per canvas unit: one picture pixel (CELLS_PER_PIXEL cells) per window pixel.
@@ -192,7 +202,7 @@ func _place_box() -> void:
 	if not _box.visible:
 		return
 	var k := _scale()
-	var r := Rect2(map.rect(selected))
+	var r := Rect2(_seen(selected))
 	var view := get_viewport().get_visible_rect().size
 	var at := Vector2(r.end.x - pan.x, r.position.y - pan.y) / k + Vector2(4, 0)
 	if at.x + _box.size.x > view.x:

@@ -73,9 +73,13 @@ func test_overlays() -> bool:
 	for m in MATERIAL_SET.materials:
 		if m.name == crate.matter:
 			colour = m.color
-	var in_a := MapPicture.overlays(objects, main.tracker.map.rect(&"A"), MATERIAL_SET)
+	var in_a := MapPicture.overlays(objects, [Vector2i(0, 0), Vector2i(1, 0)] as Array[Vector2i], SCREEN, MATERIAL_SET)
 	var ok := (_expect(in_a.has({rect = crate.rect(), color = colour}), true, "crate in %s" % [in_a])
 		and _expect(in_a.has({rect = GRATE, color = Color(0.75, 0.75, 0.8)}), true, "grate in %s" % [in_a])
-		and _expect(MapPicture.overlays(objects, main.tracker.map.rect(&"B"), MATERIAL_SET), [], "nothing in B"))
+		and _expect(MapPicture.overlays(objects, [Vector2i(2, 0)] as Array[Vector2i], SCREEN, MATERIAL_SET), [], "nothing in B"))
+	# only screen (1, 0) seen: the grate (screen 0) is hidden, the crate (x 60..76, both screens) still shows
+	var right := MapPicture.overlays(objects, [Vector2i(1, 0)] as Array[Vector2i], SCREEN, MATERIAL_SET)
+	ok = (ok and _expect(right.any(func(o: Dictionary) -> bool: return o.rect == GRATE), false, "grate on an unseen screen")
+		and _expect(right.any(func(o: Dictionary) -> bool: return o.rect == crate.rect()), true, "crate on a seen screen"))
 	main.free()
 	return ok

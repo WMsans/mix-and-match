@@ -37,3 +37,12 @@ func room_screens(map: RoomMap, id: StringName, screen_size: Vector2i) -> Array[
 			if seen.has(Vector2i(gx, gy)):
 				out.append(Vector2i(gx, gy))
 	return out
+
+
+## The bounding rect of room `id`'s seen screens (Rect2i() when none): all the map may show of its extent.
+func seen_bounds(map: RoomMap, id: StringName, screen_size: Vector2i) -> Rect2i:
+	var out := Rect2i()
+	for s in room_screens(map, id, screen_size):
+		var r := Rect2i(s * screen_size, screen_size)
+		out = r if out.size == Vector2i.ZERO else out.merge(r)
+	return out

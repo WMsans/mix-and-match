@@ -119,3 +119,18 @@ func test_old_save_loads() -> bool:
 	loaded.free()
 	SaveT._clean("map_old")
 	return ok
+
+
+func test_seen_bounds() -> bool:
+	var s := _saves()
+	var main: Node = s._main("map_bounds")
+	await _frames(5)
+	var m: MapMemory = main.recorder.memory
+	var map: RoomMap = main.tracker.map
+	var screen := Vector2i(64, SaveT.H)
+	m.seen.erase(Vector2i(1, 0))
+	var ok := (_expect(m.seen_bounds(map, &"A", screen), Rect2i(Vector2i.ZERO, screen), "A's seen part")
+		and _expect(m.seen_bounds(map, &"B", screen), Rect2i(), "B unseen"))
+	main.free()
+	SaveT._clean("map_bounds")
+	return ok

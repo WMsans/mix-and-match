@@ -26,19 +26,23 @@ static func render(world: PixelWorld, rect: Rect2i, screens: Array[Vector2i], sc
 	return img
 
 
-## The objects in `rect` that are not cells, as {rect (world cells), color}: crates, crushers and grates.
-static func overlays(objects: ObjectSystem, rect: Rect2i, material_set: PixelMaterialSet) -> Array:
+## The objects on the seen `screens` that are not cells, as {rect (world cells), color}: crates, crushers
+## and grates. Anything on unseen screens only is left out.
+static func overlays(objects: ObjectSystem, screens: Array[Vector2i], screen_size: Vector2i,
+		material_set: PixelMaterialSet) -> Array:
 	var colours := {}
 	for m in material_set.materials:
 		colours[m.name] = m.color
+	var on_seen := func(r: Rect2i) -> bool:
+		return screens.any(func(s: Vector2i) -> bool: return Rect2i(s * screen_size, screen_size).intersects(r))
 	var out := []
 	for c in objects.crates():
-		if c.rect().intersects(rect):
+		if on_seen.call(c.rect()):
 			out.append({rect = c.rect(), color = colours.get(c.matter, Color.WHITE)})
 	for r in objects.crushers():
-		if r.intersects(rect):
+		if on_seen.call(r):
 			out.append({rect = r, color = CRUSHER})
 	for r in objects.grates():
-		if r.intersects(rect):
+		if on_seen.call(r):
 			out.append({rect = r, color = GRATE})
 	return out

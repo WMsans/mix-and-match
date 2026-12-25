@@ -6,6 +6,7 @@ const SaveT := preload("res://tests/test_save_game.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const CheckLevels := preload("res://tools/check_levels.gd")
 const MATERIAL_SET := preload("res://game/materials/material_set.tres")
+const S := preload("res://tests/test_snapshot.gd")
 
 var tree: SceneTree
 
@@ -47,11 +48,11 @@ func test_neighbour_by_direction() -> bool:
 	Fixture.write_valid(dir)
 	var result := LevelLoader.load_levels(dir, CheckLevels.material_names(MATERIAL_SET))
 	var map := RoomMap.build(result.world, result.rooms)
-	var both: Array[StringName] = [&"A", &"B"]
-	return (_expect(MapNav.neighbour(map, both, &"A", Vector2i.RIGHT), &"B", "A right")
-		and _expect(MapNav.neighbour(map, both, &"B", Vector2i.LEFT), &"A", "B left")
-		and _expect(MapNav.neighbour(map, both, &"A", Vector2i.UP), &"A", "nothing above A")
-		and _expect(MapNav.neighbour(map, [&"A"] as Array[StringName], &"A", Vector2i.RIGHT), &"A", "B unvisited"))
+	var both := {&"A": map.rect(&"A"), &"B": map.rect(&"B")}
+	return (_expect(MapNav.neighbour(both, &"A", Vector2i.RIGHT), &"B", "A right")
+		and _expect(MapNav.neighbour(both, &"B", Vector2i.LEFT), &"A", "B left")
+		and _expect(MapNav.neighbour(both, &"A", Vector2i.UP), &"A", "nothing above A")
+		and _expect(MapNav.neighbour({&"A": map.rect(&"A")}, &"A", Vector2i.RIGHT), &"A", "B unvisited"))
 
 
 func test_toggle_pauses() -> bool:
@@ -149,4 +150,65 @@ func test_picture_cached_until_dirty() -> bool:
 	main.map_screen.toggle()
 	ok = ok and _expect(main.map_screen.pictures[&"A"] == first, false, "A redrawn after a visit")
 	_done(main, "screen_cache")
+	return ok
+
+
+## In B with A's right screen forgotten: opens the map in B.
+func _partly_seen_a(name: String) -> Node:
+	var s := _saves()
+	var main: Node = await _main(name)
+	await s._into_b(main)
+	main.recorder.memory.seen.erase(Vector2i(1, 0))
+	main.map_screen.toggle()
+	return main
+
+
+func _hover(main: Node, cell: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = (cell - main.map_screen.pan) / main.map_screen._scale()
+	main.map_screen._input(ev)
+
+
+func test_hover_unseen_screen_ignored() -> bool:
+	var main: Node = await _partly_seen_a("screen_hover")
+	_hover(main, Vector2(100, 10))  # A's unseen screen (1, 0)
+	var ok := _expect(main.map_screen.selected, &"B", "unseen part of A not selectable")
+	_hover(main, Vector2(30, 10))  # A's seen screen (0, 0)
+	ok = ok and _expect(main.map_screen.selected, &"A", "seen part of A selects it")
+	_done(main, "screen_hover")
+	return ok
+
+
+func test_box_beside_seen_part() -> bool:
+	var main: Node = await _partly_seen_a("screen_box_seen")
+	var screen: MapScreen = main.map_screen
+	screen.select(&"A")
+	screen._place_box()
+	var right_of_seen := (64.0 - screen.pan.x) / screen._scale() + 4.0
+	var ok := _expect(is_equal_approx(screen._box.position.x, right_of_seen), true,
+			"box at %s, beside the seen part at %s" % [screen._box.position.x, right_of_seen])
+	_done(main, "screen_box_seen")
+	return ok
+
+
+func test_box_shrinks() -> bool:
+	var s := _saves()
+	var main: Node = await _saves()._main("screen_shrink", func(room: Room) -> void:
+		S._add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(0, 12), true)
+		S._add_words(room, [&"DOOR", &"IS", &"UP"], Vector2(0, 20), true))
+	await _frames(5)
+	await s._into_b(main)
+	main.map_screen.toggle()
+	main.map_screen.select(&"A")  # three lines
+	for i in 3:
+		await tree.process_frame
+	var tall: float = main.map_screen._box.size.y
+	main.map_screen.selected = &""
+	main.map_screen._visited.append(&"B")
+	main.recorder.memory.sentences[&"B"] = [{text = "WATER IS SOLID", glow = true}]
+	main.map_screen.select(&"B")  # one line
+	for i in 3:
+		await tree.process_frame
+	var ok := _expect(main.map_screen._box.size.y < tall, true, "box %s after %s" % [main.map_screen._box.size.y, tall])
+	_done(main, "screen_shrink")
 	return ok
