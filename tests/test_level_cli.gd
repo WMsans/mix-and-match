@@ -282,3 +282,10 @@ func test_add_crusher_and_grate() -> bool:
 	run(reopened, ["room", "B"], out)
 	var text := "\n".join(out)
 	return ok and expect(text.contains("crusher (10,20)") and text.contains("grate (40,10)"), true, "listing: " + text)
+
+
+func test_number_words() -> bool:
+	Fixture.write_valid("user://lv/number_word")
+	var session := LevelSession.open("user://lv/number_word")
+	return (expect(run(session, ["add", "A", "word", "30", "10", "text=1", "--name", "One"], PackedStringArray()), "", "add")
+		and expect(session.room(&"A").get_node("One").text, &"1", "its text"))

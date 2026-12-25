@@ -645,8 +645,8 @@ static func _parse_assignments(node: Node, kind: String, tokens: PackedStringArr
 		var value: Variant = _parse_value(raw)
 		var expected: int = int(prop.type)
 		var actual := typeof(value)
-		if expected == TYPE_STRING_NAME and actual == TYPE_STRING:
-			value = StringName(value)
+		if expected == TYPE_STRING_NAME and actual != TYPE_STRING_NAME:  # text=1 is the word 1
+			value = StringName(value if actual == TYPE_STRING else raw)
 			actual = TYPE_STRING_NAME
 		if actual != expected:
 			return "field '%s' wants %s" % [field, type_string(expected)]

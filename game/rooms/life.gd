@@ -19,6 +19,8 @@ var homing: Homing
 var player: Player
 
 var snapshot: RoomSnapshot
+## Deaths since the game started (playtests count them).
+var deaths := 0
 
 var _hold := 0.0  # seconds `reload` has been held; -1 once this hold restarted
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
@@ -183,6 +185,7 @@ func _has_lava(box: Rect2i) -> bool:
 ## The player dies: the piece in hand goes home, the player comes back at the nearest safe entrance (or
 ## at the nearest one after the room is put back to its entry), and that counts as entering the room.
 func die() -> void:
+	deaths += 1
 	_crushed = false
 	_grace = GRACE
 	var room := tracker.current

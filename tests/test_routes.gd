@@ -1,0 +1,192 @@
+extends RefCounted
+## Scripted routes: what they accept, and that they play with real input only.
+
+const Fixture := preload("res://tests/level_fixture.gd")
+const Level := preload("res://tools/level.gd")
+const DIR := "user://lv/routes"
+
+var tree: SceneTree
+
+
+func _expect(actual: Variant, expected: Variant, what: String) -> bool:
+	if actual == expected:
+		return true
+	printerr("%s: expected %s, got %s" % [what, expected, actual])
+	return false
+
+
+const EVERY_STEP := """
+# comments and blank lines are fine
+start A w
+put A/Word A/Slot
+put B/Word hands
+set A/Lift 10 20
+begin deaths=1
+walk 40   # so are trailing ones
+walk left
+jump
+jump right
+jump left short
+jump 60
+leap 30 80
+dash up-right
+duck 10
+climb up 20
+look down 30
+grab
+grab JUMP
+grab JUMP alone
+throw up-left
+setdown
+restart
+keys left+jump 12
+wait 5
+until ground
+until live JUMP IS 1
+until gone JUMP IS 1
+until home A/Word
+until still A/Lift
+until room B
+expect room B
+expect near 20 28
+expect near 20 28 4
+expect live GRAVITY IS DOWN
+expect gone JUMP IS 2
+expect slot A/Word A/Slot
+expect home A/Word
+expect hands JUMP IS
+expect hands empty
+expect object A/Lift 10 20
+expect cell 4 30 rock
+expect deaths 0
+never room C
+never area A 0 0 10 10
+shot end
+"""
+
+
+func test_every_step_parses() -> bool:
+	var r := Route.parse(EVERY_STEP)
+	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.deaths, 1, "allowed deaths")
+		and _expect([r.setup.size(), r.steps.size()], [4, 40], "steps"))
+
+
+func test_mistakes_are_named_by_line() -> bool:
+	var ok := true
+	for pair: Array in [
+			["start A w\nbegin\nwlak 40\nexpect room A", "line 3: unknown step 'wlak'"],
+			["start A w\nbegin\nwalk up-ish\nexpect room A", "line 3: walk: expected <x> | left | right"],
+			["start A w\nbegin\nput A/x hands\nexpect room A", "line 3: 'put' is setup: it goes before 'begin'"],
+			["start A w\nwalk 4\nbegin\nexpect room A", "line 2: 'walk' goes after 'begin'"],
+			["start A w\nbegin\nwalk 40", "the route checks nothing: add an 'expect' or a 'never'"],
+			["start A w\nexpect room A", "line 2: 'expect' goes after 'begin'"],
+			["begin\nexpect room A", "the route has no 'start <room> <entrance>'"],
+			["start A w", "the route has no 'begin'"],
+			["start A w\nbegin\nkeys left+fly 3\nexpect room A", "line 3: keys: expected <key+key> <ticks>"],
+			["", "the route has no 'start <room> <entrance>'"]]:
+		var errors := Route.parse(pair[0]).errors
+		ok = _expect(errors.has(pair[1]), true, "'%s' in %s" % [pair[1], errors]) and ok
+	return ok
+
+
+## A: two 64-wide screens with a floor (feet y 92); B: one more, reached through the open edge at x 128.
+## A 30-high wall stands at x 100 unless `open`; a pool of lava lies at x 40..52 when `lava`.
+## The loose word 1 lies at x 20, for routes that use it.
+func _play(route: String, open := false, lava := false) -> Dictionary:
+	Fixture.write_valid(DIR, 3, 96)
+	var session := LevelSession.open(DIR)
+	session.world.palette[Color8(217, 64, 13)] = &"lava"
+	ResourceSaver.save(session.world, DIR + "/world.tres")
+	var lines: Array[String] = ["paint B air rect 0 0 20 92", "add A word 60 20 text=GRAVITY anchored=true", "add A word 76 20 text=IS anchored=true",
+			"add A word 92 20 text=DOWN anchored=true", "add A word 60 40 text=JUMP anchored=true", "add A word 76 40 text=IS anchored=true",
+			"add A slot 92 40 --name Slot", "add A word 20 84 text=1 --name One", "remove A Word", "remove B Word"]
+	if not route.contains("One") and not route.contains("grab"):
+		lines.append("remove A One")  # a loose word is solid: it would stand in the way
+	if not open:
+		lines.append("paint A rock rect 110 30 6 62")
+	if lava:
+		lines.append("paint A lava rect 40 92 12 2")
+	for line in lines:
+		var err := Level.run_command(session, line.split(" "), PackedStringArray())
+		if err != "":
+			printerr(line, ": ", err)
+	session.commit()
+	var main: Node = load("res://game/main.tscn").instantiate()
+	main.levels_dir = DIR
+	tree.root.add_child(main)
+	var parsed := Route.parse(route)
+	if not parsed.errors.is_empty():
+		printerr(parsed.errors)
+	var out: Dictionary = await RouteRunner.new().run(main, parsed)
+	main.free()
+	for action: String in ["move_left", "move_right", "jump", "move_up", "move_down", "dash", "grab", "reload", "look"]:
+		if Input.is_action_pressed(action):
+			printerr("still held: " + action)
+			return {}
+	return out
+
+
+func test_a_route_passes() -> bool:
+	var out := await _play("start A w\nbegin\nwalk 60\nexpect near 60 92 3\nexpect room A\nexpect live GRAVITY IS DOWN\nwalk 140\nexpect room B\nexpect deaths 0", true)
+	return (_expect([out.ok, out.text], [true, ""], "passes") and _expect(out.path.size() > 30, true, "it took %d ticks" % out.path.size()))
+
+
+func test_a_wrong_check_fails_on_its_own_step() -> bool:
+	var out := await _play("start A w\nbegin\nwalk 60\nexpect room B\nwait 5")
+	return (_expect(out.ok, false, "fails") and _expect(out.step, 4, "line") and _expect(out.text, "the player is in room A", "why"))
+
+
+func test_walking_into_a_wall_times_out() -> bool:
+	var out := await _play("start A w\nbegin\nwalk 126\nexpect room A")
+	return (_expect([out.ok, out.step], [false, 3], "fails at the walk") and _expect(out.text.contains("10 seconds"), true, out.text)
+		and _expect(out.tick >= 600 and out.tick < 700, true, "after 10 game seconds: %d" % out.tick)
+		and _expect(out.at.x > 95 and out.at.x < 110, true, "stopped at the wall: %s" % out.at))
+
+
+func test_walk_until_blocked() -> bool:
+	var out := await _play("start A w\nbegin\nwalk right\nexpect near 106 92 3")
+	return _expect([out.ok, out.text], [true, ""], "stops at the wall")
+
+
+func test_death_fails_unless_allowed() -> bool:
+	var out := await _play("start A w\nbegin\nwalk 90\nexpect room A", true, true)
+	var ok := _expect([out.ok, out.step, out.text], [false, 3, "the player died"], "an unplanned death")
+	out = await _play("start A w\nbegin deaths=1\nwalk right\nexpect deaths 1", true, true)
+	return ok and _expect([out.ok, out.text], [true, ""], "an allowed one")
+
+
+func test_never_fails_on_the_tick_it_breaks() -> bool:
+	var out := await _play("start A w\nbegin\nnever area A 50 60 10 40\nwalk 90\nexpect room A")
+	var ok := _expect([out.ok, out.step], [false, 4], "area") and _expect(out.at.x < 52, true, "at once: %s" % out.at)
+	out = await _play("start A w\nbegin\nnever room B\nwalk 150\nexpect room A", true)
+	return ok and _expect([out.ok, out.text], [false, "the player entered room B (never, line 3)"], "room")
+
+
+func test_words_by_hand_and_by_setup() -> bool:
+	# 1 lies at x 20: carry it off, and jump only once the setup has it in the slot.
+	var out := await _play("start A w\nbegin\nwalk right\ngrab 1\nexpect hands 1\nwalk 60\nsetdown\nexpect hands empty\njump\nexpect near 60 92 6\nexpect gone JUMP IS 1")
+	var ok := _expect([out.ok, out.text], [true, ""], "carrying")
+	out = await _play("start A w\nput A/One A/Slot\nbegin\nexpect slot A/One A/Slot\nexpect live JUMP IS 1\nnever area A 0 0 128 60\njump\nexpect room A")
+	ok = ok and _expect([out.ok, out.step], [false, 7], "the slotted word lets the player jump: %s" % out.text)
+	out = await _play("start A w\nput A/One hands\nbegin\nexpect hands 1\nthrow right\nexpect hands empty\nwait 60")
+	return ok and _expect([out.ok, out.text], [true, ""], "starting with a word in hand")
+
+
+func test_unknown_names_fail_before_playing() -> bool:
+	for pair: Array in [["start A nowhere\nbegin\nexpect room A", "room A has no entrance 'nowhere'"], ["start A w\nput A/Two hands\nbegin\nexpect room A", "room A has no word 'Two'"],
+			["start A w\nbegin\nwait 5\nexpect object A/Lift 1 1", "room A has no door, lift or crate 'Lift'"], ["start Z w\nbegin\nexpect room Z", "no room 'Z'"]]:
+		var out := await _play(pair[0])
+		if not (_expect([out.ok, out.text], [false, pair[1]], "names") and _expect(out.tick, 0, "before the first tick")):
+			return false
+	return true
+
+
+## The part of the runner that plays must not have anything that moves or changes the game but input.
+func test_playing_uses_input_only() -> bool:
+	var source := FileAccess.get_file_as_string("res://tools/route_runner.gd")
+	var playing := source.substr(source.find("# --- playing"))
+	var ok := _expect(playing.length() > 1000 and playing.contains("Input.action_press"), true, "the playing part")
+	for call: String in ["teleport", "respawn(", ".put(", ".release(", ".grab(", "send_home", "restart()", "die()", "apply(", "set_rules", "set_cell", "fill_rect",
+			"velocity =", "position =", ".carried =", ".rect =", ".set("]:
+		ok = _expect(playing.contains(call), false, "'%s' while playing" % call) and ok
+	return ok
