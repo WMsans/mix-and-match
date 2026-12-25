@@ -13,8 +13,22 @@
 [ext_resource type="Script" path="res://game/rooms/life.gd" id="Life"]
 [ext_resource type="PackedScene" path="res://game/map/map_screen.tscn" id="map"]
 
-[node name="Main" type="Node2D" unique_id=146995742]
+[node name="Main" type="Node2D" unique_id=146995742 node_paths=PackedStringArray("world", "rooms", "player", "words", "matter", "objects", "homing", "tracker", "room_camera", "recorder", "life", "map_screen", "ui", "errors_label")]
 script = ExtResource("1")
+world = NodePath("World")
+rooms = NodePath("Rooms")
+player = NodePath("Player")
+words = NodePath("WordSystem")
+matter = NodePath("MatterSystem")
+objects = NodePath("ObjectSystem")
+homing = NodePath("Homing")
+tracker = NodePath("RoomTracker")
+room_camera = NodePath("RoomCamera")
+recorder = NodePath("MapRecorder")
+life = NodePath("Life")
+map_screen = NodePath("MapScreen")
+ui = NodePath("UI")
+errors_label = NodePath("UI/Errors")
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=854383497]
 

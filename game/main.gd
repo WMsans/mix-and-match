@@ -16,18 +16,21 @@ var _left := &""  # the room before the current one
 
 var _levels: LevelLoader.Result
 
-## All null when the levels have errors.
-@onready var world: PixelWorld = get_node_or_null("World")
-@onready var player: Player = get_node_or_null("Player")
-@onready var words: WordSystem = get_node_or_null("WordSystem")
-@onready var matter: MatterSystem = get_node_or_null("MatterSystem")
-@onready var objects: ObjectSystem = get_node_or_null("ObjectSystem")
-@onready var homing: Homing = get_node_or_null("Homing")
-@onready var tracker: RoomTracker = get_node_or_null("RoomTracker")
-@onready var room_camera: RoomCamera = get_node_or_null("RoomCamera")
-@onready var recorder: MapRecorder = get_node_or_null("MapRecorder")
-@onready var life: Life = get_node_or_null("Life")
-@onready var map_screen: MapScreen = get_node_or_null("MapScreen")
+## Freed when the levels have errors, all but the UI.
+@export var world: PixelWorld
+@export var rooms: Node2D
+@export var player: Player
+@export var words: WordSystem
+@export var matter: MatterSystem
+@export var objects: ObjectSystem
+@export var homing: Homing
+@export var tracker: RoomTracker
+@export var room_camera: RoomCamera
+@export var recorder: MapRecorder
+@export var life: Life
+@export var map_screen: MapScreen
+@export var ui: CanvasLayer
+@export var errors_label: Label
 
 
 ## The rooms go in before the children enter the tree: World reads its matter when it becomes ready.
@@ -38,15 +41,15 @@ func _enter_tree() -> void:
 		levels_dir = args[i + 1]
 	new_game = new_game or "--new-game" in args
 	if build(levels_dir):
-		$World.process_mode = Node.PROCESS_MODE_INHERIT
+		world.process_mode = Node.PROCESS_MODE_INHERIT
 	else:
 		for child in get_children():
-			if child != $UI:
+			if child != ui:
 				child.free()
 
 
 func _ready() -> void:
-	if world == null:
+	if not _levels.ok():
 		return
 	_start()
 	if save_dir == "" and get_tree().current_scene == self:
@@ -57,7 +60,7 @@ func _ready() -> void:
 
 ## Quitting saves the current room as it was entered, so the game resumes at the entrance.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _save and life and life.snapshot:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _save and life.snapshot:
 		_save.save_rooms(world, tracker.map, [life.snapshot.room], {life.snapshot.room: life.snapshot.cells})
 		_save.save_state(_state())
 
@@ -104,17 +107,17 @@ func build(dir: String) -> bool:
 	if not _levels.ok():
 		for text in _levels.errors:
 			printerr(text)
-		($UI/Errors as Label).text = "\n".join(_levels.errors)
+		errors_label.text = "\n".join(_levels.errors)
 		return false
 	var data := _levels.world
 	var start := _levels.find_room(data.start_room)
 	var entrance: RoomEntrance = start.entrance(data.start_entrance)
-	$Player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
-	$World.arena_image = _levels.image
-	$World.arena_palette = data.palette
+	player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
+	world.arena_image = _levels.image
+	world.arena_palette = data.palette
 	for room in _levels.rooms:
 		room.position = Vector2(data.room_origin(room))
-		$Rooms.add_child(room)
+		rooms.add_child(room)
 		var back := dir.path_join("rooms/%s.back.png" % room.room_id())
 		if FileAccess.file_exists(back):
 			var wall: Sprite2D = ROOM_BACK.instantiate()
