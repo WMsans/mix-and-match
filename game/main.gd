@@ -99,12 +99,21 @@ func build(dir: String) -> bool:
 	world.arena_border = &"bedrock"
 	world.body_gravity = Player.GRAVITY
 	world.follow_target = player.get_path()
+	world.ambient = 0.95  # everything can be read without lights; RoomLights only add mood
+	world.ambient_tint = Color(0.95, 0.97, 1.0)
 	add_child(world)
 	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate
 
 	for room in result.rooms:
 		room.position = Vector2(data.room_origin(room))
 		add_child(room)
+		var back := dir.path_join("rooms/%s.back.png" % room.room_id())
+		if FileAccess.file_exists(back):
+			var wall := Sprite2D.new()
+			wall.texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(back)))
+			wall.centered = false
+			wall.z_index = -1
+			room.add_child(wall)
 		for child in room.get_children():
 			if child is RoomLight:
 				var light := PixelLight.new()

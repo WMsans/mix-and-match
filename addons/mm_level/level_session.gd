@@ -18,6 +18,7 @@ var _sketches: Dictionary[StringName, Image] = {}
 var _changed_sketches: Dictionary[StringName, bool] = {}
 var _roughens: Dictionary[StringName, RoughenSettings] = {}
 var _changed_roughens: Dictionary[StringName, bool] = {}
+var _changed_backs: Dictionary[StringName, bool] = {}
 var _new_ids: Dictionary[StringName, bool] = {}
 var _changed_ids: Dictionary[StringName, bool] = {}
 var _deleted_ids: Dictionary[StringName, bool] = {}
@@ -154,8 +155,15 @@ func roughen(id: StringName, force: bool, area := Rect2i(), amount := 1.0, seed 
 		img.blit_rect(out, area, area.position)
 		settings.remember_area(out, area)
 	_changed_roughens[id] = true
+	_changed_backs[id] = true
 	mark_changed(id)
 	return check(id)
+
+
+## The background follows world position: a room that has one gets it again after a move or resize.
+func _rebuild_back(id: StringName) -> void:
+	if FileAccess.file_exists(_room_path(id, ".back.png")):
+		_changed_backs[id] = true
 
 
 ## Compares the room with its sketch and adds what is wrong to `issues`.
@@ -257,6 +265,7 @@ func move_room(id: StringName, to: Vector2i) -> String:
 	if err != "":
 		return err
 	r.screens = screens
+	_rebuild_back(id)
 	mark_changed(id)
 	return ""
 
@@ -315,6 +324,7 @@ func resize_room(id: StringName, screens: Rect2i, force: bool) -> String:
 			(child as Node2D).position += Vector2(delta)
 	r.screens = screens
 	_matter[id] = _shifted(old_img, delta, new_size)
+	_rebuild_back(id)
 	mark_changed(id)
 	return ""
 
@@ -332,6 +342,7 @@ func delete_room(id: StringName) -> String:
 	_changed_sketches.erase(id)
 	_roughens.erase(id)
 	_changed_roughens.erase(id)
+	_changed_backs.erase(id)
 	_changed_ids.erase(id)
 	if _new_ids.has(id):
 		_new_ids.erase(id)
@@ -372,6 +383,11 @@ func commit() -> String:
 	for id in _changed_roughens:
 		if _roughens[id].write(_room_path(id, ".roughen")) != OK:
 			return "%s: could not write .roughen" % id
+	for id in _changed_backs:
+		var screens := room(id).screens
+		var back := TerrainBack.paint(screens.size * world.screen_size, screens.position * world.screen_size)
+		if back.save_png(_room_path(id, ".back.png")) != OK:
+			return "%s: could not write .back.png" % id
 
 	var deleted: Array[StringName] = []
 	for id: StringName in _deleted_ids:
@@ -389,6 +405,7 @@ func commit() -> String:
 	_changed_ids.clear()
 	_changed_sketches.clear()
 	_changed_roughens.clear()
+	_changed_backs.clear()
 	_deleted_ids.clear()
 	_new_ids.clear()
 	return ""
