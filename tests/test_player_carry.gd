@@ -42,6 +42,7 @@ func _carrying(px: float, ceiling := Rect2i()) -> Array:
 	var w: Word = s[1].add_word(&"2", Vector2(px - 8, 92), &"r")
 	await Fixture.frames(tree, 20)
 	await _tap(&"grab")
+	await Fixture.frames(tree, 20)  # the lift holds the player still, and the word was under the feet: land again
 	return [s[0], s[1], w]
 
 
@@ -144,8 +145,7 @@ func test_down_throw_in_air_clears_the_player() -> bool:
 	var player: Player = s[0]
 	var w: Word = s[2]
 	player.rules = Fixture.table(["GRAVITY IS DOWN", "JUMP IS 1"])  # no count sentence, no jump
-	await _hold([&"jump"], 1)
-	await Fixture.frames(tree, 4)
+	await _hold([&"jump"], 12)  # a full rise, so the word has room below
 	if player.is_on_floor():
 		return false
 	await _hold([&"move_down", &"grab"], 2)
@@ -153,7 +153,7 @@ func test_down_throw_in_air_clears_the_player() -> bool:
 	for i in 3:
 		await Fixture.frames(tree, 1)
 		slowest = minf(slowest, w.linear_velocity.y)
-	return slowest >= 900.0 and w.global_position.y > player.position.y + 8.0 and absf(player.position.x - 200.0) < 1.0
+	return slowest >= Player.THROW_SPEED - 50.0 and w.global_position.y > player.position.y + 8.0 and absf(player.position.x - 200.0) < 1.0
 
 
 ## Down-right in the air starts beside and below the player, and flies right and down.
@@ -166,7 +166,7 @@ func test_down_diagonal_throw_in_air() -> bool:
 	await Fixture.frames(tree, 4)
 	await _hold([&"move_down", &"move_right", &"grab"], 2)
 	await Fixture.frames(tree, 2)
-	return player.carried.is_empty() and w.linear_velocity.x > 500.0 and w.linear_velocity.y > 500.0 and w.global_position.x > player.position.x + 8.0
+	return player.carried.is_empty() and w.linear_velocity.x > 250.0 and w.linear_velocity.y > 250.0 and w.global_position.x > player.position.x + 8.0
 
 
 func test_carried_group_passes_crawlway() -> bool:
@@ -180,11 +180,12 @@ func test_carried_group_passes_crawlway() -> bool:
 	await _tap(&"grab")
 	if player.carried.size() != 3:
 		return false
-	await _hold([&"move_right"], 60)
+	await _hold([&"move_right"], 70)  # 10 of them lifting the piece
 	return player.position.x > 220.0
 
 
-func test_grab_while_moving_pulls_one() -> bool:
+## JUMP IS 2 on the floor with the player over the 2; returns [player, ws, jump, two].
+func _sentence() -> Array:
 	var s := _setup()
 	var player: Player = s[0]
 	var ws: WordSystem = s[1]
@@ -193,7 +194,93 @@ func test_grab_while_moving_pulls_one() -> bool:
 	ws.add_word(&"IS", Vector2(77, 92), &"r")
 	var two := ws.add_word(&"2", Vector2(94, 92), &"r")
 	await Fixture.frames(tree, 30)
-	if ws.rules.describe() != PackedStringArray(["JUMP IS 2"]):
+	return [player, ws, jump, two]
+
+
+func test_down_grab_pulls_one() -> bool:
+	var s := await _sentence()
+	var player: Player = s[0]
+	if s[1].rules.describe() != PackedStringArray(["JUMP IS 2"]):
 		return false
+	var outlined := false
+	Input.action_press(&"move_down")
+	await Fixture.frames(tree, 2)
+	outlined = player._target == [s[3]]
+	await _hold([&"grab"], 2)
+	await Fixture.frames(tree, 5)  # down still held: the pickup stood the player up, and it doesn't re-duck
+	Input.action_release(&"move_down")
+	return outlined and player.carried == [s[3]] and s[2].is_inside_tree() and not player._ducking
+
+
+## Moving no longer pulls one word: grab takes the whole sentence, the one the outline showed.
+func test_grab_while_moving_takes_group() -> bool:
+	var s := await _sentence()
+	var player: Player = s[0]
+	var outlined: bool = player._target.size() == 3 and player._target[0] == s[3]
 	await _hold([&"move_right", &"grab"], 2)
-	return player.carried == [two] and jump.is_inside_tree()
+	return outlined and player.carried.size() == 3 and player.carried[0] == s[3] and player._target.is_empty()
+
+
+## A sideways throw flies flat (Celeste's Theo), comes to rest about 140 cells out after hopping once off
+## the floor, and pushes the player back.
+func test_throw_recoils_and_hops() -> bool:
+	var s := await _carrying(100.0)
+	var player: Player = s[0]
+	var w: Word = s[2]
+	await _face(&"move_left", &"move_right")
+	var x0 := player.position.x
+	await _hold([&"grab"], 2)
+	var recoil := player.velocity.x < -100.0
+	var landed := false
+	var hopped := false
+	for i in 70:
+		await Fixture.frames(tree, 1)
+		landed = landed or w.global_position.y > 95.0
+		hopped = hopped or (landed and w.linear_velocity.y < -100.0)
+	var dx := w.global_position.x - x0
+	return recoil and hopped and player.position.x < x0 and dx > 130.0 and dx < 156.0
+
+
+## Picking up holds the player still while the piece swings overhead, then the run carries on.
+func test_pickup_holds_still() -> bool:
+	var s := _setup(Rect2i(), 40.0)
+	var player: Player = s[0]
+	var w: Word = s[1].add_word(&"2", Vector2(90, 92), &"r")
+	await Fixture.frames(tree, 20)
+	Input.action_press(&"move_right")
+	while player.position.distance_to(w.global_position) > 15.0:
+		await Fixture.frames(tree, 1)
+	await _hold([&"grab"], 1)
+	var x0 := player.position.x
+	await Fixture.frames(tree, 6)
+	var still := absf(player.position.x - x0) < 0.5 and player.carried.size() == 1
+	await Fixture.frames(tree, 12)
+	Input.action_release(&"move_right")
+	return still and player.position.x > x0 + 15.0
+
+
+## A grab pressed just before a word comes into reach waits briefly and catches it; one pressed long
+## before does not.
+func test_grab_buffers_briefly() -> bool:
+	var s := _setup(Rect2i(), 40.0)
+	var player: Player = s[0]
+	var w: Word = s[1].add_word(&"2", Vector2(90, 92), &"r")
+	await Fixture.frames(tree, 20)
+	Input.action_press(&"move_right")
+	while player.position.distance_to(w.global_position) > Player.GRAB_REACH + 4.0:
+		await Fixture.frames(tree, 1)
+	var early := player.position.distance_to(w.global_position) > Player.GRAB_REACH
+	await _hold([&"grab"], 1)
+	await Fixture.frames(tree, 6)
+	var caught := player.carried == [w]
+	Input.action_release(&"move_right")
+	# far away: the press is forgotten before the word is reached
+	var s2 := _setup(Rect2i(), 40.0)
+	var p2: Player = s2[0]
+	var w2: Word = s2[1].add_word(&"2", Vector2(140, 92), &"r")
+	await Fixture.frames(tree, 20)
+	await _hold([&"grab"], 1)
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 50)
+	Input.action_release(&"move_right")
+	return early and caught and p2.carried.is_empty() and w2.is_inside_tree()

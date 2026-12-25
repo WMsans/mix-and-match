@@ -107,6 +107,9 @@ level reach 144c at run speed, dash/dig 32c per count, `JUMP IS UP` 100c, glide 
 | Climb speed | 240 | **100 c/s** (pinned) | 100c per 1 s charge: the S-fire bypass envelope counts on it (`DASH IS CLIMB` = 400c on `DASH IS 4`) |
 | Throw speed | 946 | **√(140·g) ≈ 427 c/s** | ~140c at 45° under the new gravity |
 
+> The Dash, Dash freeze and Dash end speed rows are superseded by `2026-12-24-celeste-dash-design.md`
+> (80c dash at 533 c/s, Celeste's end carry, cooldowns and dash tech).
+
 The apex half gravity and the var-jump plateau both change the rise, so the builder solves
 jump speed (and the `UP` speed) numerically or by test so that a full held jump rises
 **72c ± 2** and `JUMP IS UP` rises **100c ± 2**. Reach is 144c ± 8 at run speed.
@@ -222,3 +225,58 @@ throw and its damping note, and tests tuned to 6400 such as `test_jump_away_from
 Exact accel/reduce, apex threshold, max fall and climb values within the targets; timer vs
 `await` for the dash sequence; global vs player-only freeze; where the outline is drawn; how
 the update functions split helper code.
+
+## As built (2026-12-23)
+
+Implemented without a separate plan (director: "skip the plan and implement"). Where the build
+differs from the text above:
+
+- **Step 3 landed first** (merged while this was designed), so the rewrite starts from step 3's
+  player and keeps its gravity frame, zero G, buoyancy, crumble and bore products. The "update the
+  step 3 plan" task became: retune what step 3 tied to the old numbers. `MatterSystem.IMPACT_SPEED`
+  500 → 265 (a 20-cell fall under 1800), `MatterRules.STILL_DAMPING` 6.75 → 3.6 (a throw coasts
+  140c), and the centre and NE region docs' reference numbers.
+- **Gravity is 1800, not ~1300.** Solved by simulating the ticks: at 1300 the apex half gravity
+  stretches the level reach to ~170c. At 1800: jump speed 253 → 72c rise, 147c reach, apex at
+  0.34 s, tap hop ~20c; `JUMP IS UP` speed 327 → 100c; max fall 540 (a full jump lands at ~500);
+  throw 502 c/s.
+- **Dash:** 3 freeze ticks, then 5 ticks at 384 c/s (exactly 32c). The freeze holds only the
+  player (no global hitstop).
+- **A dig ends stopped** (no run-speed carry): carrying on in a bored tunnel only shoves the end
+  wall. The bore box shrinks by 0.01 so float drift over the burst never bores a column past the end.
+- **Dash presses during a dash queue** (up to the charges left) rather than holding one press, so
+  mashing `DASH IS 4` chains all four (test `test_dash_chain_128`).
+- **A ceiling bump ends the var-jump hold** (as Celeste does), or the hold pins the player there.
+- **Floating bodies** bob less under the lower gravity. `test_wood_floats` now averages the bob
+  instead of sampling one instant.
+
+## Feel pass: throw, catch, jump (2026-12-23)
+
+Director: the throw, the catch and the jump felt light and airy; aim for Celeste's tightness.
+The reference numbers come from Celeste's `Player.cs` and from `TheoCrystal` in the shipped
+`Celeste.exe` (read statically: `Update`, `OnRelease`, `OnCollideH/V`). They are scaled by 200/90, the
+ratio of our run speed to Celeste's. Distances stay as documented.
+
+| What | Celeste (px, s) | Ours (cells, s) |
+|---|---|---|
+| Sideways throw velocity | `(1, −0.4) × 200` | `(1, −0.4)` normalised × 460: comes to rest ~144c out |
+| Weightless start | 0.1 s | `WordSystem.THROW_FLOAT` 0.1 s |
+| Drag across gravity in flight | 350 (175 rising) | `AIR_DRAG` 780 (390 rising) |
+| Half gravity near the apex | \|vy\| ≤ 30 | `APEX_SPEED` 67 |
+| Floor bounce | ×−0.6 above 140 | `FLOOR_BOUNCE` 0.6 above `BOUNCE_SPEED` 310 |
+| Wall bounce | ×−0.4 | `WALL_BOUNCE` 0.4 |
+| Throw recoil on the player | 80 | `THROW_RECOIL` 178 (not in zero G) |
+| Pickup | 0.16 s CubeInOut lift, player frozen | `LIFT_TIME` 0.16, frozen in NORMAL only |
+| Jump stretch / landing squash | (0.6, 1.4) / up to (1.6, 0.4) by fall ÷ 240, back at 1.75/s | the same, fall ÷ 533 |
+
+- Words keep this flight only while `thrown`. Words that are dropped, falling or weightless are unchanged.
+- **Our own calls:**
+  - Up-diagonal throws leave at 55°, not 70°; with drag a 70° throw only moved 25c sideways. A 55° throw goes about 79c across and 71c up.
+  - A thrown word crumbles WEAK matter at any speed, because drag leaves a far throw under `IMPACT_SPEED`.
+  - Jump and dash presses during the lift wait for it, the same way presses wait during a dash.
+  - A grab press during the lift ends it and throws.
+  - An empty-handed grab press with nothing in reach waits 0.1 s (the jump buffer) and grabs the first word that comes into reach. Celeste instead picks up whenever grab is held; a held grab would keep re-grabbing a word just thrown.
+  - The lift restores the full velocity the player had, fall included. Celeste cancels the fall, which would allow an air stall.
+- The jump's timing was already Celeste's: apex at 0.34–0.39 s, about 0.7 s in the air. The 72c rise and 144c reach fix it.
+- So the jump's "airy" feel is answered with squash and stretch, not new physics.
+- Celeste's `JumpHBoost` was left out because it would add about 7c to the reach.

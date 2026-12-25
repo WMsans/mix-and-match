@@ -4,18 +4,36 @@ extends PixelCharacter
 ## It stands on the side the GRAVITY sentences pull it to; with none it floats (zero G). Direction keys
 ## and throws are screen directions; rule directions (DASH IS UP) are in the gravity frame.
 
-const RUN_SPEED := 480.0
-const JUMP_SPEED := 960.0  # sqrt(2 * 6400 * 72): a 72-cell rise under the world's gravity
-## A directed jump rises with gravity scaled by this: 960² / (2 · 100 · 6400), so JUMP IS UP rises 100 cells.
-const DIRECTED_GRAVITY := 0.72
+## The world's body gravity (main.gd and the test fixture set it): with JUMP_SPEED and the var-jump hold, a
+## held jump rises 72 cells and clears 144 at run speed, its apex 0.34 s in.
+const GRAVITY := 1800.0
+## Walking: Celeste's run (MaxRun 90, RunAccel 1000, RunReduce 400, AirMult .65) scaled by 200/90.
+const RUN_SPEED := 200.0
+const RUN_ACCEL := 2200.0
+## Slowing from above RUN_SPEED (a dash's carry) while still pushing that way.
+const RUN_REDUCE := 900.0
+const AIR_MULT := 0.65
+const JUMP_SPEED := 253.0
+## A held jump keeps its launch speed this long (Celeste's VarJumpTime); letting go cuts it to a hop.
+const VAR_JUMP_TIME := 0.2
+## A directed jump launches this fast along its direction: JUMP IS UP rises 100 cells.
+const DIRECTED_JUMP_SPEED := 327.0
 ## A directed jump ignores horizontal input this long, and at least until its apex, so a launch carries.
 const DIRECTED_NO_CONTROL := 0.15
-## Seconds of coyote time per COYOTE count.
+## The fastest fall; above a full jump's landing speed (~500), so a jump's reach is unchanged.
+const MAX_FALL := 540.0
+## Celeste's FastMaxFall: holding down while falling at MAX_FALL raises the cap to FAST_MAX_FALL (240/160 of
+## it) at FAST_MAX_ACCEL (FastMaxAccel 300, scaled the same way); letting go lowers it back as fast.
+const FAST_MAX_FALL := 810.0
+const FAST_MAX_ACCEL := 1013.0
+## Box2D's cap on a body's total speed (physics.cpp maximumLinearSpeed); fast fall gives way to it.
+const MAX_SPEED := 960.0
+## Seconds of air-walk per COYOTE count: 48 cells at run speed.
 const COYOTE_STEP := 0.1
 ## A press without charges waits this long for one.
 const BUFFER := 0.1
 ## Holding the jump button near the apex (speed along gravity under APEX_SPEED) scales gravity by APEX_GRAVITY.
-const APEX_SPEED := 120.0
+const APEX_SPEED := 95.0
 const APEX_GRAVITY := 0.5
 ## A rising head clipping a ceiling's corner by up to this many cells slides past it.
 const CORNER := 4
@@ -25,28 +43,97 @@ const BUOYANCY := 1.4
 const WATER_DRAG := 4.0
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEEDS sentence names.
-const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA"}
+const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
+		&"door": &"DOOR", &"lift": &"LIFT"}
 const GRAB_REACH := 16.0
-## 45 degrees under gravity 6400 reaches about 140 cells; Box2D caps body speed at 960.
-const THROW_SPEED := 946.0
-## Up-diagonal throws leave this far above horizontal (70 degrees).
-const UP_DIAGONAL := deg_to_rad(70.0)
-## A dash or dig moves this fast; Box2D's cap.
-const DASH_SPEED := 960.0
-const DASH_LEN := 32.0
+## Sideways throws leave along THROW_SIDE (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
+## WordSystem.THROW_FLOAT): about 140 cells.
+const THROW_SPEED := 460.0
+const THROW_SIDE := Vector2(1, -0.4)
+## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 200/90).
+const THROW_RECOIL := 178.0
+## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
+const LIFT_TIME := 0.16
+## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
+const UP_DIAGONAL := deg_to_rad(55.0)
+## A dash or dig: the player holds still DASH_FREEZE (Celeste's 0.05 s freeze), then moves. A dash goes
+## DASH_LEN cells in DASH_TIME (Celeste's DashSpeed 240 for DashTime .15, scaled by 200/90), a dig DIG_LEN in
+## DIG_TIME.
+const DASH_FREEZE := 0.05
+const DASH_TIME := 9.0 / 60.0
+const DASH_LEN := 80.0
+const DASH_SPEED := DASH_LEN / DASH_TIME
+## Celeste's EndDashSpeed 160 (scaled) and EndDashUpMult: the speed a sideways or upward dash leaves.
+const END_DASH_SPEED := 356.0
+const END_DASH_UP_MULT := 0.75
+const DIG_TIME := 5.0 / 60.0
 const DIG_LEN := 32.0
-const CLIMB_SPEED := 240.0
+const DIG_SPEED := DIG_LEN / DIG_TIME
+## Celeste's DashCooldown and DashRefillCooldown: after a dash fires, a button with DASH can't fire again for
+## DASH_COOLDOWN, and the button that fired it doesn't refill for DASH_REFILL_COOLDOWN. Both count from the
+## burst (the freeze holds them). Digs have neither.
+const DASH_COOLDOWN := 0.2
+const DASH_REFILL_COOLDOWN := 0.1
+## Celeste's duck: the hitbox shrinks from STAND_SIZE to DUCK_SIZE (8x11 -> 8x6), its centre dropping DUCK_DROP
+## towards the floor so the feet stay put. Ducked on the floor, speed across gravity bleeds off at
+## DUCK_FRICTION; stuck under a ceiling and still, it slides out at DUCK_CORRECT_SLIDE to room within
+## DUCK_CORRECT cells (DuckCorrectSlide 50, scaled).
+const STAND_SIZE := Vector2i(8, 16)
+const DUCK_SIZE := Vector2i(8, 9)
+const DUCK_DROP := (STAND_SIZE.y - DUCK_SIZE.y) / 2.0
+const DUCK_FRICTION := 1111.0
+const DUCK_CORRECT := 4
+const DUCK_CORRECT_SLIDE := 111.0
+## Celeste's DodgeSlideSpeedMult: a dash slide (a down-diagonal dash on the floor, or landing from one)
+## goes sideways this much faster.
+const DASH_SLIDE_MULT := 1.2
+## Celeste's SuperJump: a jump during a sideways dash, on the floor or within SUPER_GRACE of it (JumpGraceTime),
+## leaves at SUPER_JUMP_H (260, scaled) along facing and JUMP_SPEED up; ducked (a hyper) the sideways part is
+## DUCK_SUPER_X times that and the rise DUCK_SUPER_Y.
+const SUPER_GRACE := 0.1
+const SUPER_JUMP_H := 578.0
+const DUCK_SUPER_X := 1.25
+const DUCK_SUPER_Y := 0.5
+## Celeste's SuperWallJump (a wallbounce): a jump during a straight-up dash with a wall within WALL_JUMP_CHECK
+## cells leaves at SUPER_WALL_JUMP_H away (MaxRun + 2 JumpHBoost, scaled) and SUPER_WALL_JUMP_SPEED up (160,
+## scaled like JUMP_SPEED), holding it SUPER_WALL_VAR_TIME.
+const SUPER_WALL_JUMP_H := 378.0
+const SUPER_WALL_JUMP_SPEED := 386.0
+const SUPER_WALL_VAR_TIME := 0.25
+const WALL_JUMP_CHECK := 3
+## Celeste's DashCornerCorrection: a dash clipping a corner by up to DASH_CORNER cells slides past it. For
+## DASH_ATTACK_TIME after a sideways dash starts (DashAttackTime), the air within DASH_FLOOR_SNAP cells of a
+## floor snaps down onto it (DashVFloorSnapDist).
+const DASH_CORNER := 4
+const DASH_ATTACK_TIME := 0.3
+const DASH_FLOOR_SNAP := 3
+## 100 cells per CLIMB charge.
+const CLIMB_SPEED := 100.0
 ## Seconds of climbing each CLIMB press adds.
 const CLIMB_TIME := 1.0
 ## Gliding caps the speed along gravity at this: 3:1 at run speed.
-const GLIDE_FALL := 160.0
+const GLIDE_FALL := RUN_SPEED / 3.0
 const BLINK_LEN := 48.0
 ## A blink passes through at most this many non-air cells on its centre line, and never bedrock.
 const BLINK_THROUGH := 16
+const OUTLINE := Color(1, 1, 1, 0.8)
 
-## Follows the player; main.gd sets its limits to the world bounds.
+## Celeste's states: NORMAL walks, jumps and glides; DASH runs a dash or dig; CLIMB clings to a surface.
+enum State { NORMAL, DASH, CLIMB }
+
+## Emitted at the end of respawn: death, restart and resuming a save.
+signal respawned
+
+## While true every move, jump, dash and grab key reads as up (RoomCamera's look).
+var input_locked := false
+
+## Follows the player; RoomCamera locks it to the room.
 var camera := Camera2D.new()
 var words: WordSystem
+## Optional: the room objects (crates), for what touching() reports and what slows a push.
+var objects: ObjectSystem
+## Scales RUN_SPEED; ObjectSystem lowers it while the player pushes a crate.
+var run_scale := 1.0
 var rules := RuleTable.build([]): set = set_rules
 ## The rules' matter settings, rebuilt with them.
 var matter := MatterRules.build(rules)
@@ -64,17 +151,56 @@ var facing := 1
 
 ## Button word -> seconds a press without charges stays buffered.
 var _buffer := {&"JUMP": 0.0, &"DASH": 0.0}
+## Button word -> dash presses waiting for the running dash to end, at most the charges left.
+var _queued := {&"JUMP": 0, &"DASH": 0}
+## Seconds an empty-handed grab press keeps waiting for a word to come into reach.
+var _grab_buffer := 0.0
 ## Coyote time left; it starts after leaving standing support without firing.
 var _coyote := 0.0
 ## What touching() said while standing, counted as touched during coyote time.
 var _remembered: Array[StringName] = []
-## The input action of the jump in the air (for apex gravity), &"" when none.
+var _state := State.NORMAL
+## The input action of the jump in the air (for the var-jump hold and apex gravity), &"" when none.
 var _jumped_with := &""
 var _directed := false
 var _no_control := 0.0
-## The running dash or dig: its velocity (ZERO when none), the seconds it has left, whether it
-## digs, and the rise against gravity it suspended.
+## The var-jump hold: seconds left, the speed along gravity it holds, and whether it holds without the
+## button (a jump that waited out a dash keeps its full rise, Celeste's AutoJump).
+var _var_time := 0.0
+var _var_speed := 0.0
+var _var_auto := false
+## The running dash or dig (State.DASH): its world direction, freeze and burst seconds left, whether it
+## digs, and the rise against gravity it paused (or a jump queued behind it), resumed when it ends.
 var _dash := Vector2.ZERO
+## The burst's velocity (set once per dash), the velocity the dash started from (Celeste's beforeDashSpeed),
+## and the last dash's world direction, kept after it ends (Celeste's DashDir).
+var _dash_vel := Vector2.ZERO
+var _before_dash := Vector2.ZERO
+var _last_dash := Vector2.ZERO
+## Celeste's AutoJump: after a dash, the var-jump hold and apex gravity act as if the button were held, until
+## landing or a jump.
+var _auto_jump := false
+## Seconds left of DASH_COOLDOWN, and of each button word's DASH_REFILL_COOLDOWN.
+var _dash_cooldown := 0.0
+var _refill_cooldown := {&"JUMP": 0.0, &"DASH": 0.0}
+## Ducking (DUCK_SIZE); whether a pickup made while ducked keeps the duck from starting again until down is
+## let go; and last tick's velocity (the landing check of the ultra).
+var _ducking := false
+var _duck_blocked := false
+## Seconds a grab press is still swallowed after a duck set the carried word down (down + grab sets down,
+## it doesn't pick the word straight back up).
+var _drop_swallow := 0.0
+var _prev_velocity := Vector2.ZERO
+## The fall cap fast fall moves between MAX_FALL and FAST_MAX_FALL.
+var _max_fall := MAX_FALL
+## Super grace left (SUPER_GRACE on the floor), and whether a dash started this tick (the press that starts a
+## dash can't also super it: Celeste's DashUpdate first runs the next frame).
+var _grace := 0.0
+var _dash_fresh := false
+## Dash-attack seconds left (the floor snap's window), and whether the running dash started on the floor.
+var _dash_attack := 0.0
+var _dash_on_floor := false
+var _freeze := 0.0
 var _dash_time := 0.0
 var _digging := false
 var _rise := Vector2.ZERO
@@ -92,7 +218,14 @@ var _glide_with := &""
 var _grounded := false
 var _held := Node2D.new()
 var _layout := {}
+## The tiles grab would take now (empty-handed), outlined.
+var _target: Array[Node2D] = []
 var _sprite := ColorRect.new()
+## The pickup lift: seconds left, where the piece started (from the player), and the velocity the frozen
+## player resumes (null when it isn't frozen).
+var _lift := 0.0
+var _lift_from := Vector2.ZERO
+var _lift_speed: Variant = null
 
 
 func _init() -> void:
@@ -111,14 +244,31 @@ func set_rules(table: RuleTable) -> void:
 	rules = table
 	matter = MatterRules.build(table)
 	gravity = matter.gravity
+	var was := floor_dir
 	floor_dir = Vector2i(0, gravity.y) if gravity.y != 0 else Vector2i(gravity.x, 0)
+	if floor_dir != was:  # the last dash is in world axes: in a turned frame it could read as down-diagonal
+		_last_dash = Vector2.ZERO
 	gravity_direction = Vector2(gravity).normalized()
 	_fit_sprite()
 
 
+## Stands at `feet` at rest, nothing in progress; whatever `carried` holds is drawn in hand.
+func respawn(feet: Vector2) -> void:
+	teleport(feet - Vector2(0, 8))
+	velocity = Vector2.ZERO
+	_set_state(State.NORMAL)
+	_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO; _leaves = []
+	_climb = 0.0; _glide_with = &""; _jumped_with = &""; _directed = false; _no_control = 0.0; _var_time = 0.0
+	_buffer = {&"JUMP": 0.0, &"DASH": 0.0}; _queued = {&"JUMP": 0, &"DASH": 0}; _coyote = 0.0; _remembered = []
+	_layout = words.piece_layout(carried) if words and not carried.is_empty() else {}
+	_held.queue_redraw()
+	respawned.emit()
+
+
 func _fit_sprite() -> void:
+	# position is the box centre
 	_sprite.size = Vector2(body_size)
-	_sprite.position = -_sprite.size / 2.0  # position is the box centre
+	_sprite.position = -_sprite.size / 2.0
 
 
 ## Gravity frame -> world: the frame's down is gravity_frame, its right is that turned a quarter.
@@ -138,16 +288,33 @@ func _walk_axis() -> Vector2:
 	return Vector2(1, 0) if gravity_frame.x == 0.0 else Vector2(0, 1)
 
 
+func _axis(neg: StringName, pos: StringName) -> float:
+	return 0.0 if input_locked else Input.get_axis(neg, pos)
+
+
+func _pressed(action: StringName) -> bool:
+	return not input_locked and Input.is_action_pressed(action)
+
+
+func _just(action: StringName) -> bool:
+	return not input_locked and Input.is_action_just_pressed(action)
+
+
+## Standing on a refill floor in the normal state: where look may start.
+func can_look() -> bool:
+	return _state == State.NORMAL and &"GROUND" in touching()
+
+
 ## The walking keys along _walk_axis.
 func _walk_input() -> float:
 	if gravity_frame.x == 0.0:
-		return Input.get_axis("move_left", "move_right")
-	return Input.get_axis("move_up", "move_down")
+		return _axis("move_left", "move_right")
+	return _axis("move_up", "move_down")
 
 
 ## The held direction keys, in screen axes.
 func _held_dir() -> Vector2:
-	return Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	return Vector2(_axis("move_left", "move_right"), _axis("move_up", "move_down"))
 
 
 ## The refill conditions touched now: GROUND, WALL (pushing into one, or a solid cell in a side column
@@ -174,6 +341,8 @@ func touching() -> Array[StringName]:
 	if world == null:
 		return out
 	var nouns := [NOUNS.get(get_liquid_material())]  # inside the box only liquid stays; powder is knocked out
+	if objects:
+		nouns.append_array(objects.touched_nouns(Rect2(p - half - Vector2.ONE, Vector2(body_size) + Vector2(2, 2))))
 	for y in range(lo.y, hi.y + 1):
 		for x in range(lo.x, hi.x + 1, 1 if y == lo.y or y == hi.y else hi.x - lo.x):
 			nouns.append(NOUNS.get(world.get_material_at(Vector2i(x, y))))
@@ -184,12 +353,29 @@ func touching() -> Array[StringName]:
 
 
 func _physics_process(delta: float) -> void:
+	if not (_state == State.DASH and _freeze >= delta / 2.0):  # Celeste's freeze stops its timers too
+		_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+		_dash_attack = maxf(_dash_attack - delta, 0.0)
+		for b: StringName in _refill_cooldown:
+			_refill_cooldown[b] = maxf(_refill_cooldown[b] - delta, 0.0)
+	if _lift > 0.0:
+		_lift -= delta
+		_held.queue_redraw()
+	if _lift_speed != null:
+		# frozen through the lift; jump and dash presses wait for it, as presses during a dash do
+		for b: StringName in _queued:
+			if _just(b.to_lower()):
+				_queued[b] += 1
+		if _lift > delta / 2.0 and not _just("grab"):  # grab ends it: throw at once
+			velocity = Vector2.ZERO
+			gravity_scale = 0.0
+			return
+		velocity = _lift_speed
+		_lift_speed = null
+		_lift = 0.0
 	var v := velocity
-	if _dash != Vector2.ZERO and _dash_time < delta / 2.0:  # done: the burst stops, a rise resumes
-		if not _digging and not _crumbled:  # a wall met on the last tick still crumbles, once
-			_crumble_front()
-		v = _rise
-		_dash = Vector2.ZERO
+	if _state == State.DASH and _freeze < delta / 2.0 and _dash_time < delta / 2.0:
+		v = _end_dash()
 	if is_in_liquid():
 		var flow := matter.direction_of(get_liquid_material())
 		if flow != Vector2i.ZERO:  # a still liquid gives no buoyancy, only drag
@@ -199,46 +385,165 @@ func _physics_process(delta: float) -> void:
 	if dir != 0.0:
 		facing = int(signf(dir))
 	_no_control = maxf(_no_control - delta, 0.0)
-	# zero G: no walking and no air control, so nothing slows a drift either
-	if gravity != Vector2i.ZERO and _no_control == 0.0 and not (_directed and _fall_speed() < 0.0):
-		var run := RUN_SPEED
-		var fall := v.dot(gravity_frame)
-		if _jumped_with and not _directed and fall < 0.0:
-			# Box2D caps total speed at 960; leave room for the rising jump so it keeps its 72 cells
-			run = minf(run, sqrt(maxf(JUMP_SPEED * JUMP_SPEED - fall * fall, 0.0)))
-		if gravity_frame.x == 0.0:
-			v.x = dir * run
-		else:
-			v.y = dir * run
+	if _state == State.NORMAL:
+		v = _run(v, dir, delta)
 	var touched := touching()
-	if is_on_floor():
+	if is_on_floor() and _state == State.NORMAL:
 		# air-walk follows walking off, not an action carrying the player off
-		_coyote = 0.0 if _dash != Vector2.ZERO or _climb_with else rules.coyote * COYOTE_STEP
+		_coyote = rules.coyote * COYOTE_STEP
 		_remembered = touched
-		_jumped_with = &""
-		_directed = false
+		if v.dot(gravity_frame) >= 0.0:  # landed, not a launch (a jump, or one resuming after a dash)
+			_jumped_with = &""
+			_auto_jump = false
+			_directed = false
+			_var_time = 0.0
 	elif _coyote > 0.0:  # walked off: keep level, and what was underfoot still counts
 		touched = touched + _remembered
 		v -= gravity_frame * v.dot(gravity_frame)
 	velocity = v
+	_grace = SUPER_GRACE if is_on_floor() else maxf(_grace - delta, 0.0)
 	_button(&"JUMP", &"jump", jump_state, touched, delta)
 	_button(&"DASH", &"dash", dash_state, touched, delta)
-	var g := _moves(delta)
+	_place_leaves()
+	var g := 0.0
+	match _state:
+		State.NORMAL:
+			g = _update_normal(delta)
+		State.DASH:
+			g = _update_dash(delta)
+		State.CLIMB:
+			g = _update_climb(delta)
 	_corner_correction(delta)
-	if _coyote > 0.0 and not is_on_floor():
-		g = 0.0
-	if _directed and _fall_speed() < 0.0:
-		g *= DIRECTED_GRAVITY
-	if not _directed and _jumped_with and Input.is_action_pressed(_jumped_with) and absf(_fall_speed()) < APEX_SPEED:
-		g *= APEX_GRAVITY
+	_floor_snap()
+	_ultra()
 	gravity_scale = g
 	if not is_on_floor():
 		_coyote = maxf(_coyote - delta, 0.0)
-	if words and Input.is_action_just_pressed("grab"):
-		_grab_or_release(dir)
+	if words:
+		_drop_swallow = maxf(_drop_swallow - delta, 0.0)
+		if _just("grab") and _drop_swallow <= 0.0:
+			_grab_buffer = BUFFER
+		if _grab_buffer > 0.0:
+			_grab_buffer -= delta
+			if not carried.is_empty() or words.nearest_word(position, GRAB_REACH):
+				_grab_buffer = 0.0
+				_grab_or_release()
+		_update_target()
 	if not carried.is_empty():
 		_held.queue_redraw()  # glow can change while carried
+	_update_duck(delta)  # after grab: down + grab on the same tick sets the word down before ducking
 	_grounded = is_on_floor()
+	_prev_velocity = velocity
+	_dash_fresh = false
+	_fit_sprite()
+
+
+func _set_state(s: State) -> void:
+	if s != State.CLIMB:
+		_climb_with = &""
+	_state = s
+
+
+## Walking along the walk axis: approach RUN_SPEED in the held direction (slower in the air), and bleed
+## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). Zero G has no
+## walking and no air control, so nothing slows a drift either.
+func _run(v: Vector2, dir: float, delta: float) -> Vector2:
+	if gravity == Vector2i.ZERO or _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
+		return v
+	var axis := _walk_axis()
+	var s := v.dot(axis)
+	if _ducking and is_on_floor():  # Celeste's DuckFriction: no walking while ducked
+		return v + axis * (move_toward(s, 0.0, DUCK_FRICTION * delta) - s)
+	var mult := 1.0 if is_on_floor() else AIR_MULT
+	var rate := RUN_REDUCE if absf(s) > RUN_SPEED and signf(s) == dir else RUN_ACCEL
+	return v + axis * (move_toward(s, dir * RUN_SPEED * run_scale, rate * mult * delta) - s)
+
+
+## NORMAL's vertical: the var-jump hold, apex gravity, the fall cap (the glide's while gliding, raised by fast fall) and the
+## air-walk. Returns the gravity scale for this tick (Box2D adds the gravity after it).
+func _update_normal(delta: float) -> float:
+	if _glide_with and ((is_on_floor() and not _grounded) or not _pressed(_glide_with)):
+		_glide_with = &""
+	var g := 1.0
+	var held := _auto_jump or (_jumped_with != &"" and _pressed(_jumped_with))
+	if is_on_ceiling():
+		_var_time = 0.0  # a bumped head ends the hold, or it would pin the player to the ceiling
+	if _var_time > 0.0:
+		if held or _var_auto:
+			velocity += gravity_frame * (minf(_fall_speed(), _var_speed) - _fall_speed())
+			g = 0.0
+		else:
+			_var_time = 0.0
+		_var_time -= delta
+	if g > 0.0 and held and absf(_fall_speed()) < APEX_SPEED:
+		g = APEX_GRAVITY
+	var fast := _down_held() and _fall_speed() >= MAX_FALL - 1.0
+	_max_fall = move_toward(_max_fall, FAST_MAX_FALL if fast else MAX_FALL, FAST_MAX_ACCEL * delta)
+	# fast fall never pushes the total past Box2D's cap, which would trim the speed across gravity too
+	var across := to_frame(velocity).x
+	var cap := GLIDE_FALL if _glide_with else minf(_max_fall, sqrt(maxf(MAX_SPEED * MAX_SPEED - across * across, 0.0)))
+	var room := cap - _fall_speed()
+	if room < 0.0:
+		velocity += gravity_frame * room
+	# this tick's gravity adds at most what is left below the cap
+	g = minf(g, maxf(room, 0.0) / (get_world_node().body_gravity * delta))
+	if _coyote > 0.0 and not is_on_floor():
+		g = 0.0
+	return g
+
+
+## DASH: hold still through the freeze, then move at the burst velocity (a dig at DIG_SPEED), boring (DIG)
+## or crumbling what it meets. Gravity is off; _physics_process ends it.
+func _update_dash(delta: float) -> float:
+	if _freeze >= delta / 2.0:
+		_freeze -= delta
+		velocity = Vector2.ZERO
+		return 0.0
+	if _digging:  # the rest of the bore, every tick: powder falling into it would stop the player
+		_bore(_dash * DIG_SPEED * _dash_time)
+	elif not _crumbled:
+		_crumble_front()
+	if not _digging:
+		_dash_corner()
+	velocity = _dash * DIG_SPEED if _digging else _dash_vel
+	_dash_time -= delta
+	return 0.0
+
+
+## The dash is over: the velocity it leaves (Celeste's DashCoroutine end). Sideways or up it carries on at
+## END_DASH_SPEED, its rise at END_DASH_UP_MULT of that; down it keeps its speed; AutoJump starts. A dig, or
+## any dash in zero G, stops. A paused rise, or a jump queued behind the dash, resumes on top, holding its
+## full height unless the button is still held.
+func _end_dash() -> Vector2:
+	if not _digging and not _crumbled:  # a wall met on the last tick still crumbles, once
+		_crumble_front()
+	_set_state(State.NORMAL)
+	var end := Vector2.ZERO
+	if gravity != Vector2i.ZERO and not _digging:
+		var f := to_frame(_dash)
+		if f.y <= 0.0:
+			f *= END_DASH_SPEED
+			if f.y < 0.0:
+				f.y *= END_DASH_UP_MULT
+			end = to_world(f)
+		else:
+			end = _dash_vel  # a corner slip just before the end must not stop the fall
+		_auto_jump = true
+	if _rise != Vector2.ZERO:
+		_var_auto = not (_jumped_with and _pressed(_jumped_with))
+	_dash = Vector2.ZERO
+	return end + _rise
+
+
+## CLIMB: move with the held direction along the surface, gravity off, until the time runs out, the button
+## is let go or the surface is lost.
+func _update_climb(delta: float) -> float:
+	if _climb <= 0.0 or not _pressed(_climb_with) or not _beside_surface():
+		_set_state(State.NORMAL)
+		return _update_normal(delta)
+	_climb -= delta
+	velocity = _held_dir() * CLIMB_SPEED
+	return 0.0
 
 
 ## Speed along gravity: negative while rising.
@@ -250,12 +555,27 @@ func _fall_speed() -> float:
 ## the button runs, and one charge is spent if at least one of them started.
 func _button(name: StringName, input: StringName, state: ButtonState, touched: Array[StringName], delta: float) -> void:
 	var b := rules.button(name)
-	state.refill(b, touched)
-	if Input.is_action_just_pressed(input):
+	if _refill_cooldown[name] <= 0.0:
+		state.refill(b, touched)
+	var pressed := _just(input)
+	if _state == State.DASH and (b.actions.has(&"DASH") or b.actions.has(&"DIG")):
+		# a dash pressed during a dash waits, unbuffered, and fires once it ends: mashing chains every
+		# charge left, none lost
+		if pressed:
+			_queued[name] = mini(_queued[name] + 1, state.charges)
+		return
+	if pressed:
+		if _buffer[name] > 0.0:
+			_buffer[name] = BUFFER  # already waiting for a charge: the new press only refreshes it
+		else:
+			_queued[name] += 1
+	if _queued[name] > 0 and _buffer[name] <= 0.0:
+		_queued[name] -= 1
+		_queued[name] = mini(_queued[name], maxi(state.charges - 1, 0))  # never more than can still fire
 		_buffer[name] = BUFFER
 	if _buffer[name] <= 0.0:
 		return
-	if state.charges == 0:
+	if state.charges == 0 or (_dash_cooldown > 0.0 and b.actions.has(&"DASH")):
 		_buffer[name] -= delta
 		return
 	_buffer[name] = 0.0
@@ -274,17 +594,20 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 		&"JUMP":
 			return _jump(b, input)
 		&"DASH":
-			_burst(_aim(b), DASH_LEN)
+			_dash_cooldown = DASH_COOLDOWN
+			_refill_cooldown[StringName(String(input).to_upper())] = DASH_REFILL_COOLDOWN
+			_start_dash(_dash_aim(b), false)
 			return true
 		&"DIG":
-			_burst(_aim(b), DIG_LEN)
-			_digging = true
+			_start_dash(_aim(b), true)
 			return true
 		&"CLIMB":
 			if not _beside_surface():
 				return false
 			_climb += CLIMB_TIME
 			_climb_with = input
+			if _state == State.NORMAL:
+				_state = State.CLIMB
 			return true
 		&"GLIDE":
 			_glide_with = input
@@ -302,21 +625,144 @@ func _jump(b: ButtonRules, input: StringName) -> bool:
 		away = -_touched_side()
 		if away == Vector2.ZERO:
 			return false
+	_dash_attack = 0.0  # Celeste's jumps end the dash attack, and with it the floor snap
+	if (_state == State.DASH and not _digging and b.direction == Vector2.ZERO and gravity != Vector2i.ZERO
+			and not _dash_fresh and (_super() or _wallbounce())):
+		_jumped_with = input
+		_directed = false
+		_var_speed = velocity.dot(gravity_frame)
+		_var_auto = false
+		_auto_jump = false
+		_grace = 0.0
+		return true
 	_jumped_with = input
 	_directed = b.direction != Vector2.ZERO
 	var jv: Vector2
 	if _directed:
-		jv = to_world(b.direction) * JUMP_SPEED
+		jv = to_world(b.direction) * DIRECTED_JUMP_SPEED
 		_no_control = DIRECTED_NO_CONTROL
 	else:
-		# zero horizontal at launch: the rise uses Box2D's full 960 speed cap, and air control
-		# returns up to RUN_SPEED as the rise slows
 		jv = away * JUMP_SPEED
-	if _dash != Vector2.ZERO:  # the dash still owns velocity this tick; the jump starts when it ends
+	_var_time = VAR_JUMP_TIME if gravity != Vector2i.ZERO else 0.0
+	_var_speed = jv.dot(gravity_frame)
+	_var_auto = false
+	_auto_jump = false
+	if _state == State.DASH:  # the dash owns velocity; the jump starts when it ends
 		_rise = jv
-	else:
-		velocity = jv
+		return true
+	if _state == State.CLIMB:
+		_set_state(State.NORMAL)
+	# Celeste keeps the run speed through a jump; the launch replaces only the part along the jump
+	var keep := velocity - gravity_frame * velocity.dot(gravity_frame) if not _directed and gravity != Vector2i.ZERO else Vector2.ZERO
+	velocity = keep + jv
 	return true
+
+
+## Celeste's SuperJump, from a sideways dash on the floor or within super grace (needing room to stand, as
+## CanUnDuck); a hyper when ducked. True if it fired; the dash is over.
+func _super() -> bool:
+	if to_frame(_dash).y != 0.0 or not (is_on_floor() or _grace > 0.0) or (_ducking and not _can_stand()):
+		return false
+	var side := _walk_axis() * facing * SUPER_JUMP_H
+	var up := -gravity_frame * JUMP_SPEED
+	if _ducking:
+		side *= DUCK_SUPER_X
+		up *= DUCK_SUPER_Y
+		_unduck()
+	velocity = side + up
+	_var_time = VAR_JUMP_TIME
+	_leave_dash()
+	return true
+
+
+## Celeste's SuperWallJump, from a straight-up dash beside a wall (the right one first, as Celeste checks).
+## True if it fired; the dash is over.
+func _wallbounce() -> bool:
+	if to_frame(_dash) != Vector2(0, -1):
+		return false
+	var world := get_world_node()
+	for side: float in [1.0, -1.0]:
+		var at := global_position + to_world(Vector2(WALL_JUMP_CHECK * side, 0))
+		if world.probe_boxes([at], [Vector2(body_size)], BLOCKS)[0] == 1:
+			velocity = to_world(Vector2(-side * SUPER_WALL_JUMP_H, -SUPER_WALL_JUMP_SPEED))
+			_var_time = SUPER_WALL_VAR_TIME
+			_leave_dash()
+			return true
+	return false
+
+
+## Celeste's dash corner correction (OnCollideH, OnCollideV), on a burst tick. Sideways and blocked where this
+## tick's move ends (Celeste corrects mid-move; a tick later would stall a tick): on the floor where the duck
+## box fits there, duck under; else shift 1..DASH_CORNER cells along gravity (down first) to where it and the
+## move's end are clear. Down onto a floor, for a dash not started on one:
+## shift 1..DASH_CORNER cells sideways (the side it leans first) to clear air with no floor under it.
+func _dash_corner() -> void:
+	var world := get_world_node()
+	var size := Vector2(body_size)
+	var f := to_frame(_dash_vel)
+	var at := global_position
+	var centres := PackedVector2Array()
+	if f.y == 0.0 and f.x != 0.0:
+		var ahead := to_world(Vector2(f.x * get_physics_process_delta_time(), 0))
+		if world.probe_boxes([at + ahead], [size], BLOCKS)[0] == 0:
+			return
+		var duck_at := at + gravity_frame * DUCK_DROP + ahead
+		if (is_on_floor() and not _ducking
+				and world.probe_boxes([duck_at], [Vector2(_turned(DUCK_SIZE))], BLOCKS)[0] == 0):
+			_duck()
+			return
+		for i in range(1, DASH_CORNER + 1):
+			for s: float in [1.0, -1.0]:
+				var o := gravity_frame * i * s
+				centres.append_array([at + o, at + o + ahead])
+	elif f.y > 0.0 and not _dash_on_floor:
+		if world.probe_boxes([at + gravity_frame], [size], BLOCKS)[0] == 0:
+			return
+		var sides: Array[float] = []
+		if f.x <= 0.0:
+			sides.append(-1.0)
+		if f.x >= 0.0:
+			sides.append(1.0)
+		for s in sides:
+			for i in range(1, DASH_CORNER + 1):
+				var o := to_world(Vector2(i * s, 0))
+				centres.append_array([at + o, at + o + gravity_frame])
+	if centres.is_empty():
+		return
+	var sizes := PackedVector2Array()
+	sizes.resize(centres.size())
+	sizes.fill(size)
+	var blocked := world.probe_boxes(centres, sizes, BLOCKS)
+	for k in range(0, blocked.size(), 2):
+		if blocked[k] == 0 and blocked[k + 1] == 0:
+			teleport(centres[k] if f.y == 0.0 else centres[k + 1])
+			return
+
+
+## Celeste's dash floor snap: within the dash-attack window after a sideways dash, in the air and not rising,
+## a floor within DASH_FLOOR_SNAP cells pulls the player down onto it.
+func _floor_snap() -> void:
+	if (_dash_attack <= 0.0 or _digging or gravity == Vector2i.ZERO or is_on_floor() or _fall_speed() < 0.0
+			or to_frame(_last_dash).y != 0.0):
+		return
+	var centres := PackedVector2Array()
+	for k in range(1, DASH_FLOOR_SNAP + 2):
+		centres.append(global_position + gravity_frame * k)
+	var sizes := PackedVector2Array()
+	sizes.resize(centres.size())
+	sizes.fill(Vector2(body_size))
+	var blocked := get_world_node().probe_boxes(centres, sizes, BLOCKS)
+	for k in DASH_FLOOR_SNAP:
+		if blocked[k] == 0 and blocked[k + 1] == 1:
+			teleport(centres[k])
+			return
+
+
+## Ends the running dash for a super or wallbounce: none of _end_dash's carry, and no paused rise resumes.
+func _leave_dash() -> void:
+	_set_state(State.NORMAL)
+	_dash = Vector2.ZERO
+	_rise = Vector2.ZERO
 
 
 ## The side of the 1-cell ring around the hitbox a solid, powder or body touches, as a world direction;
@@ -335,7 +781,7 @@ func _touched_side() -> Vector2:
 	return Vector2.ZERO
 
 
-## Dash, dig and blink direction in world axes: the rule's (gravity frame), else the held one (screen),
+## Dig and blink direction in world axes: the rule's (gravity frame), else the held one (screen),
 ## else facing; then the dominant axis, ties horizontal.
 func _aim(b: ButtonRules) -> Vector2:
 	if b.direction != Vector2.ZERO:
@@ -346,18 +792,139 @@ func _aim(b: ButtonRules) -> Vector2:
 	return _dominant(d)
 
 
+## Celeste's dash slide on landing (OnCollideV), the ultra: landing while the last dash pointed down-diagonal,
+## during it or after, goes DASH_SLIDE_MULT faster sideways and ducks. The last dash turns sideways, so once;
+## landed mid-dash, the dash's end then leaves a sideways END_DASH_SPEED.
+func _ultra() -> void:
+	var f := to_frame(_last_dash)
+	if (gravity == Vector2i.ZERO or _digging or not is_on_floor() or _grounded or f.x == 0.0 or f.y <= 0.0
+			or to_frame(_prev_velocity).y <= 0.0):
+		return
+	_last_dash = to_world(Vector2(signf(f.x), 0))
+	velocity = to_world(Vector2(to_frame(velocity).x * DASH_SLIDE_MULT, 0))
+	if _state == State.DASH:
+		_dash = _last_dash
+		_dash_vel = to_world(Vector2(to_frame(_dash_vel).x * DASH_SLIDE_MULT, 0))
+		velocity = _dash_vel
+	_duck()
+
+
+## Starts a duck: the hitbox shrinks, feet kept.
+func _duck() -> void:
+	if _ducking:
+		return
+	hitbox_size = DUCK_SIZE
+	teleport(global_position + gravity_frame * DUCK_DROP)
+	_ducking = true
+
+
+## Whether the standing box fits at the player's standing centre moved by `offset` (Celeste's CanUnDuck).
+## Unlike _fit it never moves the player.
+func _can_stand(offset := Vector2.ZERO) -> bool:
+	var world := get_world_node()
+	var at := global_position + offset - gravity_frame * DUCK_DROP
+	return world == null or world.probe_boxes([at], [Vector2(_turned(STAND_SIZE))], BLOCKS)[0] == 0
+
+
+## Stands up if the standing box fits; true if it did.
+func _unduck() -> bool:
+	if not _can_stand():
+		return false
+	hitbox_size = STAND_SIZE
+	teleport(global_position - gravity_frame * DUCK_DROP)
+	_ducking = false
+	return true
+
+
+## Celeste's ducking rules (NormalUpdate, Update): holding down on the floor ducks; letting go stands up where
+## there is room, and stuck and still it slides out towards room; falling in the air stands up.
+func _update_duck(delta: float) -> void:
+	var down := _down_held()
+	if not down:
+		_duck_blocked = false
+	if not _ducking:
+		# carrying, only straight down ducks (and drops): down-diagonal stays a throw
+		var straight := carried.is_empty() or _held_dir() == Vector2(floor_dir)
+		if (down and straight and _state == State.NORMAL and is_on_floor() and _fall_speed() >= 0.0
+				and _lift <= 0.0 and not _duck_blocked):
+			if not carried.is_empty():  # Celeste's Drop: only this duck, not a dash slide's or an ultra's
+				_set_down()
+				_drop_swallow = BUFFER
+			_duck()
+		return
+	if is_on_floor() and gravity != Vector2i.ZERO:
+		if _state != State.NORMAL or down or _unduck() or absf(to_frame(velocity).x) > 0.01:
+			return
+		var across := gravity_frame.orthogonal()
+		for i in range(DUCK_CORRECT, 0, -1):
+			for side: float in [1.0, -1.0]:
+				if _can_stand(across * i * side):
+					teleport(global_position + across * side * DUCK_CORRECT_SLIDE * delta)
+					return
+	elif gravity == Vector2i.ZERO or _fall_speed() > 0.0:
+		_unduck()
+
+
+## Sets the carried piece down beside the player, on the facing side.
+func _set_down() -> void:
+	var piece := carried
+	carried = []
+	_held.queue_redraw()
+	var side := _walk_axis() * facing
+	words.release(piece, position + side * _flush(side), Vector2.ZERO)
+
+
+## Dash direction in world axes, in 8 directions (Celeste): the rule's (gravity frame), else the held one
+## (screen), else facing.
+func _dash_aim(b: ButtonRules) -> Vector2:
+	if b.direction != Vector2.ZERO:
+		return to_world(b.direction)
+	var d := _held_dir()
+	return d.normalized() if d != Vector2.ZERO else _walk_axis() * facing
+
+
 static func _dominant(d: Vector2) -> Vector2:
 	return Vector2(signf(d.x), 0) if absf(d.x) >= absf(d.y) else Vector2(0, signf(d.y))
 
 
-## Starts a dash of `length` cells along world `d` (not digging). Falling and drift stop; a rise against
-## gravity (a jump fired by the same press) waits until the dash ends: Box2D's 960 cap won't take both.
-func _burst(d: Vector2, length: float) -> void:
-	_rise = gravity_frame * minf((velocity - d * velocity.dot(d)).dot(gravity_frame), 0.0)
-	_dash = d * DASH_SPEED
-	_dash_time = length / DASH_SPEED
-	_digging = false
+## Starts a dash (or a dig) along world `d`. Falling and drift stop; a rise against gravity is paused and
+## resumes when the dash ends, as does the rest of its var-jump hold (DASH doesn't count it down).
+func _start_dash(d: Vector2, dig: bool) -> void:
+	if _state != State.DASH:
+		_rise = gravity_frame * minf((velocity - d * velocity.dot(d)).dot(gravity_frame), 0.0)
+	_before_dash = velocity
+	_dash_fresh = true
+	_dash_on_floor = is_on_floor()
+	_set_state(State.DASH)
+	_dash = d
+	_freeze = DASH_FREEZE
+	_dash_time = DIG_TIME if dig else DASH_TIME
+	_digging = dig
 	_crumbled = false
+	if not dig:
+		_last_dash = d
+		_begin_burst()
+
+
+## Sets up the dash's burst (Celeste's DashCoroutine start; the player holds still through the freeze, so
+## this runs when the dash starts): DASH_SPEED along it, keeping a faster speed across gravity that already
+## went its way (beforeDashSpeed), and facing its sideways part.
+func _begin_burst() -> void:
+	var v := to_frame(_dash * DASH_SPEED)
+	var before := to_frame(_before_dash).x
+	if signf(before) == signf(v.x) and absf(before) > absf(v.x):
+		v.x = before
+	var f := to_frame(_dash)
+	if is_on_floor() and f.x != 0.0 and f.y > 0.0:  # Celeste's dash slide: sideways, faster, ducked
+		_dash = to_world(Vector2(signf(f.x), 0))
+		_last_dash = _dash
+		v = Vector2(v.x * DASH_SLIDE_MULT, 0)
+		_duck()
+	_dash_vel = to_world(v)
+	_dash_attack = DASH_ATTACK_TIME
+	var side := to_frame(_dash).x
+	if side != 0.0:
+		facing = int(signf(to_world(Vector2(side, 0)).dot(_walk_axis())))
 
 
 ## Clears the cells the rules let DIG bore (powder and ice, WEAK matter) in the box the hitbox sweeps
@@ -368,8 +935,11 @@ func _bore(offset: Vector2) -> void:
 	var powder := {}
 	for m: PixelMaterial in world.material_set.materials:
 		powder[m.get_material_name()] = m.material_class == PixelMaterial.CLASS_POWDER
-	var size := Vector2(body_size)
-	var box := Rect2(global_position - size / 2.0, size).merge(Rect2(global_position + offset - size / 2.0, size))
+	# ducked, it still bores the standing box (feet on the same floor), so the tunnel can be walked out of
+	var size := Vector2(_turned(STAND_SIZE)) if _ducking else Vector2(body_size)
+	var at := global_position - gravity_frame * DUCK_DROP if _ducking else global_position
+	var box := Rect2(at - size / 2.0, size).merge(Rect2(at + offset - size / 2.0, size))
+	box = box.grow(-0.01)  # float drift over the burst's ticks must not reach a cell past the end
 	for y in range(floori(box.position.y), ceili(box.end.y)):
 		for x in range(floori(box.position.x), ceili(box.end.x)):
 			var cell := Vector2i(x, y)
@@ -447,38 +1017,12 @@ func _blink(d: Vector2) -> bool:
 	return true
 
 
-## Runs this tick of the dash, climb or glide in progress; returns the gravity scale it leaves.
-func _moves(delta: float) -> float:
-	_place_leaves()
-	if _dash != Vector2.ZERO:
-		if _digging:  # the rest of the bore, every tick: powder falling into it would stop the player
-			_bore(_dash * _dash_time)
-		elif not _crumbled:
-			_crumble_front()
-		velocity = _dash
-		_dash_time -= delta
-		return 0.0
-	if _climb_with and (_climb <= 0.0 or not Input.is_action_pressed(_climb_with)):
-		_climb_with = &""
-	if _climb_with and _beside_surface():
-		_climb -= delta
-		velocity = _held_dir() * CLIMB_SPEED
-		return 0.0
-	if _glide_with and ((is_on_floor() and not _grounded) or not Input.is_action_pressed(_glide_with)):
-		_glide_with = &""
-	if _glide_with:
-		var room := GLIDE_FALL - _fall_speed()
-		if room < 0.0:
-			velocity += gravity_frame * room
-		# this tick's gravity adds at most what is left below GLIDE_FALL
-		return clampf(room / (get_world_node().body_gravity * delta), 0.0, 1.0)
-	return 1.0
-
-
 ## A dash or dig knocks loose the word it runs into.
 func _on_hit(other: Object, _point: Vector2, _normal: Vector2, _speed: float) -> void:
-	if _dash != Vector2.ZERO and other is Word and words:
+	if _state == State.DASH and other is Word and words:
 		words.knock(other)
+	if _state == State.DASH and other is Crate and objects:
+		objects.break_crate(other)
 
 
 ## Rising into a ceiling that blocks only the outer CORNER cells of the head: slide out sideways.
@@ -504,26 +1048,42 @@ func _corner_correction(delta: float) -> void:
 			return
 
 
-func _grab_or_release(dir: float) -> void:
+## Towards the floor held: grab takes one word, not its group.
+func _down_held() -> bool:
+	return _held_dir().dot(gravity_frame) > 0.0
+
+
+func _grab_or_release() -> void:
 	if carried.is_empty():
 		var w := words.nearest_word(position, GRAB_REACH)
 		if w:
-			carried = words.grab(w, dir == 0.0)
+			_lift_from = w.global_position - global_position
+			carried = words.grab(w, not _down_held())
+			if _ducking:  # down + grab is made ducked: the pickup stands up, and holding down doesn't re-duck
+				_unduck()
+				_duck_blocked = true
 			_layout = words.piece_layout(carried)
+			_lift = LIFT_TIME
+			if _state == State.NORMAL:
+				_lift_speed = velocity
+				velocity = Vector2.ZERO
+				gravity_scale = 0.0
+			_target = []
 			_held.queue_redraw()
+		return
+	var held := _held_dir()
+	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
+		_set_down()
 		return
 	var piece := carried
 	carried = []
 	_held.queue_redraw()
-	var held := _held_dir()
-	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
-		var side := _walk_axis() * facing
-		words.release(piece, position + side * _flush(side), Vector2.ZERO)
-		return
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
 	if aim.y == 0.0:
-		aim.y = -1.0  # sideways throws arc at 45 degrees
+		aim = Vector2(aim.x * THROW_SIDE.x, THROW_SIDE.y)
+		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
+			velocity -= to_world(Vector2(aim.x, 0)) * THROW_RECOIL
 	elif aim.y < 0.0 and aim.x != 0.0:
 		aim = Vector2(aim.x * cos(UP_DIAGONAL), -sin(UP_DIAGONAL))  # up-diagonals fly steeper
 	# a word thrown down from above the head would hit the player, so it starts below the feet (and
@@ -551,6 +1111,29 @@ func _carry_offset() -> Vector2:
 	return up * (_flush(up) + reach)
 
 
+## The tiles grab would take: the nearest word in reach with its group (unless anchored), or alone while
+## towards the floor is held. None while carrying.
+func _update_target() -> void:
+	var target: Array[Node2D] = []
+	var w := words.nearest_word(position, GRAB_REACH) if carried.is_empty() else null
+	if w:
+		target.append(w)
+		var group := words.group_of(w)
+		if not _down_held() and not words.is_fixed_group(group):
+			for t: Node2D in group:
+				if t != w:
+					target.append(t)
+	if target != _target or not target.is_empty():  # redrawn every tick in reach: the words move
+		_target = target
+		_held.queue_redraw()
+
+
 func _draw_held() -> void:
+	for t in _target:
+		var rect := Rect2(t.global_position - global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE)
+		_held.draw_rect(rect.grow(2.0), OUTLINE, false, 1.0)
+	var at := _carry_offset()
+	if _lift > 0.0:  # swinging up from where it lay
+		at = _lift_from.lerp(at, ease(1.0 - _lift / LIFT_TIME, -3.0))
 	for w: Word in carried:
-		Word.draw_tile(_held, _carry_offset() + _layout[w], String(w.text), w.glowing, false)
+		Word.draw_tile(_held, at + _layout[w], String(w.text), w.glowing, false)

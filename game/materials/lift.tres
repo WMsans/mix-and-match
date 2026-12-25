@@ -1,0 +1,9 @@
+[gd_resource type="PixelMaterial" format=3]
+
+[resource]
+name = &"lift"
+material_class = 1
+density = 3.0
+color = Color(0.3, 0.45, 0.65, 1)
+collision_solid = true
+light_opacity = 1.0

@@ -1,4 +1,4 @@
-[gd_resource type="PixelMaterial" format=3]
+[gd_resource type="PixelMaterial" format=3 uid="uid://1djihljnot43"]
 
 [resource]
 name = &"lava"

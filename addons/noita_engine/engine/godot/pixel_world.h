@@ -69,6 +69,9 @@ class PixelWorld : public Node2D {
 	int generator_threads = 2;
 	int max_inserts_per_frame = 16;
 	Vector2i active_radius = Vector2i(8, 5);
+	// Image arenas: when it has an area, exactly these cells simulate (instead of active_radius) and
+	// bodies run unless paused; a zero-size rect = off.
+	Rect2i active_cells;
 	int loaded_margin = 3;
 	int discard_hysteresis = 2;
 	// Lighting settings: all live, read every lit frame.
@@ -101,7 +104,7 @@ class PixelWorld : public Node2D {
 	float body_gravity = 600.0f;  // cells/s^2
 	// material_set, generator, world_seed, worker_threads, generator_threads,
 	// max_inserts_per_frame, max_particles, body_gravity, arena, arena_image, arena_palette and
-	// arena_border are read once in _ready (set them before adding the node to the tree); load_radius, follow_target, simulating, active_radius, loaded_margin and
+	// arena_border are read once in _ready (set them before adding the node to the tree); load_radius, follow_target, simulating, active_radius, active_cells, loaded_margin and
 	// discard_hysteresis are live.
 
 	MaterialTable table;
@@ -214,6 +217,8 @@ class PixelWorld : public Node2D {
 	void hide_light_overlay();
 	void free_light_overlay();
 	void reset_light_stats();
+	// The static boxes a grid query with p_mask moving p_dir (world space) treats as solid cells.
+	Walls walls(int p_mask, const Vector2 &p_dir) const;
 
 protected:
 	static void _bind_methods();
@@ -239,6 +244,8 @@ public:
 
 	void set_active_radius(const Vector2i &p_value) { active_radius = p_value; }
 	Vector2i get_active_radius() const { return active_radius; }
+	void set_active_cells(const Rect2i &p_value) { active_cells = p_value; }
+	Rect2i get_active_cells() const { return active_cells; }
 
 	void set_loaded_margin(int p_value) { loaded_margin = p_value; }
 	int get_loaded_margin() const { return loaded_margin; }
@@ -385,6 +392,27 @@ public:
 	int crumble(const Vector2i &p_position, int p_radius);
 	// Sets the temperature (degrees C) of every loaded non-air, non-body cell in the rect.
 	void set_temperature_rect(const Rect2i &p_rect, int p_temperature);
+	// Rectangles of cells, for snapshots and moving blocks. Call between ticks.
+	// The rect's Cells, row-major, 8 bytes each; unloaded cells read as zeroed air and every
+	// stamp (sim scratch) reads 0, so set_cells then get_cells gives back the same bytes.
+	PackedByteArray get_cells(const Rect2i &p_rect) const;
+	// Writes get_cells data back, marking the chunks dirty and waking them; false (nothing
+	// written) when the size does not match the rect or a material id is unknown. Unloaded cells
+	// are skipped.
+	bool set_cells(const Rect2i &p_rect, const PackedByteArray &p_data);
+	// Moves every `p_material` cell in the rect one cell along `p_step` (a unit vector), keeping
+	// its temperature and flags; cells left behind become air. Powder, liquid and gas in the way
+	// are thrown out as particles from the first free cell above. False, nothing changed, when
+	// a destination is unloaded or holds a solid cell that is not moving with the block.
+	bool move_cells(const Rect2i &p_rect, const StringName &p_material, const Vector2i &p_step);
+	// A Box2D wall over the rect that bodies meet and cells pass (a grate); id >= 0, or -1 for
+	// an empty rect or before _ready. A non-zero p_pass_dir lets bodies through travelling that
+	// way: a body touches it only while its centre is past the box's far edge in p_pass_dir.
+	// raycast, sweep_boxes and probe_boxes with RAY_SOLID see it as solid cells (a ray hit with
+	// an empty "material"); a one-way box only for a ray or sweep moving against or across
+	// p_pass_dir, never for a probe.
+	int add_static_box(const Rect2i &p_rect, const Vector2i &p_pass_dir);
+	void remove_static_box(int p_id);
 	// Hits on terrain carry "position", "material", "normal" (cells) and a null "collider";
 	// hits on a body carry the body as "collider" and the exact "point".
 	Dictionary raycast(const Vector2 &p_from, const Vector2 &p_to, int p_mask = RAY_SOLID | RAY_POWDER | RAY_BODIES) const;

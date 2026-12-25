@@ -165,7 +165,7 @@ func test_word_thrown_float_coasts() -> bool:
 	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS FLOAT"]))
 	await T.frames(tree, 5)
 	var start := w.global_position
-	_throw(ms, w, Vector2(946, 0))
+	_throw(ms, w, Vector2(Player.THROW_SPEED, 0))
 	await T.frames(tree, 400)
 	var d := w.global_position.x - start.x
 	return d >= 120.0 and d <= 160.0 and absf(w.global_position.y - start.y) < 2.0
@@ -193,7 +193,7 @@ func test_thrown_word_crumbles_weak() -> bool:
 	await T.frames(tree, 5)
 	var zone := Rect2i(84, 40, 40, 40)
 	var before := _count(ms.world, zone, &"rock")
-	_throw(ms, w, Vector2(946, 0))
+	_throw(ms, w, Vector2(Player.THROW_SPEED, 0))
 	await T.frames(tree, 60)
 	return before - _count(ms.world, zone, &"rock") > 20
 

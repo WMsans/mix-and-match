@@ -130,7 +130,8 @@ void Simulator::tick() {
 	// 1. Publish what last tick marked, then start collecting this tick's marks. This has to
 	// be a full pass first: a mark written while simulating must not run in the same tick.
 	// A sleeping chunk (outside the active rect) instead drops `cur` and keeps `next`, so its
-	// accumulated marks survive until it wakes; an empty `cur` also skips it below.
+	// accumulated marks survive until it wakes; an empty `cur` also skips it below. A chunk
+	// only partly inside the active cells runs the inside part of `next` and keeps all of it.
 	int chunks_active = 0;
 	grid.for_each_chunk([&](Chunk& c) {
 		if (active_rect && !active_rect->contains(c.coord)) {
@@ -139,6 +140,21 @@ void Simulator::tick() {
 		}
 		++chunks_active;
 		c.cur = c.next;
+		if (active_cells) {
+			const int ox = c.coord.x * CHUNK, oy = c.coord.y * CHUNK;
+			const int x0 = std::max(0, active_cells->x0 - ox), y0 = std::max(0, active_cells->y0 - oy);
+			const int x1 = std::min(CHUNK - 1, active_cells->x1 - ox), y1 = std::min(CHUNK - 1, active_cells->y1 - oy);
+			if (x0 > 0 || y0 > 0 || x1 < CHUNK - 1 || y1 < CHUNK - 1) {
+				// ponytail: border chunks rescan their inside part every tick; split DirtyRect if it shows in sim_ms
+				DirtyRect& r = c.cur;
+				r.x0 = std::max(r.x0, x0);
+				r.y0 = std::max(r.y0, y0);
+				r.x1 = std::min(r.x1, x1);
+				r.y1 = std::min(r.y1, y1);
+				if (r.x1 < r.x0 || r.y1 < r.y0) r.reset();
+				return;  // `next` stays: its marks outside the cells wait for them to be active
+			}
+		}
 		c.next.reset();
 	});
 

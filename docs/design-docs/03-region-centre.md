@@ -29,7 +29,7 @@ Gameplay design only (no worldbuilding, story, names, or tone). Faithfully follo
    - **Restart** rewinds the current room's matter, room words, and room sentences to how they were on entry; changes in other rooms persist (`01-gdd.md §6`).
 6. **Core Seal Exclusivity (`CORE-1`):** The three Core seals are bedrock-banded plugs that yield only to their designated global processes (`02-world.md §2.15`): `ROCK` (`ROCK IS WEAK` + impact, or `ROCK IS SAND`), `ICE` (`ICE IS WATER`), and `WOOD` (`WOOD IS HOT`).
 7. **Movement & Geometry Constants (proposal):**
-   - Hitbox `8×16`; word `16×8` (upright); comfortable throw `~140c`; run speed `480c/s`; gravity `6400c/s²`. 45° ramps are walkable; no jump fires inside a `16c` crawlway.
+   - Hitbox `8×16`; word `16×8` (upright); comfortable throw `~140c`; run speed `200c/s`; gravity `1800c/s²` (Celeste-style timing; distances unchanged). 45° ramps are walkable; no jump fires inside a `16c` crawlway.
    - **Buttons combine counts, needs, and normalized fire direction (`01-gdd.md §3.6`):**
       - `JUMP IS n`: `n` charges per refill (numbers add). Standard jump = `72c` rise, `144c` level reach per charge.
       - **Button-direction normalization:** Direction sentences on buttons (`JUMP IS dir`, `DASH IS dir`) add as vectors to determine the **launch direction**, then normalize to unit length (so `UP + DOWN = 0` reverts to the default angled jump arc, `UP + LEFT` fires at 45°, and stacking `JUMP IS UP` twice does **not** multiply jump height).

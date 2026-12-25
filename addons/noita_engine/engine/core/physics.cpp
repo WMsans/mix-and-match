@@ -24,7 +24,7 @@ int handle_of(b2BodyId id) { return (int)(reinterpret_cast<intptr_t>(b2Body_GetU
 b2Filter body_filter(const BodyProps& props, int handle) {
 	b2Filter filter = {};
 	filter.categoryBits = CAT_BODY;
-	filter.maskBits = props.body_collision ? CAT_BODY : 0;
+	filter.maskBits = CAT_BOX | (props.body_collision ? CAT_BODY : 0);
 	// Collision needs both directions: terrain masks CAT_BODY only, so a body that drops
 	// CAT_TERRAIN from its own mask never meets it.
 	if (props.terrain_collision) filter.maskBits |= CAT_TERRAIN;
@@ -69,6 +69,7 @@ PhysicsWorld::PhysicsWorld(WorldGrid& grid, float gravity) : grid(grid), gravity
 	// so a body can't step into a chunk whose shapes were never built (960 cells/s).
 	def.maximumLinearSpeed = BODY_SHAPE_MARGIN / PHYSICS_DT;
 	world = b2CreateWorld(&def);
+	b2World_SetPreSolveCallback(world, pre_solve, pre_continuous, nullptr);
 }
 
 PhysicsWorld::~PhysicsWorld() { b2DestroyWorld(world); }
@@ -290,9 +291,10 @@ b2BodyId PhysicsWorld::body_id(int handle) const {
 	return has_body(handle) ? bodies[(size_t)handle]->id : b2_nullBodyId;
 }
 
-// Its own chunk is loaded and active, and every chunk its AABB + margin touches is loaded,
+// Not paused, its own chunk is loaded and active, and every chunk its AABB + margin touches is loaded,
 // so it never steps next to ground that has no shapes.
 bool PhysicsWorld::wants_enabled(const Body& body) const {
+	if (body.props.paused) return false;
 	const b2Vec2 p = b2Body_GetPosition(body.id);
 	const ChunkCoord own = chunk_of((int)std::floor(p.x), (int)std::floor(p.y));
 	if (!grid.find(own)) return false;
@@ -693,6 +695,69 @@ b2JointId PhysicsWorld::add_weld(int a, int b, float x, float y, const WeldParam
 void PhysicsWorld::remove_joint(b2JointId joint) {
 	if (b2Joint_IsValid(joint)) b2DestroyJoint(joint);
 }
+
+int PhysicsWorld::add_static_box(int x, int y, int w, int h, int pass_x, int pass_y) {
+	auto box = std::make_unique<StaticBox>();
+	*box = {b2_nullBodyId, (float)x, (float)y, (float)(x + w), (float)(y + h), pass_x, pass_y};
+	b2BodyDef bd = b2DefaultBodyDef();
+	bd.position = {x + w * 0.5f, y + h * 0.5f};
+	box->id = b2CreateBody(world, &bd);
+	b2ShapeDef sd = b2DefaultShapeDef();
+	sd.material.friction = TERRAIN_FRICTION;
+	sd.filter.categoryBits = CAT_BOX;
+	sd.filter.maskBits = CAT_BODY;
+	sd.userData = box.get();
+	sd.enablePreSolveEvents = pass_x != 0 || pass_y != 0;
+	const b2Polygon square = b2MakeBox(w * 0.5f, h * 0.5f);
+	b2CreatePolygonShape(box->id, &sd, &square);
+	boxes.push_back(std::move(box));
+	return (int)boxes.size() - 1;
+}
+
+void PhysicsWorld::remove_static_box(int id) {
+	if (id < 0 || (size_t)id >= boxes.size() || !boxes[(size_t)id]) return;
+	const b2BodyId box = boxes[(size_t)id]->id;
+	// Box2D leaves what rested on it asleep in mid-air.
+	std::vector<b2ContactData> contacts((size_t)b2Body_GetContactCapacity(box));
+	const int n = b2Body_GetContactData(box, contacts.data(), (int)contacts.size());
+	for (int i = 0; i < n; ++i)
+		for (b2ShapeId shape : {contacts[i].shapeIdA, contacts[i].shapeIdB})
+			if (b2Body_GetType(b2Shape_GetBody(shape)) == b2_dynamicBody) b2Body_SetAwake(b2Shape_GetBody(shape), true);
+	b2DestroyBody(box);
+	boxes[(size_t)id].reset();
+}
+
+Walls PhysicsWorld::walls(float dx, float dy) const {
+	Walls out;
+	const bool moving = dx != 0 || dy != 0;
+	for (const auto& box : boxes) {
+		if (!box) continue;
+		const bool one_way = box->pass_x != 0 || box->pass_y != 0;
+		if (one_way && !(moving && dx * box->pass_x + dy * box->pass_y <= 0)) continue;
+		out.push_back({(int)box->x0, (int)box->y0, (int)box->x1 - 1, (int)box->y1 - 1});
+	}
+	return out;
+}
+
+// Only box shapes have user data and pre-solve events, so one of a and b is a box.
+bool PhysicsWorld::box_keeps(b2ShapeId a, b2ShapeId b) {
+	const StaticBox* box = static_cast<const StaticBox*>(b2Shape_GetUserData(a));
+	b2ShapeId other = b;
+	if (!box) {
+		box = static_cast<const StaticBox*>(b2Shape_GetUserData(b));
+		other = a;
+	}
+	if (!box) return true;
+	const b2Vec2 c = b2Body_GetPosition(b2Shape_GetBody(other));
+	return (box->pass_x == 0 && box->pass_y == 0) || (box->pass_x > 0 && c.x > box->x1) ||
+	       (box->pass_x < 0 && c.x < box->x0) || (box->pass_y > 0 && c.y > box->y1) || (box->pass_y < 0 && c.y < box->y0);
+}
+
+void PhysicsWorld::pre_solve(b2ShapeId a, b2ShapeId b, b2Manifold* manifold, void*) {
+	if (!box_keeps(a, b)) manifold->pointCount = 0;
+}
+
+bool PhysicsWorld::pre_continuous(b2ShapeId a, b2ShapeId b, b2Pos, b2Vec2, void*) { return box_keeps(a, b); }
 
 std::vector<int> PhysicsWorld::take_left_world() {
 	std::vector<int> out;

@@ -13,6 +13,8 @@ const KIND_COLORS := {
 	"lift": Color(0.8, 0.4, 0.9),
 	"crate": Color(0.6, 0.8, 0.3),
 	"spring": Color(0.2, 0.9, 0.5),
+	"crusher": Color(1.0, 0.25, 0.25),
+	"grate": Color(0.6, 0.6, 0.7),
 	"light": Color(1.0, 0.95, 0.6),
 }
 
@@ -152,6 +154,10 @@ static func _apply_markers(room: Room, grid: Array, x0: int, y0: int, x1: int, y
 			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), node.size), "~")
 		elif node is RoomCrate:
 			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), node.size), "%")
+		elif node is RoomCrusher:
+			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), node.size), "v")
+		elif node is RoomGrate:
+			_mark_rect(grid, cols, rows, x0, y0, x1, y1, scale, Rect2i(Vector2i(node.position), node.size), "#")
 		elif node is RoomSpring:
 			_mark_block(grid, cols, rows, x0, y0, x1, y1, scale, Vector2i(node.position), "^")
 		elif node is RoomLight:
@@ -286,6 +292,10 @@ static func _kind_of(node: Node) -> String:
 		return "crate"
 	if node is RoomSpring:
 		return "spring"
+	if node is RoomCrusher:
+		return "crusher"
+	if node is RoomGrate:
+		return "grate"
 	if node is RoomLight:
 		return "light"
 	return ""
@@ -303,6 +313,10 @@ static func _node_rect(node: Node) -> Rect2:
 		return Rect2(p, Vector2((node as RoomLift).size))
 	if node is RoomCrate:
 		return Rect2(p, Vector2((node as RoomCrate).size))
+	if node is RoomCrusher:
+		return Rect2(p, Vector2((node as RoomCrusher).size))
+	if node is RoomGrate:
+		return Rect2(p, Vector2((node as RoomGrate).size))
 	return Rect2(p - Vector2(4, 4), Vector2(8, 8))
 
 

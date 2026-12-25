@@ -33,7 +33,7 @@ NE Sand introduces no bespoke material sub-types, no copy-keyed "bouncing" slots
    - **`X HAS Y`:** When `X` is destroyed (broken, dug, burned), it leaves `Y` behind—paying off twice in NE: `CRATE HAS SAND` in `NE-13` (burying a `224c` crusher trench) and `ROCK HAS SAND` in `SL-4b` (burying a crusher trench beneath a `ROCK` lintel to reach the `NE-08` hatch chimney).
 5. **Movement & Geometry Constants:**
    - **Canonical directed jump:** **`100c` per charge** (`200c` with `JUMP IS 2 + UP`, aligned with Centre v13 and NW; supersedes `HANDOFF.md`'s single `108c` impulse).
-   - Hitbox `8×16`; word `16×8` (upright, never rotates); comfortable throw `~140c`; gravity `6400c/s²`.
+   - Hitbox `8×16`; word `16×8` (upright, never rotates); comfortable throw `~140c`; gravity `1800c/s²`.
 6. **Homing, Restart & Off-Screen Pause:**
    - Words lost in crushers or deep sand burial (`NE-05`), or carried on death (`SL-1a★`), home immediately (`01-gdd.md §3.1`). Word homing and global rule updates are instant even while off-screen rooms pause simulation (`01-gdd.md §5`).
    - Room Restart rewinds the current room's matter, room words, and room sentences to entry state while keeping changes in other rooms (`01-gdd.md §6`).

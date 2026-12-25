@@ -23,6 +23,16 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 const KNOCK_SPEED := 150.0
 ## A thrown word stops counting as thrown below this speed.
 const THROWN_SPEED := 20.0
+## A thrown word flies like Celeste's Theo crystal, its numbers scaled by 200/90 (the player's run): no
+## gravity for THROW_FLOAT, then AIR_DRAG on the speed across gravity (half while rising) and half gravity
+## while slower than APEX_SPEED along it.
+const THROW_FLOAT := 0.1
+const AIR_DRAG := 780.0
+const APEX_SPEED := 67.0
+## It hops off a floor hit faster than BOUNCE_SPEED with FLOOR_BOUNCE of the speed; a wall returns WALL_BOUNCE.
+const BOUNCE_SPEED := 310.0
+const FLOOR_BOUNCE := 0.6
+const WALL_BOUNCE := 0.4
 ## A knocked word can't snap until its centre is farther than this from where it was knocked.
 const KNOCK_CLEAR := 4.0
 ## Farthest a released piece is moved to find free space.
@@ -84,6 +94,10 @@ func add_slot(top_left: Vector2) -> WordSlot:
 	add_child(s)
 	_slots.append(s)
 	return s
+
+
+func slots() -> Array[WordSlot]:
+	return _slots
 
 
 func tiles() -> Array[Node2D]:
@@ -148,6 +162,11 @@ static func _print_diff(old: PackedStringArray, now: PackedStringArray) -> void:
 
 # --- snapping --------------------------------------------------------------------------------
 
+## Links and parses now what the next tick's snap pass would: for words just put in place.
+func snap_now() -> void:
+	_snap_pass()
+
+
 func _snap_pass() -> void:
 	_changed = false
 	_caught.clear()
@@ -181,8 +200,24 @@ func _snap_pass() -> void:
 	for t in live:
 		if t is Word and t.knocked_at != null and _pos(t).distance_to(t.knocked_at) > KNOCK_CLEAR:
 			t.knocked_at = null
-		if t is Word and t.thrown and t.get_mass() > 0.0 and t.linear_velocity.length() < THROWN_SPEED:
-			t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
+		if t is Word and t.thrown:
+			if t.get_mass() > 0.0 and t.linear_velocity.length() < THROWN_SPEED:
+				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
+			else:
+				_fly(t, get_physics_process_delta_time())
+
+
+## One tick of a thrown word's flight (see THROW_FLOAT). A weightless one just coasts.
+func _fly(w: Word, delta: float) -> void:
+	var d := w.gravity_direction
+	if d == Vector2.ZERO:
+		return
+	var v := w.linear_velocity
+	var along := v.dot(d)
+	var across := v - d * along
+	w.linear_velocity = d * along + across.move_toward(Vector2.ZERO, AIR_DRAG * (0.5 if along < 0.0 else 1.0) * delta)
+	w.float_time -= delta
+	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < APEX_SPEED else 1.0
 
 
 func _bucket(buckets: Dictionary, p: Vector2) -> Array:
@@ -381,20 +416,21 @@ func piece_layout(piece: Array[Word]) -> Dictionary:
 ## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits.
 func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 	var layout := piece_layout(piece)
-	var at := _free_spot(layout.values(), centre)
+	var at := free_spot(layout.values(), centre)
 	for w in piece:
 		add_child(w)
 		w.global_position = at + layout[w]
 		w.carried = false
 		w.thrown = velocity != Vector2.ZERO
 		# a body joins on its next physics frame; velocity set before that is lost
+		w.float_time = THROW_FLOAT
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
 
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`.
 ## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
-func _free_spot(offsets: Array, centre: Vector2) -> Vector2:
+func free_spot(offsets: Array, centre: Vector2) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
 			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
@@ -413,8 +449,23 @@ func _free_spot(offsets: Array, centre: Vector2) -> Vector2:
 	return centre
 
 
-func _on_hit(other: Object, point: Vector2, _normal: Vector2, speed: float, struck: Word) -> void:
+func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struck: Word) -> void:
 	if other == null:
 		word_hit_terrain.emit(struck, point, speed)
+	if struck.thrown and not other is Word:
+		_bounce(struck, normal, speed)
 	if other is Word and other.thrown and speed >= KNOCK_SPEED:
 		_knocks.append([struck, other])
+
+
+## A thrown word meeting a surface (`normal` points into it) at `speed`: a hard landing hops back up, a wall
+## sends it back, a ceiling just stops it (Celeste's Theo).
+func _bounce(w: Word, normal: Vector2, speed: float) -> void:
+	var down := normal.dot(w.gravity_direction)
+	var keep := 0.0
+	if down > 0.7 and speed > BOUNCE_SPEED:
+		keep = FLOOR_BOUNCE
+	elif absf(down) < 0.3:
+		keep = WALL_BOUNCE
+	if keep > 0.0:
+		w.linear_velocity -= normal * (w.linear_velocity.dot(normal) + speed * keep)

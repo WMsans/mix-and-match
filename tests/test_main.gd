@@ -217,3 +217,151 @@ func test_c01_gravity_is_down() -> bool:
 	var ok := _expect(main.player.gravity, Vector2i(0, 1), "player gravity")
 	main.free()
 	return ok
+
+
+func test_doors_and_lifts_become_sliders() -> bool:
+	var dir := "user://lv/main_sliders"
+	Fixture.write_valid(dir)
+	Fixture.edit_room(dir, "B", func(room: Room) -> void:
+		var door := RoomDoor.new()
+		door.name = "Door"
+		door.size = Vector2i(4, 8)
+		door.position = Vector2(30, 10)
+		room.add_child(door))
+	var main := _start(dir)
+	var systems := main.find_children("*", "ObjectSystem", true, false)
+	var sliders: Array[ObjectSlider] = []
+	if systems.size() == 1:
+		sliders = systems[0].sliders()
+	var ok := (_expect(sliders.size(), 1, "sliders")
+		and _expect(sliders[0].rect, Rect2i(158, 10, 4, 8), "world rect")
+		and _expect([sliders[0].kind, sliders[0].room], [&"DOOR", &"B"], "kind and room")
+		and _expect(main.world.get_material_at(Vector2i(158, 10)), &"door", "door cells"))
+	main.free()
+	return ok
+
+
+## The whole game boots on the step 4 play-test rooms with every system on.
+func test_step4_boots() -> bool:
+	var main := _start("res://playtest/step4")
+	var label: Label = main.find_children("*", "Label", true, false)[0]
+	await _frames(60)
+	var ok := (_expect(label.text, "", "errors label")
+		and _expect(main.tracker.map.room_at(main.player.global_position), &"S4-01", "player room")
+		and _expect(main.find_children("*", "ObjectSystem", true, false).size(), 1, "ObjectSystems"))
+	main.free()
+	return ok
+
+
+func _bridge(main: Node) -> ObjectSlider:
+	for s: ObjectSlider in main.find_children("*", "ObjectSystem", true, false)[0].sliders():
+		if s.room == &"S4-06":
+			return s
+	return null
+
+
+## S4-06 pit: with no LIFT IS UP the bridge lift stays down under the crusher. A player carrying UP
+## (home: the S4-05 slot) who falls in dies, UP goes home, LIFT IS UP forms, and the bridge rises.
+func test_step4_die_holding_up_raises_the_bridge() -> bool:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	var words: WordSystem = main.tracker.words
+	var up: Word = null
+	for t in words.tiles():
+		if t is Word and t.text == &"UP" and t.home_room == &"S4-05":
+			up = t
+	var bridge := _bridge(main)
+	main.player.teleport(Vector2(4 * 480 + 101, 204))  # beside the slot (home 93,196)
+	Input.action_press("grab")
+	await _frames(3)
+	Input.action_release("grab")
+	await _frames(2)
+	var held: bool = main.player.carried == [up] and not words.rules.describe().has("LIFT IS UP")
+	main.player.teleport(Vector2(5 * 480 + 60, 232))  # S4-06 floor, west of the pit
+	await _frames(60)
+	var idle: bool = bridge.rect.position.y == 252
+	main.player.teleport(Vector2(5 * 480 + 220, 236))  # into the pit: the crusher kills
+	await _frames(90)
+	var ok := (_expect(held, true, "UP in hand, rule open")
+		and _expect(idle, true, "bridge idle without LIFT IS UP")
+		and _expect(main.player.carried.is_empty(), true, "hands empty")
+		and _expect(words.rules.describe().has("LIFT IS UP"), true, "LIFT IS UP re-formed")
+		and _expect(up.global_position.distance_to(Homing.home_centre(up)) < 3.0, true, "UP at home: %s" % up.global_position)
+		and _expect(bridge.rect.position.y, 240, "bridge up")
+		and _expect(main.tracker.map.room_at(main.player.global_position), &"S4-06", "respawned in S4-06"))
+	main.free()
+	return ok
+
+
+## The slider in isolation (rules built by hand, so S4-05's standing LIFT IS UP* is not in the table):
+## LIFT IS DOWN brings a risen lift back. With UP also standing the sum is zero and the lift stays put.
+func test_step4_lift_down_in_isolation_and_net_zero() -> bool:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	var objects: ObjectSystem = main.find_children("*", "ObjectSystem", true, false)[0]
+	var lift: ObjectSlider = null
+	for s in objects.sliders():
+		if s.room == &"S4-03":
+			lift = s
+	main.player.teleport(Vector2(2 * 480 + 20, 232))
+	var up := Sentence.new()
+	up.subject = &"LIFT"
+	up.op = &"IS"
+	up.value = &"UP"
+	up.live = true
+	var down := Sentence.new()
+	down.subject = &"LIFT"
+	down.op = &"IS"
+	down.value = &"DOWN"
+	down.live = true
+	objects.apply(RuleTable.build([up] as Array[Sentence]))
+	await _frames(120)
+	var risen: bool = lift.rect.position.y == 130
+	objects.apply(RuleTable.build([up, down] as Array[Sentence]))
+	await _frames(60)
+	var stays: bool = lift.rect.position.y == 130
+	objects.apply(RuleTable.build([down] as Array[Sentence]))
+	await _frames(120)
+	var ok := (_expect(risen, true, "lift rose") and _expect(stays, true, "UP and DOWN cancel: the lift stays")
+		and _expect(lift.rect.position.y, 240, "DOWN alone brings it back"))
+	main.free()
+	return ok
+
+
+## Drives the real player with input from S4-03's west entrance to S4-04: hold right, hop when on the floor
+## (the jump is held through the rise). `lift_frozen` clears the object rules so the lift never leaves the
+## floor and the stairs alone must do it. Boot state otherwise: S4-05's LIFT IS UP* is formed.
+func _drive_s4_03(lift_frozen: bool) -> int:
+	var main := _start("res://playtest/step4")
+	await _frames(5)
+	if lift_frozen:
+		main.find_children("*", "ObjectSystem", true, false)[0].apply(RuleTable.build([]))
+	main.player.teleport(Vector2(2 * 480 + 20, 232))
+	Input.action_press("move_right")
+	var reached := -1
+	var held := 0
+	for i in 900:
+		await tree.physics_frame
+		if main.player.is_on_floor():
+			held += 1
+			if held % 12 < 8:
+				Input.action_press("jump")
+			else:
+				Input.action_release("jump")
+		elif main.player.velocity.y > 0:
+			Input.action_release("jump")
+		if main.tracker.map.room_at(main.player.global_position) == &"S4-04":
+			reached = i
+			break
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	main.free()
+	return reached
+
+
+func test_step4_stairs_lead_to_the_ledge_and_next_room() -> bool:
+	return _expect(await _drive_s4_03(false) >= 0, true, "reached S4-04 from boot state")
+
+
+func test_step4_stairs_need_no_lift() -> bool:
+	return _expect(await _drive_s4_03(true) >= 0, true, "reached S4-04 with the lift down")

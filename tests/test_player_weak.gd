@@ -65,7 +65,7 @@ func test_dig_sand_not_weak() -> bool:
 func test_dig_products_behind() -> bool:
 	var player := await _dig(["JUMP IS 1", "JUMP IS DIG", "ROCK IS WEAK", "ROCK HAS WATER"])
 	var world := player.get_world_node()
-	var edge := int(player.position.x) + player.body_size.x / 2  # the hitbox's front edge
+	var edge := roundi(player.position.x) + player.body_size.x / 2  # the hitbox's front edge
 	var behind := _count(world, Rect2i(256, 100, edge - 256 - 1, 100), &"water")
 	var ahead := _count(world, Rect2i(edge, 100, 200, 100), &"water")
 	return behind > 0 and ahead == 0
@@ -100,7 +100,7 @@ func test_dash_crumbles_weak() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"])
 	var world := player.get_world_node()
 	await _b._hold([&"dash"], 2)
-	await Fixture.frames(tree, 12)
+	await Fixture.frames(tree, 16)
 	# a ragged hole 16 across centred at the wall's face, half of it in the wall (the rest is floor and air)
 	var gone := WALL.get_area() - _count(world, WALL, &"rock")
 	return gone >= 60 and gone <= 150 and world.get_material_at(Vector2i(258, 192)) == &"air" \
@@ -111,16 +111,16 @@ func test_dash_no_crumble_without_weak() -> bool:
 	var player := await _setup(["DASH IS 1", "DASH IS DASH"])
 	var world := player.get_world_node()
 	await _b._hold([&"dash"], 2)
-	await Fixture.frames(tree, 12)
+	await Fixture.frames(tree, 16)
 	return _count(world, WALL, &"rock") == WALL.get_area()
 
 
-## A dash that first meets the wall on its last tick (a 24-cell gap) still crumbles it, once.
+## A dash that first meets the wall on its last tick (a 75-cell gap) still crumbles it, once.
 func test_dash_crumbles_weak_on_last_tick() -> bool:
-	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"], 228.0)
+	var player := await _setup(["DASH IS 1", "DASH IS DASH", "ROCK IS WEAK"], 177.0)
 	var world := player.get_world_node()
 	await _b._hold([&"dash"], 2)
-	await Fixture.frames(tree, 12)
+	await Fixture.frames(tree, 16)
 	var gone := WALL.get_area() - _count(world, WALL, &"rock")
 	return gone >= 60 and gone <= 150 and world.get_material_at(Vector2i(258, 192)) == &"air"
 

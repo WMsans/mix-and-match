@@ -1,0 +1,393 @@
+extends RefCounted
+# Doors and lifts: blocks of cells that ObjectSystem slides, eased, along their axis.
+
+const Fixture := preload("res://tests/world_fixture.gd")
+
+const W := 320
+const H := 256
+const FLOOR_Y := 232
+
+var tree: SceneTree
+var world: PixelWorld
+var objects: ObjectSystem
+var words: WordSystem
+var player: Player
+
+
+## W x H arena with a rock floor from FLOOR_Y down; `paint` draws more. Sets `world`, `words` and
+## `objects`, and `player` (centred at `player_at`) when `player_at` isn't zero.
+func _setup(paint: Callable = Callable(), player_at := Vector2.ZERO) -> void:
+	var img := Fixture.image(W, H)
+	img.fill_rect(Rect2i(0, FLOOR_Y, W, H - FLOOR_Y), Fixture.ROCK)
+	if paint.is_valid():
+		paint.call(img)
+	player = Player.new() if player_at != Vector2.ZERO else null
+	var follow: Node2D = player if player else Node2D.new()
+	follow.position = player_at if player else Vector2(W / 2.0, H / 2.0)
+	world = Fixture.make(tree, img, follow)
+	words = WordSystem.new()
+	words.world = world
+	tree.root.add_child(words)
+	objects = ObjectSystem.new()
+	objects.world = world
+	objects.words = words
+	objects.player = player
+	tree.root.add_child(objects)
+
+
+## The rules plus GRAVITY IS DOWN (none means zero G: water and sand would hang still).
+func _rules(lines: Array[String]) -> void:
+	var all := lines.duplicate()
+	all.append("GRAVITY IS DOWN")
+	var t := Fixture.table(all)
+	world.set_matter_rules(MatterRules.build(t).materials.merged(ObjectRules.build(t).cell_rules()))
+	objects.apply(t)
+	if player:
+		player.rules = t
+
+
+func _lift(pos: Vector2i, track := Vector2i(-120, 0), bolted := false, room := &"A") -> ObjectSlider:
+	return objects.add_slider(&"LIFT", Rect2i(pos, Vector2i(32, 8)), RoomObject.Axis.V, bolted, track, room)
+
+
+func _count(rect: Rect2i, mat: StringName) -> int:
+	var n := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if world.get_material_at(Vector2i(x, y)) == mat:
+				n += 1
+	return n
+
+
+func _expect(actual: Variant, expected: Variant, what: String) -> bool:
+	if actual == expected:
+		return true
+	printerr("%s: expected %s, got %s" % [what, expected, actual])
+	return false
+
+
+func test_ease_profile() -> bool:
+	var s := 0.0
+	var rising := true
+	for i in 60:
+		var next := ObjectSlider.next_speed(s, 1000.0, 1.0 / 60.0)
+		rising = rising and next >= s
+		s = next
+	return (rising and is_equal_approx(s, 135.0)
+		and ObjectSlider.next_speed(135.0, 4.0, 1.0 / 60.0) <= sqrt(2160.0) + 0.01
+		and ObjectSlider.next_speed(135.0, 0.0, 1.0 / 60.0) == 0.0)
+
+
+func test_add_slider_fills_rect() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200))
+	return (_expect(_count(Rect2i(100, 200, 32, 8), &"lift"), 256, "lift cells")
+		and _expect(objects.sliders(), [lift] as Array[ObjectSlider], "sliders")
+		and _expect(lift.material, &"lift", "material") and _expect(lift.home, Vector2i(100, 200), "home"))
+
+
+func test_lift_moves_to_track_end() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200))
+	_rules(["LIFT IS UP"])
+	var max_step := 0
+	var last := 0
+	for i in 180:
+		await tree.physics_frame
+		max_step = maxi(max_step, absi(lift.offset() - last))
+		last = lift.offset()
+	return (_expect(lift.offset(), -120, "offset") and _expect(lift.speed, 0.0, "speed")
+		and _expect(lift.rect, Rect2i(100, 80, 32, 8), "rect")
+		and _expect(_count(Rect2i(100, 80, 32, 8), &"lift"), 256, "lift cells at the end")
+		and _expect(_count(Rect2i(100, 88, 32, 120), &"lift"), 0, "no lift cells left behind")
+		and _expect(max_step <= 3, true, "cells per tick %d" % max_step))
+
+
+func test_lift_ignores_other_axis() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200))
+	_rules(["LIFT IS LEFT"])
+	await Fixture.frames(tree, 60)
+	return _expect(lift.offset(), 0, "offset") and _expect(lift.rect, Rect2i(100, 200, 32, 8), "rect")
+
+
+func test_net_zero_stays() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200))
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 40)
+	_rules(["LIFT IS UP", "LIFT IS DOWN"])
+	var mid := lift.offset()
+	await Fixture.frames(tree, 30)
+	return (_expect(mid < 0 and mid > -120, true, "mid-way %d" % mid)
+		and _expect(lift.offset(), mid, "offset") and _expect(lift.speed, 0.0, "speed"))
+
+
+func test_bolted_never_moves() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200), Vector2i(-120, 0), true)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 60)
+	return _expect(lift.offset(), 0, "offset") and _expect(_count(lift.rect, &"lift"), 256, "cells")
+
+
+func test_trackless_door_slides_until_blocked() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 120)
+	return (_expect(door.offset(), -40, "offset") and _expect(door.rect.position.x, 160, "x")
+		and _expect(_count(Rect2i(160, FLOOR_Y - 32, 8, 32), &"door"), 256, "door cells flush with the wall")
+		and _expect(world.get_material_at(Vector2i(159, FLOOR_Y - 16)), &"rock", "wall intact"))
+
+
+func test_wide_door_scans_its_whole_width() -> bool:
+	# 100 wide: the scan runs in 64-wide pieces; the blocker is over the second piece only
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, 150, 10, 10), Fixture.ROCK))
+	var door := objects.add_slider(&"DOOR", Rect2i(50, 200, 100, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	_rules(["DOOR IS UP"])
+	await Fixture.frames(tree, 2)
+	var planned := door.target  # move_cells would stop it at the rock anyway, but not eased
+	await Fixture.frames(tree, 120)
+	return _expect(planned, -40, "target") and _expect(door.offset(), -40, "offset")
+
+
+func test_door_holds_water() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(32, FLOOR_Y - 80, 8, 80), Fixture.ROCK)  # left wall
+		img.fill_rect(Rect2i(40, FLOOR_Y - 50, 60, 50), Fixture.WATER))
+	var door := objects.add_slider(&"DOOR", Rect2i(100, FLOOR_Y - 64, 8, 64), RoomObject.Axis.V, false, Vector2i(-64, 0), &"A")
+	var outside := Rect2i(108, 0, W - 108, FLOOR_Y)
+	await Fixture.frames(tree, 120)
+	var held := _count(outside, &"water")
+	_rules(["DOOR IS UP"])
+	await Fixture.frames(tree, 120)
+	return (_expect(held, 0, "water outside while closed") and _expect(door.offset(), -64, "offset")
+		and _expect(_count(outside, &"water") > 200, true, "water flowed out"))
+
+
+func test_door_pushes_sand() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(160, FLOOR_Y - 10, 20, 10), Fixture.SAND))
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var all := Rect2i(0, 0, W, H)
+	var sand := _count(all, &"sand")
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 240)
+	return (_expect(door.offset(), -60, "offset") and _expect(sand, 200, "sand before")
+		and _expect(_count(all, &"sand"), sand, "sand after"))
+
+
+func test_room_paused_slider_waits() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200))
+	objects.current_room = &"B"
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 30)
+	var paused := lift.offset()
+	objects.current_room = &"A"
+	await Fixture.frames(tree, 30)
+	return _expect(paused, 0, "offset while paused") and _expect(lift.offset() < 0, true, "moves in its room")
+
+
+func test_door_is_water_goes() -> bool:
+	_setup()
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	_rules(["DOOR IS WATER", "DOOR IS LEFT"])
+	await Fixture.frames(tree, 120)
+	return (_expect(_count(Rect2i(0, 0, W, H), &"door"), 0, "door cells")
+		and _expect(_count(Rect2i(0, 0, W, H), &"water") > 0, true, "water")
+		and _expect(door.gone, true, "gone"))
+
+
+func test_lift_without_track_stays() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200), Vector2i.ZERO)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 60)
+	return _expect(lift.offset(), 0, "offset")
+
+
+func test_lift_carries_player() -> bool:
+	_setup(Callable(), Vector2(116, 192))  # standing on the lift's top, row 200
+	var lift := _lift(Vector2i(100, 200))
+	_rules([])
+	await Fixture.frames(tree, 10)
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 180)
+	return (_expect(lift.offset(), -120, "lift offset")
+		and _expect(absf(player.position.y - 72.0) <= 0.5, true, "player y %.2f" % player.position.y)
+		and _expect(absf(player.position.x - 116.0) <= 1.0, true, "player x %.2f" % player.position.x)
+		and _expect(player.is_on_floor(), true, "on the lift"))
+
+
+func test_lift_carries_word_sideways() -> bool:
+	_setup()
+	var lift := objects.add_slider(&"LIFT", Rect2i(150, 200, 32, 8), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var word := words.add_word(&"ROCK", Vector2(158, 192), &"A")  # centre (166, 196), on the lift
+	_rules([])
+	await Fixture.frames(tree, 20)
+	var x0 := word.position.x
+	_rules(["LIFT IS LEFT"])
+	await Fixture.frames(tree, 180)
+	return (_expect(lift.offset(), -60, "lift offset")
+		and _expect(absf(word.position.x - (x0 - 60.0)) <= 1.0, true, "word x %.2f from %.2f" % [word.position.x, x0])
+		and _expect(absf(word.position.y - 196.0) <= 1.0, true, "word y %.2f" % word.position.y))
+
+
+func test_door_pushes_word() -> bool:
+	_setup()
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var word := words.add_word(&"ROCK", Vector2(176, FLOOR_Y - 8), &"A")  # box x 176..192, 8 short of the door
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 240)
+	# the door ends at x 140; the word flush against it
+	return (_expect(door.offset(), -60, "door offset")
+		and _expect(absf(word.position.x - 132.0) <= 1.0, true, "word x %.2f" % word.position.x))
+
+
+func test_pinned_word_stops_door() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var word := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
+	_rules(["DOOR IS LEFT"])
+	var deepest := INF
+	for i in 180:
+		await tree.physics_frame
+		deepest = minf(deepest, word.position.x - 8.0)
+	return (_expect(deepest > 159.9, true, "word left edge %.2f (rock at < 160)" % deepest)
+		and _expect(door.rect.position.x >= 176 and door.rect.position.x <= 178, true, "door x %d" % door.rect.position.x))
+
+
+func test_door_crushes_player() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK), Vector2(164, FLOOR_Y - 8))  # against the wall
+	objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var crushed := [0]
+	objects.player_crushed.connect(func() -> void: crushed[0] += 1)
+	_rules([])
+	await Fixture.frames(tree, 10)
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 120)
+	return _expect(crushed[0], 1, "crushed")
+
+
+func test_jump_needs_door() -> bool:
+	_setup(Callable(), Vector2(250, FLOOR_Y - 8))  # on the rock floor
+	objects.add_slider(&"DOOR", Rect2i(100, 200, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	_rules(["JUMP IS 1", "JUMP NEEDS DOOR"])
+	await Fixture.frames(tree, 10)
+	var on_rock := player.jump_state.charges
+	player.teleport(Vector2(116, 192))  # onto the door
+	await Fixture.frames(tree, 10)
+	return _expect(on_rock, 0, "charges on rock") and _expect(player.jump_state.charges, 1, "charges on the door")
+
+
+func test_chain_pinned_words_stop_door() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(140, FLOOR_Y - 64, 20, 64), Fixture.ROCK))  # wall, right face at x 160
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var b := words.add_word(&"ROCK", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176, against the wall
+	var a := words.add_word(&"SAND", Vector2(180, FLOOR_Y - 8), &"A")  # box x 180..196, 4 short of b
+	_rules(["DOOR IS LEFT"])
+	var deepest := INF
+	var overlap := -INF
+	for i in 180:
+		await tree.physics_frame
+		deepest = minf(deepest, minf(a.position.x, b.position.x) - 8.0)
+		overlap = maxf(overlap, (b.position.x + 8.0) - (a.position.x - 8.0))
+	return (_expect(deepest > 159.9, true, "leftmost word edge %.2f (rock at < 160)" % deepest)
+		and _expect(overlap <= 1.0, true, "words overlap %.2f" % overlap)
+		and _expect(door.rect.position.x >= 192 and door.rect.position.x <= 194, true, "door x %d" % door.rect.position.x))
+
+
+func test_chain_pushes_two_words() -> bool:
+	_setup()
+	var door := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i(-60, 0), &"A")
+	var b := words.add_word(&"ROCK", Vector2(140, FLOOR_Y - 8), &"A")  # box x 140..156
+	var a := words.add_word(&"SAND", Vector2(160, FLOOR_Y - 8), &"A")  # box x 160..176
+	_rules(["DOOR IS LEFT"])
+	await Fixture.frames(tree, 240)
+	# the door ends at x 140: a flush against it (centre 132), b flush against a (centre 116)
+	return (_expect(door.offset(), -60, "door offset")
+		and _expect(absf(a.position.x - 132.0) <= 1.0, true, "a x %.2f" % a.position.x)
+		and _expect(absf(b.position.x - 116.0) <= 1.0, true, "b x %.2f" % b.position.x))
+
+
+## A lift rising under a drop grate (passable downward only): the word riding it stops under the grate.
+func test_lift_rider_stays_below_drop_grate() -> bool:
+	_setup()
+	var grate := Rect2i(90, 120, 60, 4)  # rows 120-123, a 66-cell ride over the word
+	objects.add_grate(grate, true, &"A")
+	_lift(Vector2i(100, 200))
+	var word := words.add_word(&"ROCK", Vector2(108, 192), &"A")  # on the lift's top, row 200
+	_rules([])
+	await Fixture.frames(tree, 20)
+	_rules(["LIFT IS UP"])
+	var highest := INF
+	for i in 180:
+		await tree.physics_frame
+		highest = minf(highest, word.position.y - Word.SIZE.y / 2.0)
+	var lift: ObjectSlider = objects.sliders()[0]
+	return (_expect(highest >= grate.end.y - 0.5, true, "word top reached %.2f (grate ends at %d)" % [highest, grate.end.y])
+		and _expect(lift.rect.position.y, grate.end.y + 8, "lift stops a word's height under the grate")
+		and _expect(absf(word.position.y - (lift.rect.position.y - 4.0)) <= 0.5, true, "word y %.2f rides the lift top %d" % [word.position.y, lift.rect.position.y]))
+
+
+## A body resting on a lift rides it UP to the track end, on its top all the way (gravity never sinks it
+## into the lift's cells while their collider lags).
+func _rides_up(body: PixelRigidBody, half: float) -> bool:
+	var lift: ObjectSlider = objects.sliders()[0]
+	_rules([])
+	await Fixture.frames(tree, 20)
+	_rules(["LIFT IS UP"])
+	var worst := 0.0
+	for i in 180:
+		await tree.physics_frame
+		var gap := body.position.y - (lift.rect.position.y - half)
+		if absf(gap) > absf(worst):
+			worst = gap
+	return (_expect(lift.offset(), -120, "lift offset")
+		and _expect(absf(body.position.y - (80.0 - half)) <= 0.5, true, "body y %.2f on the lift top 80" % body.position.y)
+		and _expect(absf(worst) <= 3.0, true, "worst gap to the lift top %.2f" % worst))
+
+
+func test_word_rides_lift_up() -> bool:
+	_setup()
+	_lift(Vector2i(100, 200))
+	return await _rides_up(words.add_word(&"ROCK", Vector2(108, 192), &"A"), Word.SIZE.y / 2.0)
+
+
+func test_crate_rides_lift_up() -> bool:
+	_setup()
+	_lift(Vector2i(100, 200))
+	return await _rides_up(objects.add_crate(Rect2i(108, 184, 16, 16), &"rock", &"A"), 8.0)
+
+
+func test_player_rides_lift_up() -> bool:
+	_setup(Callable(), Vector2(116, 192))
+	_lift(Vector2i(100, 200))
+	return await _rides_up(player, player.body_size.y / 2.0)
+
+
+## Trackless doors stop at a grate: a two-way one from the side, a drop grate when rising into it; falling, a
+## door passes a drop grate.
+func test_door_stops_at_grate() -> bool:
+	_setup()
+	objects.add_grate(Rect2i(150, FLOOR_Y - 64, 10, 64), false, &"A")  # right face at x 160
+	objects.add_grate(Rect2i(20, 150, 60, 4), true, &"A")  # rows 150-153
+	var side := objects.add_slider(&"DOOR", Rect2i(200, FLOOR_Y - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	var up := objects.add_slider(&"DOOR", Rect2i(30, 200, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	_rules(["DOOR IS LEFT", "DOOR IS UP"])
+	await Fixture.frames(tree, 120)
+	var down := objects.add_slider(&"DOOR", Rect2i(30, 100, 32, 8), RoomObject.Axis.V, false, Vector2i.ZERO, &"A")
+	var at_side := side.rect.position.x
+	var at_top := up.rect.position.y
+	_rules(["DOOR IS DOWN"])
+	await Fixture.frames(tree, 120)
+	return (_expect(at_side, 160, "side door x")
+		and _expect(at_top, 154, "rising door top")
+		and _expect(down.rect.position.y > 154, true, "falling door y %d" % down.rect.position.y))

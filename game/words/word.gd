@@ -24,7 +24,14 @@ var glowing := false:
 	set(value):
 		glowing = value
 		queue_redraw()
-var thrown := false
+## In flight from a throw (WordSystem flies it like Celeste's Theo crystal). Landing gives gravity back.
+var thrown := false:
+	set(value):
+		if thrown and not value:
+			gravity_scale = 1.0
+		thrown = value
+## Seconds of a throw's weightless start left.
+var float_time := 0.0
 var carried := false
 ## Where a knock left it (null = free to snap). It snaps again once it has moved away.
 var knocked_at: Variant = null

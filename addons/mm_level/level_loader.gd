@@ -242,8 +242,11 @@ static func _check_object(result: Result, base: String, obj: RoomObject, bounds:
 			_error(result, base, "%s at (%d,%d) outside the room" % ["spring" if obj is RoomSpring else "light", pos.x, pos.y])
 		if obj is RoomSpring and not material_names.has(obj.emits):
 			_error(result, base, "spring emits unknown material '%s'" % obj.emits)
-	elif obj is RoomDoor or obj is RoomLift or obj is RoomCrate:
-		var kind := "door" if obj is RoomDoor else "lift" if obj is RoomLift else "crate"
+		if obj is RoomSpring and obj.rate <= 0.0:
+			_error(result, base, "spring rate %s must be positive" % String.num(obj.rate))
+	elif obj is RoomDoor or obj is RoomLift or obj is RoomCrate or obj is RoomCrusher or obj is RoomGrate:
+		var kind := "door" if obj is RoomDoor else "lift" if obj is RoomLift \
+				else "crusher" if obj is RoomCrusher else "grate" if obj is RoomGrate else "crate"
 		var rect := Rect2i(Vector2i(obj.position), obj.size)
 		if rect.size.x <= 0 or rect.size.y <= 0:
 			_error(result, base, "%s at %s has no size" % [kind, _rect_text(rect)])

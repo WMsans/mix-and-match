@@ -250,3 +250,35 @@ func test_render_writes_png() -> bool:
 		printerr("preview unreadable")
 		return false
 	return expect(img.get_size(), Vector2i(128, 64), "preview size")
+
+
+func test_add_crusher_and_grate() -> bool:
+	var dir := "user://cli/add_crusher_grate"
+	Fixture.write_valid(dir)
+	var session := LevelSession.open(dir)
+	var out := PackedStringArray()
+	var ok := expect(run(session, ["add", "B", "crusher", "10", "20", "size=Vector2i(32,8)"], out), "", "add crusher")
+	ok = ok and expect(run(session, ["add", "B", "grate", "40", "10", "size=Vector2i(48,4)", "drop=true"], out), "", "add grate")
+	if not ok:
+		return false
+	ok = expect(session.commit(), "", "commit")
+	var reopened := LevelSession.open(dir)
+	var room := reopened.room(&"B")
+	var crusher: RoomCrusher
+	var grate: RoomGrate
+	for child in room.get_children():
+		if child is RoomCrusher:
+			crusher = child
+		elif child is RoomGrate:
+			grate = child
+	if not expect(crusher != null and grate != null, true, "both round-trip"):
+		return false
+	ok = ok and expect(crusher.position, Vector2(10, 20), "crusher position")
+	ok = ok and expect(crusher.size, Vector2i(32, 8), "crusher size")
+	ok = ok and expect(grate.position, Vector2(40, 10), "grate position")
+	ok = ok and expect(grate.size, Vector2i(48, 4), "grate size")
+	ok = ok and expect(grate.drop, true, "grate drop")
+	out.clear()
+	run(reopened, ["room", "B"], out)
+	var text := "\n".join(out)
+	return ok and expect(text.contains("crusher (10,20)") and text.contains("grate (40,10)"), true, "listing: " + text)
