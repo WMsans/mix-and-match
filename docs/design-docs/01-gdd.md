@@ -187,17 +187,17 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `JUMP NEEDS X` | charges refill only while touching X |
 | `JUMP IS action` | **rebind**: the jump button performs that action instead (`JUMP IS DIG`, `JUMP IS DASH`). Counts, needs and direction still apply |
 | `JUMP IS JUMP` + `JUMP IS DIG` | the button does both (Baba's X IS X keeps the original) |
-| `COYOTE IS n` | after leaving a refill surface it still counts as touched for n × 0.1 s. Applies to every button. Large values = walking on air |
+| `COYOTE IS n` | after leaving a refill surface it still counts as touched for n × 0.1 s (20 cells per count at run speed). Applies to every button. Large values = walking on air |
 | Same rows for `DASH` | the dash button; no `DASH IS n` at start, so it's inert until NE |
 
 **Actions**
 | Action | What the button does |
 |---|---|
-| `JUMP` | fixed-height jump impulse |
-| `DASH` | fast burst, 32 cells per count, in the button's direction or the aimed one |
-| `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use |
-| `CLIMB` | while held, cling to and move along any solid surface for 1 s per charge |
-| `GLIDE` | while held, fall slowly and drift; ends on landing |
+| `JUMP` | variable-height jump (~53 cells rise, ~127 cells reach; directed `JUMP IS UP` rises 100 cells) |
+| `DASH` | fast 8-direction burst, 52 cells (~62 with carry) per count, in the button's direction or the aimed one, with Celeste-style dash tech (supers, hypers, wavedashes, ultras, wallbounces) |
+| `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
+| `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |
+| `GLIDE` | while held, fall slowly and drift (3:1 ratio); ends on landing |
 | `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock (second layer) |
 
 **Matter (switches: reversible while the sentence stands)**
@@ -232,10 +232,11 @@ small grace window. Pulling either `1` out is the very first lesson.
 
 ## 4. The player
 
-- **Baseline moves (fixed, not rules):** walk, run, grab/carry/throw word, restart.
-  Everything on the two action buttons is a rule. Hitbox 8×16 cells.
-- **Game feel (fixed):** jump buffering, apex gravity reduction, ceiling corner correction.
-  Coyote time is *not* fixed; it's a rule.
+- **Baseline moves (fixed, not rules):** walk, run, duck, grab/carry/throw word, restart.
+  Everything on the two action buttons is a rule. Hitbox 8×16 cells standing, 8×9 ducking.
+- **Game feel (fixed):** variable jump height, jump buffering, apex gravity reduction, ceiling
+  and dash corner correction, floor snap, fast fall, and Celeste-style dash tech (supers,
+  hypers, wavedashes, ultras, wallbounces). Coyote time is *not* fixed; it's a rule.
 - **The carry/throw button and restart can never be rebound** (proposal): they're how you
   fix a broken rule set.
 - **The sprite rotates to stand on the current gravity floor; the camera never rotates**
