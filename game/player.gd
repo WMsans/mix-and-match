@@ -124,6 +124,9 @@ enum State { NORMAL, DASH, CLIMB }
 ## Emitted at the end of respawn: death, restart and resuming a save.
 signal respawned
 
+## While true every move, jump, dash and grab key reads as up (RoomCamera's look).
+var input_locked := false
+
 ## Follows the player; RoomCamera locks it to the room.
 var camera := Camera2D.new()
 var words: WordSystem
@@ -285,16 +288,33 @@ func _walk_axis() -> Vector2:
 	return Vector2(1, 0) if gravity_frame.x == 0.0 else Vector2(0, 1)
 
 
+func _axis(neg: StringName, pos: StringName) -> float:
+	return 0.0 if input_locked else Input.get_axis(neg, pos)
+
+
+func _pressed(action: StringName) -> bool:
+	return not input_locked and Input.is_action_pressed(action)
+
+
+func _just(action: StringName) -> bool:
+	return not input_locked and Input.is_action_just_pressed(action)
+
+
+## Standing on a refill floor in the normal state: where look may start.
+func can_look() -> bool:
+	return _state == State.NORMAL and &"GROUND" in touching()
+
+
 ## The walking keys along _walk_axis.
 func _walk_input() -> float:
 	if gravity_frame.x == 0.0:
-		return Input.get_axis("move_left", "move_right")
-	return Input.get_axis("move_up", "move_down")
+		return _axis("move_left", "move_right")
+	return _axis("move_up", "move_down")
 
 
 ## The held direction keys, in screen axes.
 func _held_dir() -> Vector2:
-	return Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	return Vector2(_axis("move_left", "move_right"), _axis("move_up", "move_down"))
 
 
 ## The refill conditions touched now: GROUND, WALL (pushing into one, or a solid cell in a side column
@@ -344,9 +364,9 @@ func _physics_process(delta: float) -> void:
 	if _lift_speed != null:
 		# frozen through the lift; jump and dash presses wait for it, as presses during a dash do
 		for b: StringName in _queued:
-			if Input.is_action_just_pressed(b.to_lower()):
+			if _just(b.to_lower()):
 				_queued[b] += 1
-		if _lift > delta / 2.0 and not Input.is_action_just_pressed("grab"):  # grab ends it: throw at once
+		if _lift > delta / 2.0 and not _just("grab"):  # grab ends it: throw at once
 			velocity = Vector2.ZERO
 			gravity_scale = 0.0
 			return
@@ -401,7 +421,7 @@ func _physics_process(delta: float) -> void:
 		_coyote = maxf(_coyote - delta, 0.0)
 	if words:
 		_drop_swallow = maxf(_drop_swallow - delta, 0.0)
-		if Input.is_action_just_pressed("grab") and _drop_swallow <= 0.0:
+		if _just("grab") and _drop_swallow <= 0.0:
 			_grab_buffer = BUFFER
 		if _grab_buffer > 0.0:
 			_grab_buffer -= delta
@@ -442,10 +462,10 @@ func _run(v: Vector2, dir: float, delta: float) -> Vector2:
 ## NORMAL's vertical: the var-jump hold, apex gravity, the fall cap (the glide's while gliding, raised by fast fall) and the
 ## air-walk. Returns the gravity scale for this tick (Box2D adds the gravity after it).
 func _update_normal(delta: float) -> float:
-	if _glide_with and ((is_on_floor() and not _grounded) or not Input.is_action_pressed(_glide_with)):
+	if _glide_with and ((is_on_floor() and not _grounded) or not _pressed(_glide_with)):
 		_glide_with = &""
 	var g := 1.0
-	var held := _auto_jump or (_jumped_with != &"" and Input.is_action_pressed(_jumped_with))
+	var held := _auto_jump or (_jumped_with != &"" and _pressed(_jumped_with))
 	if is_on_ceiling():
 		_var_time = 0.0  # a bumped head ends the hold, or it would pin the player to the ceiling
 	if _var_time > 0.0:
@@ -510,7 +530,7 @@ func _end_dash() -> Vector2:
 			end = _dash_vel  # a corner slip just before the end must not stop the fall
 		_auto_jump = true
 	if _rise != Vector2.ZERO:
-		_var_auto = not (_jumped_with and Input.is_action_pressed(_jumped_with))
+		_var_auto = not (_jumped_with and _pressed(_jumped_with))
 	_dash = Vector2.ZERO
 	return end + _rise
 
@@ -518,7 +538,7 @@ func _end_dash() -> Vector2:
 ## CLIMB: move with the held direction along the surface, gravity off, until the time runs out, the button
 ## is let go or the surface is lost.
 func _update_climb(delta: float) -> float:
-	if _climb <= 0.0 or not Input.is_action_pressed(_climb_with) or not _beside_surface():
+	if _climb <= 0.0 or not _pressed(_climb_with) or not _beside_surface():
 		_set_state(State.NORMAL)
 		return _update_normal(delta)
 	_climb -= delta
@@ -537,7 +557,7 @@ func _button(name: StringName, input: StringName, state: ButtonState, touched: A
 	var b := rules.button(name)
 	if _refill_cooldown[name] <= 0.0:
 		state.refill(b, touched)
-	var pressed := Input.is_action_just_pressed(input)
+	var pressed := _just(input)
 	if _state == State.DASH and (b.actions.has(&"DASH") or b.actions.has(&"DIG")):
 		# a dash pressed during a dash waits, unbuffered, and fires once it ends: mashing chains every
 		# charge left, none lost

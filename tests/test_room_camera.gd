@@ -114,3 +114,75 @@ func test_respawn_snaps() -> bool:
 		and _near(_centre_y(main), 1000.0 - half, "view snapped to the bottom"))
 	main.free()
 	return ok
+
+
+func _release() -> void:
+	for a: StringName in [&"look", &"move_up", &"move_down", &"move_left", &"move_right"]:
+		Input.action_release(a)
+
+
+## Standing at the bottom of a 1000-cell tall room, looking up-right pans to the top edge; the player stays.
+func test_look_pans_to_room_edge() -> bool:
+	var main := _start("user://lv/camera_look", 1000)
+	await _frames(5)
+	var x: float = main.player.position.x
+	var half := main.get_viewport().get_visible_rect().size / 2.0
+	var target: Vector2 = main.player.camera.get_target_position()
+	Input.action_press(&"look")
+	Input.action_press(&"move_up")
+	Input.action_press(&"move_right")
+	await _frames(120)
+	var ok := (_expect(main.room_camera.looking, true, "looking")
+		and _expect(main.player.input_locked, true, "input locked")
+		and _near(main.player.position.x, x, "player stayed", 0.5)
+		and _near(main.player.camera.offset.y, half.y - target.y, "offset up to the top edge")
+		and _near(main.player.camera.offset.x, 0.0, "no room to the right"))
+	_release()
+	main.free()
+	return ok
+
+
+func test_look_release_returns() -> bool:
+	var main := _start("user://lv/camera_look_back", 1000)
+	await _frames(5)
+	Input.action_press(&"look")
+	Input.action_press(&"move_up")
+	await _frames(30)
+	var ok := _expect(main.player.camera.offset.y < -100.0, true, "panned up: %s" % main.player.camera.offset)
+	_release()
+	await _frames(120)
+	ok = (ok and _expect(main.room_camera.looking, false, "not looking")
+		and _expect(main.player.input_locked, false, "input unlocked")
+		and _expect(main.player.camera.offset, Vector2.ZERO, "offset back"))
+	main.free()
+	return ok
+
+
+func test_look_refused_midair() -> bool:
+	var main := _start("user://lv/camera_look_air", 1000)
+	await _frames(5)
+	main.player.teleport(Vector2(40, 400))
+	var x: float = main.player.position.x
+	Input.action_press(&"look")
+	Input.action_press(&"move_right")
+	await _frames(10)
+	var ok := (_expect(main.room_camera.looking, false, "not looking in the air")
+		and _expect(main.player.position.x > x + 1.0, true, "still walks: %s -> %s" % [x, main.player.position.x]))
+	_release()
+	main.free()
+	return ok
+
+
+func test_look_ends_off_ground() -> bool:
+	var main := _start("user://lv/camera_look_off", 1000)
+	await _frames(5)
+	Input.action_press(&"look")
+	await _frames(5)
+	var ok := _expect(main.room_camera.looking, true, "looking on the ground")
+	main.player.teleport(Vector2(40, 400))  # carried off the ground, as by a lift
+	await _frames(2)
+	ok = (ok and _expect(main.room_camera.looking, false, "look ended")
+		and _expect(main.player.input_locked, false, "input unlocked"))
+	_release()
+	main.free()
+	return ok
