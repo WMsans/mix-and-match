@@ -472,8 +472,8 @@ void PhysicsWorld::place_proxies(Body& body) {
 	constexpr uint32_t BLOCKS = RAY_SOLID | RAY_POWDER;
 	if (!b2Body_IsValid(body.proxy[0])) return;
 	const b2Vec2 p = b2Body_GetPosition(body.id);
-	const int x0 = (int)std::floor(p.x - body.w * 0.5f + 1e-4f), x1 = (int)std::floor(p.x + body.w * 0.5f - 1e-4f);
-	const int y0 = (int)std::floor(p.y - body.h * 0.5f + 1e-4f), y1 = (int)std::floor(p.y + body.h * 0.5f - 1e-4f);
+	const int x0 = (int)std::floor(p.x - body.w * 0.5f + BOX_EDGE), x1 = (int)std::floor(p.x + body.w * 0.5f - BOX_EDGE);
+	const int y0 = (int)std::floor(p.y - body.h * 0.5f + BOX_EDGE), y1 = (int)std::floor(p.y + body.h * 0.5f - BOX_EDGE);
 	const int fx = body.props.floor_x, fy = body.props.floor_y, step = body.props.proxy_step_height;
 	auto row_blocked = [&](int y) {
 		for (int x = x0 + (fx < 0 ? step : 0); x <= x1 - (fx > 0 ? step : 0); ++x)

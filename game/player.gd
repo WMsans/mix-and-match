@@ -407,6 +407,7 @@ func _physics_process(delta: float) -> void:
 	elif _coyote > 0.0:  # walked off: keep level, and what was underfoot still counts
 		touched = touched + _remembered
 		v -= gravity_frame * v.dot(gravity_frame)
+	air_walking = _coyote > 0.0 and not is_on_floor()
 	velocity = v
 	_grace = SUPER_GRACE if is_on_floor() else maxf(_grace - delta, 0.0)
 	_button(&"JUMP", &"jump", jump_state, touched, delta)

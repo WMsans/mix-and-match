@@ -385,3 +385,25 @@ func test_held_jump_leaves_ceiling() -> bool:
 			break
 	Input.action_release(&"jump")
 	return landed > 0 and landed < 22
+
+
+## A gap no wider than the air-walk is crossed level, also far from the origin where positions are rounded:
+## the player must not catch on the far edge.
+func test_air_walk_lands_on_the_far_ledge() -> bool:
+	var ok := true
+	for x: int in [100, 4500]:
+		var img := Fixture.image(x + 300, 256)
+		img.fill_rect(Rect2i(0, 100, x, 156), Fixture.ROCK)
+		img.fill_rect(Rect2i(x + 40, 100, 260, 156), Fixture.ROCK)
+		var player := Player.new()
+		player.position = Vector2(x - 60, 92)
+		var world := Fixture.make(tree, img, player)
+		player.rules = Fixture.table(["GRAVITY IS DOWN", "COYOTE IS 3"])
+		await Fixture.frames(tree, 10)
+		await _hold([&"move_right"], 60)
+		if player.position.x < x + 60 or absf(player.position.y - 92) > 1.0:
+			printerr("gap at x %d: ended at %s" % [x, player.position])
+			ok = false
+		world.free()
+		player.free()
+	return ok

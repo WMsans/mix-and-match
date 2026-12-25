@@ -116,3 +116,30 @@ func test_unstick_never_passes_a_wall() -> bool:
 	world.fill_rect(Rect2i(112, 100, 8, 40), &"rock")
 	await Fixture.frames(tree, 10)
 	return standing and c.position.x < 120.0
+
+
+## Falling along a wall while pushing against it, anywhere on the 6720-cell map: never lifted. Far from 0
+## a position is rounded, and a box a hair inside the wall was taken for buried and raised to its top.
+func test_wall_far_from_origin_does_not_lift() -> bool:
+	var ok := true
+	for wall_x: int in [200, 2300, 4580, 6600]:
+		var img := Fixture.image(wall_x + 100, 300)
+		img.fill_rect(Rect2i(wall_x, 60, 100, 240), Fixture.ROCK)
+		var c := PixelCharacter.new()
+		c.position = Vector2(wall_x - 20.37, 50)
+		var world := Fixture.make(tree, img, c)
+		var y := 0.0
+		for i in 50:
+			await Fixture.frames(tree, 1)
+			c.velocity.x = 200.0
+			if c.position.y < y - 0.5:
+				printerr("wall at x %d: lifted from y %.1f to %.1f" % [wall_x, y, c.position.y])
+				ok = false
+				break
+			y = c.position.y
+		if c.position.x > wall_x - 3.5:
+			printerr("wall at x %d: got past it, x %.2f" % [wall_x, c.position.x])
+			ok = false
+		world.free()
+		c.free()
+	return ok

@@ -18,7 +18,7 @@ const SPLASH_SPEED := 60.0  # cells/s: entering liquid faster than this throws a
 const KNOCK_SPEED := 2.0  # cells/tick: powder knocked out of the hitbox
 const UNSTICK_UP := 64  # cells a buried character may rise
 const UNSTICK_SIDE := 32  # cells it may then move sideways
-const EDGE := 0.0001  # a box edge on a cell boundary covers no extra cell
+const EDGE := 1.0 / 256.0  # a box edge on a cell boundary covers no extra cell (BOX_EDGE in the engine)
 
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 const SOLID := PixelWorld.RAY_SOLID
@@ -149,7 +149,7 @@ func _on_bodies_stepped() -> void:
 		var character := _characters[i]
 		var walk := _across(character._frame)
 		var d := (cur[i] - prev[i]).dot(walk)
-		if stopped[i] & _stopped_bit(walk) == 0 or d == 0.0 or not character._was_on_floor:
+		if stopped[i] & _stopped_bit(walk) == 0 or d == 0.0 or not (character._was_on_floor or character.air_walking):
 			continue
 		var ahead: Vector2 = pos[i] + walk * signf(d) * minf(1.0, absf(d))
 		var up := -Vector2(character._frame)
