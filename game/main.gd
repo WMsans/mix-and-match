@@ -11,6 +11,7 @@ var player: Player
 var tracker: RoomTracker
 var life: Life
 var room_camera: RoomCamera
+var recorder: MapRecorder
 ## Where the game saves; "" = no saves (tests). The running game saves to user://save.
 var save_dir := ""
 var new_game := false
@@ -36,7 +37,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _save and life and life.snapshot:
 		_save.save_rooms(world, tracker.map, [life.snapshot.room], {life.snapshot.room: life.snapshot.cells})
-		_save.save_state(life.state())
+		_save.save_state(_state())
 
 
 func _resume() -> void:
@@ -51,6 +52,15 @@ func _resume() -> void:
 			_save.clear()  # a save that does not fit must not come back with the next state file
 		else:
 			life.apply_state(state)
+			recorder.memory = MapMemory.from_dict(state.get("map", {}))
+
+
+## What a save keeps besides the cells: Life's state and the map's memory.
+func _state() -> Dictionary:
+	recorder.flush()
+	var out := life.state()
+	out.map = recorder.memory.to_dict()
+	return out
 
 
 ## Saves the room left and its neighbours as they are, the new room as it was entered, and the state.
@@ -61,7 +71,7 @@ func _on_room_entered(id: StringName, _crossing: Vector2) -> void:
 		ids.erase(id)
 	ids.append(id)
 	_save.save_rooms(world, tracker.map, ids, {id: life.snapshot.cells})
-	_save.save_state(life.state())
+	_save.save_state(_state())
 	_left = id
 
 
@@ -167,6 +177,14 @@ func build(dir: String) -> bool:
 	room_camera.tracker = tracker
 	room_camera.player = player
 	add_child(room_camera)
+	recorder = MapRecorder.new()
+	recorder.name = "MapRecorder"
+	recorder.map = tracker.map
+	recorder.tracker = tracker
+	recorder.words = words
+	recorder.camera = player.camera
+	recorder.screen_size = data.screen_size
+	add_child(recorder)
 	life = Life.new()
 	life.name = "Life"
 	life.levels_dir = dir
