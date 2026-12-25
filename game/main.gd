@@ -12,6 +12,7 @@ var tracker: RoomTracker
 var life: Life
 var room_camera: RoomCamera
 var recorder: MapRecorder
+var map_screen: MapScreen
 ## Where the game saves; "" = no saves (tests). The running game saves to user://save.
 var save_dir := ""
 var new_game := false
@@ -198,6 +199,17 @@ func build(dir: String) -> bool:
 	add_child(life)  # connects room_entered before the tracker's first tick
 	player.words = words
 	player.objects = objects
+	map_screen = MapScreen.new()
+	map_screen.name = "MapScreen"
+	map_screen.map = tracker.map
+	map_screen.tracker = tracker
+	map_screen.recorder = recorder
+	map_screen.words = words
+	map_screen.world = world
+	map_screen.objects = objects
+	map_screen.material_set = MATERIAL_SET
+	map_screen.screen_size = data.screen_size
+	add_child(map_screen)
 	words.rules_changed.connect(matter.apply)  # before the player's handler
 	words.rules_changed.connect(objects.apply)
 	words.rules_changed.connect(player.set_rules)
