@@ -252,12 +252,19 @@ func test_blink_through_thin_wall() -> bool:
 
 
 func test_blink_refuses_bedrock() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"])
-	player.get_world_node().fill_rect(Rect2i(260, 100, 8, 100), &"bedrock")
-	await Fixture.frames(tree, 2)
-	var x0 := player.position.x
-	var fewest := await _fewest_jump_charges(player)
-	return absf(player.position.x - x0) <= 0.5 and fewest == 1
+	for kind: StringName in [&"bedrock", &"bedrock_loam", &"bedrock_gravel"]:
+		var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"])
+		player.get_world_node().fill_rect(Rect2i(260, 100, 8, 100), kind)
+		await Fixture.frames(tree, 2)
+		var walled := player.get_world_node().get_material_at(Vector2i(262, 150)) == kind
+		var x0 := player.position.x
+		var fewest := await _fewest_jump_charges(player)
+		if not walled or absf(player.position.x - x0) > 0.5 or fewest != 1:
+			printerr("blinked through %s (wall there: %s)" % [kind, walled])
+			return false
+		for child in tree.root.get_children():
+			child.free()
+	return true
 
 
 ## A loose JUMP IS 2 on the floor ahead (not wired to the player's rules): dashing into JUMP knocks

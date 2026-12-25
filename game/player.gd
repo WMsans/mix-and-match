@@ -1013,14 +1013,14 @@ func _beside_surface() -> bool:
 			or (world.body_contacts([self])[0] & sides) != 0)
 
 
-## Teleports BLINK_LEN along world `d` unless the centre line crosses bedrock or more than BLINK_THROUGH
+## Teleports BLINK_LEN along world `d` unless the centre line crosses any bedrock or more than BLINK_THROUGH
 ## non-air cells, or the landing box is blocked; false (charge kept) when refused.
 func _blink(d: Vector2) -> bool:
 	var world := get_world_node()
 	var through := 0
 	for i in range(1, int(BLINK_LEN) + 1):
 		var m := world.get_material_at(Vector2i((global_position + d * i).floor()))
-		if m == &"bedrock":
+		if m.begins_with("bedrock"):
 			return false
 		if m != &"air":
 			through += 1

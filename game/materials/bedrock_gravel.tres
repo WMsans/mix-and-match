@@ -1,0 +1,15 @@
+[gd_resource type="PixelMaterial" format=3]
+
+[ext_resource type="Texture2D" path="res://game/materials/textures/gravel.png" id="1_tex"]
+[ext_resource type="Texture2D" path="res://game/materials/textures/bedrock_crust.png" id="2_crust"]
+
+[resource]
+name = &"bedrock_gravel"
+material_class = 1
+density = 5.0
+color = Color(0.25, 0.28, 0.36, 1)
+collision_solid = true
+light_opacity = 1.0
+texture = ExtResource("1_tex")
+crust_texture = ExtResource("2_crust")
+scatter_texture = true
