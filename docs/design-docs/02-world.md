@@ -33,12 +33,12 @@ Schematic, not to scale. **(decided:** four rings, centre touching three, side l
 
 | Part | Main loop | Side loops | Total screens |
 | --- | --- | --- | --- |
-| Centre | 18 | 5 loops ≈ 11 | ≈ 30 (incl. core) |
-| NW Water | 16 | 4 loops ≈ 10 | ≈ 26 |
-| NE Sand | 16 | 4 loops ≈ 10 | ≈ 26 |
-| S Fire | 16 | 4 loops ≈ 10 | ≈ 26 |
+| Centre | 18 | 5 loops = 11 | 31 (incl. core) |
+| NW Water | 16 | 4 loops = 9 | 25 |
+| NE Sand | 16 | 4 loops = 9 | 25 |
+| S Fire | 16 | 4 loops = 9 (+ 4 Furnace) | 29 |
 | Apex | — | — | 2 |
-| **World** |  |  | **≈ 110** in a ~14×12 grid |
+| **World** |  |  | **112** in a 14×12 grid |
 
 Screen = 480×270 cells. Every screen is designed for several rule states (Hera's dense reuse).
 
@@ -103,7 +103,7 @@ Each region **introduces** a few words and **reuses** all earlier ones. `IS` cop
 | Core / finale | — | `DOWN` (from `GRAVITY IS DOWN`) | `GRAVITY IS LEFT/RIGHT/UP`, combined with everything |
 | Second layer | — | `NOT`, `BLINK` | `JUMP NEEDS NOT GROUND`, `ROCK IS NOT SOLID`, `JUMP IS BLINK` |
 
-Anchored at start (centre): `JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE IS [1]`, `GRAVITY IS DOWN` (in the core). Anchored in NE: `DASH IS _` crossing `DASH NEEDS GROUND`. There is exactly one `GRAVITY` and one `GROUND`-for-`JUMP`.
+Anchored at start (centre): `JUMP IS 1*` crossing `JUMP NEEDS GROUND`, `COYOTE IS [1]`, `GRAVITY IS DOWN` (in the core). Anchored in NE: `DASH IS _` crossing `DASH NEEDS GROUND`. There is exactly one `GRAVITY` and one `GROUND`-for-`JUMP`.
 
 ## 5. The regions
 
@@ -112,7 +112,7 @@ Anchored at start (centre): `JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE 
 - **Role:** start, tutorial, hub. Touches all three outer rings; its sealed core holds `GRAVITY IS DOWN` and is the endgame.
 - **Materials:** bedrock, puzzle rock, wood (bridges, scaffolds), one water spring, one sand chute (small previews of NW and NE, the Hollow Knight foreshadowing trick).
 - **Objects:** doors and lifts throughout; every opening-loop room has a `DOOR IS …` or `LIFT IS …` sentence.
-- **Teaches:** carry, throw, snap; swapping numbers (`JUMP IS 2`); carry-the-rule (pull the `1` from `JUMP IS 1` and you can't jump while carrying it); scarce numbers (one `2`: on `JUMP` or on `COYOTE`?); directions on objects (`DOOR IS UP` opens every door, `LIFT IS DOWN` drops every lift); the first home puzzle (carry `UP` out of `LIFT IS UP` to use on a door, then send it home to bring the lifts back up).
+- **Teaches:** carry, throw, snap; swapping numbers (`JUMP IS 2`); carry-the-rule (pull the `1` from `JUMP IS 1` and you can't jump while carrying it); scarce numbers (one `2`: on `JUMP` or on `COYOTE`?); directions on objects (`DOOR IS UP` opens every door, `LIFT IS DOWN` drops every lift); early home puzzles (sink `UP*` to ride `C-07`'s lift, and carry `UP*` out of `CL-1a★`'s `LIFT IS UP` crossing to use on `CL-1b`'s vault door before sending it home to bring the pit lift back up).
 - **Loop concept:** you start at the bottom of the ring. The opening loop is a tutorial circuit whose way back closes behind you because of a rule you chose. You finish the circuit at the NW crossing.
 - **Side loops (5):** key loop (`2`), key loop (`IS`), window loop (looks into the core and at `GRAVITY IS DOWN`), trial loop (`COYOTE` air-walking), secret loop (`NOT`).
 - **Crossings:** → NW (needs `JUMP IS 2`, positional drop); → NE (needs NW's `SOLID`); → S (needs NW's `WATER IS UP`).
@@ -125,9 +125,9 @@ Anchored at start (centre): `JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE 
 - **Objects:** lifts on the lake (multiplying with `LEFT`), static ice plugs and glaciers.
 - **Ring interior:** a lake shared by the whole ring. Its level is set by spillways at fixed heights (Water Temple T2, deterministic).
 - **New words:** `WATER`, `ICE`, `SOLID`, `COLD`, `FLOAT`, `LEFT`, an anchored non-portable `RIGHT` (`WL-1a★`), `GLIDE`, loose `NEEDS`, a second `JUMP`.
-- **Mechanics:** `WATER IS SOLID` (reversible switch: walk on the lake; freeze a waterfall into a wall or bridge, T6 cutting or making a connection); `WATER IS COLD` (permanent ice via temperature chemistry, [01-gdd.md §3.6](01-gdd.md)); `WATER IS UP` with `GRAVITY IS DOWN` = **weightless water** (lakes lift into floating blobs, revealing their beds); `WATER IS FLOAT` + `WATER IS RIGHT` (the crossed hidden engine at `WL-1a★`: `FLOAT` cancels gravity, `RIGHT` steers water; with `LEFT`/`UP`/`DOWN` it builds the whole direction table, and `WATER` steered then `SOLID` is the region's core puzzle shape); `ICE` is a **static solid**—it never moves, floats, or obeys direction sentences; `JUMP NEEDS WATER` (charges refill on touching water: climb waterfalls jump by jump); `JUMP IS GLIDE` (glide over the lake instead of jumping); `WATER IS LEFT` (currents); `LIFT IS LEFT` (every lift on a horizontal or 2D track slides left, rewiring the centre's multi-axis lifts while vertical-track lifts ignore it, §2.8).
+- **Mechanics:** `WATER IS SOLID` (reversible switch: walk on the lake; freeze a waterfall into a wall or bridge, T6 cutting or making a connection); `WATER IS COLD` (permanent ice via temperature chemistry, [01-gdd.md §3.6](01-gdd.md)); `WATER IS UP` with `GRAVITY IS DOWN` = **weightless water** (lakes lift into floating blobs, revealing their beds); `WATER IS FLOAT` + `WATER IS RIGHT` (the crossed hidden engine at `WL-1a★`: `FLOAT` cancels gravity, `RIGHT` steers water; with `LEFT`/`UP`/`DOWN` it builds the whole direction table, and `WATER` steered then `SOLID` is the region's core puzzle shape); `ICE` is a **static solid**—it never moves, floats, or obeys direction sentences; `JUMP NEEDS WATER` (charges refill on touching water: climb waterfalls jump by jump); `JUMP IS GLIDE` (glide over the lake instead of jumping); `WATER IS LEFT` (currents); `LIFT IS LEFT` (slides horizontal-track lifts in NW left while Centre's vertical-track and bolted lifts ignore it, §2.8).
 - **Loop concept:** the ring wraps around the lake. Freezing or lifting the lake makes one half of the ring walkable and the other half reachable. Going around means visiting the same screens above and below the waterline.
-- **Side loops (4):** key loop (`JUMP`), key loop (`COLD`), window loop (shows the NE crossing ledge across the centre), trial loop (`JUMP NEEDS WATER` waterfall climb).
+- **Side loops (4):** key loop (`JUMP`), key loop (`COLD`), window loop (looks down into Centre `C-13` and east toward Apex), trial loop (`JUMP NEEDS WATER` waterfall climb).
 - **Seal sentence:** `ICE IS WATER`, built in NW. Melts the core's ice plug **and every piece of ice in the world**: the player must plan which frozen structures they still need.
 - **Global footprint:** `WATER` rules act on every water cell (the centre's spring, steam condensing in S).
 
@@ -139,11 +139,11 @@ Anchored at start (centre): `JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE 
 - **Ring interior:** a sand reservoir fed from the top, drained at the bottom.
 - **Anchored:** `DASH IS _` crossing `DASH NEEDS GROUND`; `CRATE IS _` (the stall, needs `HOT` from S).
 - **New words:** `SAND`, `ROCK`, `CRATE`, `DASH`, `3`, `WEAK`, `DIG`, `WALL`, `HAS`.
-- **Mechanics:** `DASH IS 3` (long dash, 32 cells per count); `JUMP IS DIG` / `DASH IS DIG` (the button digs a 32-cell tunnel through sand/powders, ice and `WEAK` rock, multiplying with every direction word: `DASH IS DOWN` + `DASH IS DIG` = drill straight down); `ROCK IS WEAK` (crumbles on hit by a thrown word or dash; `WEAK` works on `DOOR` and `CRATE` too); `ROCK IS SAND` (permanent collapse, Eagle's Tower moments); `SAND IS SOLID` (freeze a stream into a pillar); `SAND IS LEFT` (sand pours sideways, emptying the reservoir into side chambers, T3); `CRATE HAS SAND` / `ROCK HAS WATER` (destruction leaves matter); `JUMP NEEDS WALL`.
+- **Mechanics:** `DASH IS 3` (52-cell dash bursts, ~62c with carry, in 8 directions, with Celeste-style dash tech); `JUMP IS DIG` / `DASH IS DIG` (the button digs a 32-cell tunnel in 4 cardinal directions through sand/powders, ice and `WEAK` rock, multiplying with every direction word: `DASH IS DOWN` + `DASH IS DIG` = drill straight down); `ROCK IS WEAK` (crumbles on hit by a thrown word or dash; `WEAK` works on `DOOR` and `CRATE` too); `ROCK IS SAND` (permanent collapse, Eagle's Tower moments); `SAND IS SOLID` (freeze a stream into a pillar); `SAND IS LEFT` (sand pours sideways, emptying the reservoir into side chambers, T3); `CRATE HAS SAND` / `ROCK HAS SAND` (destruction leaves matter); `JUMP NEEDS WALL`.
 - **Loop concept:** the ring spirals around the reservoir. Collapsing rock on one side sends sand down that blocks the other side; the route around depends on where you send the sand.
-- **Side loops (4):** key loop (`3`), key loop (`WALL`), window loop (sees into S from above), trial loop (dash-dig chains through crumbling rock).
+- **Side loops (4):** key loop (`3`), key loop (`WALL`), window loop (sees into Centre `C-09`), trial loop (dash-dig chains through crumbling rock).
 - **Mid-region stall (cross-region carry):** an anchored `CRATE IS _` beside a wooden barricade. Carry `HOT` from S: `CRATE IS HOT`, push the burning crates into the barricade (local fire, without burning all the world's wood).
-- **Seal sentence:** `ROCK IS WEAK`, built in NE, then hit the core's rock plug with a thrown word or dash. While it stands, **all puzzle rock in the world crumbles on impact**.
+- **Seal sentence:** `ROCK IS SAND` (armed in `NE-14★` and unleashed globally once `SL-3a`'s `ROCK IS ROCK*` bulkhead is shattered via `ROCK IS WEAK`; `ROCK IS WEAK` + impact also opens `CORE-1`'s rock plug). While `ROCK IS SAND` stands, **all puzzle rock in loaded rooms dissolves into sand**.
 - **Global footprint:** puzzle rock exists in every ring; each ring is audited against `ROCK IS WEAK`, `ROCK IS SAND`, `ROCK HAS …`, and `DIG` on powders, ice and `WEAK` matter.
 
 ### 5.4 S ring: Fire
@@ -154,12 +154,12 @@ Anchored at start (centre): `JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE 
 - **Ring interior:** a lava chamber fed by springs.
 - **Anchored:** a second `DASH` in `DASH IS _` (the stall, needs `DIG` from NE).
 - **New words:** `LAVA`, `WOOD`, `SPRING`, `WORD`, `HOT`, `CLIMB`, `RIGHT`.
-- **Mechanics:** `WORD IS HOT` (thrown words become fire bolts: burn wood, melt ordinary ice—not the bedrock-banded Core ICE seal, §2.15); `WORD IS FLOAT` (words hang where thrown: build sentences in mid-air over lava); `LAVA IS COLD` (lava cools into rock bridges, permanent, renewable from springs); `SPRING IS LAVA` / `SPRING IS WATER` (every spring in the world switches what it pours); `ICE HAS LAVA` (melting ice releases lava, if `ICE` is carried in); `DASH IS CLIMB` / `JUMP IS CLIMB` (cling to and move along walls above lava for 1 s per charge); `LAVA IS RIGHT` (lava rivers flow sideways).
+- **Mechanics:** `WORD IS HOT` (thrown words become fire bolts: burn wood, melt ordinary ice—not the bedrock-banded Core ICE seal, §2.15); `WORD IS FLOAT` (words hang where thrown: build sentences in mid-air over lava); `LAVA IS COLD` (lava cools into rock bridges, permanent, renewable from springs); `SPRING IS LAVA` / `SPRING IS SPRING` (every spring in the world switches what it pours, protected/undone by `SPRING IS SPRING`); `ICE HAS LAVA` (melting ice releases lava, if `ICE` is carried in); `DASH IS CLIMB` / `JUMP IS CLIMB` (cling to and move along walls above lava for 1 s per charge); `LAVA IS RIGHT` (lava rivers flow sideways).
 - **Loop concept:** the ring circles the lava chamber. Cooling lava builds one side of the loop and seals the other; burning wood opens one side and drops what stood on it.
-- **Side loops (4):** key loop (`RIGHT`), key loop (`CLIMB`), window loop (sees the core's underside), trial loop (outrun a burning bridge).
-- **Mid-region stall (cross-region carry):** the anchored `DASH IS _`. Carry `DIG` from NE: `DASH IS DIG` bores through the cooled-rock wall that seals the lower half.
+- **Side loops (4):** key loop (`RIGHT`), key loop (`CLIMB`), window loop (sees into the Furnace), trial loop (outrun a burning bridge).
+- **Mid-region stall (cross-region carry):** the anchored `DASH IS _`. Carry `DIG` from NE: `DASH IS DIG` bores through the packed sand drift that seals the lower half.
 - **Seal sentence:** `WOOD IS HOT`, built in S: burns the core's wooden plug **and all wood in the world**, including the centre's bridges.
-- **Global footprint:** lava exists only in S and around the core, so `LAVA` rules stay local (T1) until the finale; `SPRING IS …` reaches every spring in the world (so S must keep `SPRING IS WATER` available or never strand earlier water-spring puzzles, per [01-gdd.md §5](01-gdd.md)), and `WORD IS HOT` must not soft-lock NW ice puzzles before they are solved.
+- **Global footprint:** lava exists only in S and around the core, so `LAVA` rules stay local (T1) until the finale; `SPRING IS …` reaches every spring in the world (so S keeps `SPRING IS SPRING` available as the undo/protection tool, per [01-gdd.md §5](01-gdd.md)), and `WORD IS HOT` must not soft-lock NW ice puzzles before they are solved.
 
 ### 5.5 Centre core and Apex: the finale
 

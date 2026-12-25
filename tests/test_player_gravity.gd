@@ -155,12 +155,123 @@ func test_floats_in_water() -> bool:
 	return player.is_in_liquid() and head < 100.0
 
 
+## 45-degree diagonal water (WATER IS RIGHT + GRAVITY IS DOWN) still keeps the player afloat.
+func test_floats_in_diagonal_water() -> bool:
+	var player := await _setup(["GRAVITY IS DOWN", "WATER IS RIGHT"], _pool, Vector2(200, 80))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	await Fixture.frames(tree, 240)
+	var head := player.position.y - player.body_size.y / 2.0
+	return player.is_in_liquid() and head < 140.0 and not player.is_on_floor()
+
+
 ## WATER IS UP cancels its gravity: still water gives no buoyancy, only drag, and the player sinks.
 func test_sinks_in_still_water() -> bool:
 	var player := await _setup(["GRAVITY IS DOWN", "WATER IS UP"], _pool, Vector2(200, 80))
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	await Fixture.frames(tree, 240)
 	return player.is_on_floor() and absf(player.position.y - 232.0) <= 0.5
+
+
+func _pool_with_bank(img: Image) -> void:
+	img.fill_rect(Rect2i(0, 240, 512, 16), Fixture.ROCK)
+	img.fill_rect(Rect2i(0, 100, 100, 140), Fixture.ROCK)
+	img.fill_rect(Rect2i(300, 60, 8, 180), Fixture.ROCK)
+	img.fill_rect(Rect2i(100, 100, 200, 140), Fixture.WATER)
+
+
+## Swimming bypass prevention: entering deep water clears GROUND-only jump charges so JUMP cannot
+## fire while submerged (or on buoyancy rebound) unless the button NEEDS that liquid (or has no NEEDS).
+func test_no_jump_while_floating_in_water() -> bool:
+	var player := await _setup(
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], _pool_with_bank, Vector2(60, 88))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	var refilled := player.is_on_floor() and player.jump_state.charges == 2
+	await _hold([&"move_right"], 45)
+	await Fixture.frames(tree, 45)
+	var floating := player.is_in_liquid() and not player.is_on_floor()
+	var y0 := player.position.y
+	await _hold([&"jump"], 10)
+	return refilled and floating and player.jump_state.charges == 0 and player.position.y >= y0 - 4.0
+
+
+## Plunging from a 60c ledge into water rebounds briefly above SWIM_DEPTH, but cleared charges still
+## block jumping on the rebound.
+func test_no_plunge_rebound_jump_in_water() -> bool:
+	var paint := func(img: Image) -> void:
+		img.fill_rect(Rect2i(0, 240, 512, 16), Fixture.ROCK)
+		img.fill_rect(Rect2i(0, 40, 100, 200), Fixture.ROCK)
+		img.fill_rect(Rect2i(300, 40, 8, 200), Fixture.ROCK)
+		img.fill_rect(Rect2i(100, 100, 200, 140), Fixture.WATER)
+	var player := await _setup(
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], paint, Vector2(70, 32))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	var refilled := player.is_on_floor() and player.jump_state.charges == 2
+	await _hold([&"move_right"], 20)
+	var entered_water := false
+	var min_y := 999.0
+	for i in 90:
+		if player.get_submerged_fraction() >= Player.SWIM_DEPTH:
+			entered_water = true
+		if entered_water:
+			Input.action_press(&"jump")
+			await Fixture.frames(tree, 1)
+			Input.action_release(&"jump")
+			min_y = minf(min_y, player.position.y)
+		else:
+			await Fixture.frames(tree, 1)
+	return refilled and entered_water and player.jump_state.charges == 0 and min_y > 75.0
+
+
+## 45-degree diagonal water (WATER IS RIGHT + GRAVITY IS DOWN) still lets the player swim upstream
+## (east) to reach an exit ramp instead of pinning them against the west wall.
+func test_swim_upstream_in_diagonal_water() -> bool:
+	var player := await _setup(["GRAVITY IS DOWN", "WATER IS RIGHT"], _pool, Vector2(180, 80))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	await Fixture.frames(tree, 180)
+	var x0 := player.position.x
+	await _hold([&"move_right"], 90)
+	return player.is_in_liquid() and player.position.x > x0 + 20.0
+
+
+## Walking up a 45-degree ramp out of water exits liquid cleanly without jumping and refills GROUND.
+func test_walk_up_ramp_out_of_water_refills_jump() -> bool:
+	var paint := func(img: Image) -> void:
+		img.fill_rect(Rect2i(0, 240, 512, 16), Fixture.ROCK)
+		img.fill_rect(Rect2i(0, 100, 100, 140), Fixture.ROCK)
+		img.fill_rect(Rect2i(300, 60, 8, 180), Fixture.ROCK)
+		img.fill_rect(Rect2i(100, 100, 200, 140), Fixture.WATER)
+		for dy in 40:
+			img.fill_rect(Rect2i(100, 100 + dy, dy + 1, 1), Fixture.ROCK)
+	var player := await _setup(
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], paint, Vector2(200, 80))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	await Fixture.frames(tree, 120)
+	var empty_in_water := player.is_in_liquid() and player.jump_state.charges == 0
+	await _hold([&"move_left"], 90)
+	return empty_in_water and not player.is_in_liquid() and player.is_on_floor() and player.jump_state.charges == 2
+
+
+## JUMP NEEDS WATER both refills charges in water and permits jumping while submerged.
+func test_jump_in_water_with_needs_water() -> bool:
+	var player := await _setup(
+		["GRAVITY IS DOWN", "JUMP IS 1", "JUMP NEEDS WATER"], _pool, Vector2(200, 80))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	await Fixture.frames(tree, 120)
+	var floating := player.is_in_liquid() and player.jump_state.charges == 1
+	var y0 := player.position.y
+	await _hold([&"jump"], 10)
+	return floating and player.position.y < y0 - 20.0
+
+
+## Without any NEEDS sentence (second-layer flight), jumping in water still fires.
+func test_jump_in_water_without_needs() -> bool:
+	var player := await _setup(["GRAVITY IS DOWN", "JUMP IS 1"], _pool, Vector2(200, 80))
+	player.get_world_node().set_matter_rules(player.matter.materials)
+	await Fixture.frames(tree, 120)
+	var floating := player.is_in_liquid() and player.jump_state.charges == 1
+	var y0 := player.position.y
+	await _hold([&"jump"], 10)
+	return floating and player.position.y < y0 - 20.0
 
 
 ## Review Focus 5: the pool freezes around the floating player; it ends outside the ice.

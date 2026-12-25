@@ -134,8 +134,7 @@ conditions (`JUMP NEEDS WATER`) and removed only in the second layer with `NOT`
 
 ### 3.4 Conflicts: everything adds (decided)
 - **Numbers add:** `JUMP IS 1` + `JUMP IS 2` = 3 charges.
-- **Directions add as vectors:** `LIFT IS UP` + `LIFT IS LEFT` = lifts move diagonally;
-  `UP` + `DOWN` = they stop. `GRAVITY IS DOWN` twice = double gravity.
+- **Directions add as vectors (sign-quantised to 8 directions for gravity/matter; 1D along installed track axis for `DOOR`/`LIFT`):** `UP` + `DOWN` = stop; opposite directions cancel.
 - **NEEDS conditions are alternatives:** `JUMP NEEDS GROUND` + `JUMP NEEDS WALL` = refill on
   either. Adding a sentence never takes something away.
 - **Transforms follow Baba:** `X IS Y` replaces X with Y. `X IS X` protects X from being
@@ -193,7 +192,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 **Actions**
 | Action | What the button does |
 |---|---|
-| `JUMP` | variable-height jump (~53 cells rise, ~127 cells reach; directed `JUMP IS UP` rises 100 cells) |
+| `JUMP` | variable-height jump (~53 cells rise, ~127 cells reach; directed `JUMP IS UP` rises 100 cells). Cannot fire while submerged in liquid unless the button `NEEDS` that liquid (e.g. `JUMP NEEDS WATER`) or has no `NEEDS` |
 | `DASH` | fast 8-direction burst, 52 cells (~62 with carry) per count, in the button's direction or the aimed one, with Celeste-style dash tech (supers, hypers, wavedashes, ultras, wallbounces) |
 | `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
 | `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |
@@ -226,9 +225,9 @@ melted by `HOT` stays water), and level design accounts for it.
 
 ### 3.7 Starting rules
 Anchored in the centre region at game start: `GRAVITY IS DOWN` (inside the sealed core),
-`JUMP IS [1]` crossing `JUMP NEEDS GROUND`, `COYOTE IS [1]`, plus the room sentences of
+`JUMP IS 1*` crossing `JUMP NEEDS GROUND`, `COYOTE IS [1]`, plus the room sentences of
 the opening loop (`DOOR IS …`, `LIFT IS …`). Result: a normal platformer with one jump and a
-small grace window. Pulling either `1` out is the very first lesson.
+small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
 
 ## 4. The player
 

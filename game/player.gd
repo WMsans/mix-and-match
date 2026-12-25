@@ -30,7 +30,7 @@ const FAST_MAX_FALL := 810.0
 const FAST_MAX_ACCEL := 1013.0
 ## Box2D's cap on a body's total speed (physics.cpp maximumLinearSpeed); fast fall gives way to it.
 const MAX_SPEED := 960.0
-## Seconds of air-walk per COYOTE count: 48 cells at run speed.
+## Seconds of air-walk per COYOTE count: 20 cells at run speed.
 const COYOTE_STEP := 0.1
 ## A press without charges waits this long for one.
 const BUFFER := 0.1
@@ -40,9 +40,12 @@ const APEX_GRAVITY := 0.5
 ## A rising head clipping a ceiling's corner by up to this many cells slides past it.
 const CORNER := 4
 ## Submerged in a flowing liquid, the push against its flow, in body gravities at full submersion.
-const BUOYANCY := 1.4
+## Above sqrt(2) so 45-degree diagonal liquid still floats the player (1.55 / sqrt(2) ≈ 1.10 G > 1.0 G).
+const BUOYANCY := 1.55
 ## Submerged at all, velocity is damped by this, per second.
 const WATER_DRAG := 4.0
+## Submerged this deep in a liquid, jumping is blocked unless the button NEEDS that liquid (or has no NEEDS).
+const SWIM_DEPTH := 0.25
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEEDS sentence names.
 const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
@@ -458,7 +461,7 @@ func _run(v: Vector2, dir: float, delta: float) -> Vector2:
 	var s := v.dot(axis)
 	if _ducking and is_on_floor():  # Celeste's DuckFriction: no walking while ducked
 		return v + axis * (move_toward(s, 0.0, DUCK_FRICTION * delta) - s)
-	var mult := 1.0 if is_on_floor() else AIR_MULT
+	var mult := 1.0 if is_on_floor() or is_in_liquid() else AIR_MULT
 	var rate := RUN_REDUCE if absf(s) > RUN_SPEED and signf(s) == dir else RUN_ACCEL
 	return v + axis * (move_toward(s, dir * RUN_SPEED * run_scale, rate * mult * delta) - s)
 
@@ -559,7 +562,11 @@ func _fall_speed() -> float:
 ## the button runs, and one charge is spent if at least one of them started.
 func _button(name: StringName, input: StringName, state: ButtonState, touched: Array[StringName], delta: float) -> void:
 	var b := rules.button(name)
-	if _refill_cooldown[name] <= 0.0:
+	var liquid_blocks: bool = (get_submerged_fraction() >= SWIM_DEPTH and b.has_needs
+		and b.actions.has(&"JUMP") and not (NOUNS.get(get_liquid_material()) in b.needs))
+	if liquid_blocks:
+		state.charges = 0
+	elif _refill_cooldown[name] <= 0.0:
 		state.refill(b, touched)
 	var pressed := _just(input)
 	if _state == State.DASH and (b.actions.has(&"DASH") or b.actions.has(&"DIG")):
@@ -622,8 +629,11 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 
 
 ## A jump goes away from the floor; in zero G away from the surface touched (false, charge kept, when
-## none is).
+## none is). In liquid, jumping is blocked unless the button NEEDS that liquid (or has no NEEDS).
 func _jump(b: ButtonRules, input: StringName) -> bool:
+	if (get_submerged_fraction() >= SWIM_DEPTH and b.has_needs
+			and not (NOUNS.get(get_liquid_material()) in b.needs)):
+		return false
 	var away := -gravity_frame
 	if b.direction == Vector2.ZERO and gravity == Vector2i.ZERO:
 		away = -_touched_side()
