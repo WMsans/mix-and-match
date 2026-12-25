@@ -186,7 +186,7 @@ func bodies() -> Array[PixelRigidBody]:
 func _tick() -> void:
 	var delta := get_physics_process_delta_time()
 	for s in _sliders:
-		if s.gone or (current_room != &"" and s.room != current_room):
+		if s.gone or (current_room != &"" and not s.runs_in(current_room, room_rect)):
 			continue
 		if not _has_cells(s):
 			s.gone = true

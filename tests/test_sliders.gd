@@ -391,3 +391,63 @@ func test_door_stops_at_grate() -> bool:
 	return (_expect(at_side, 160, "side door x")
 		and _expect(at_top, 154, "rising door top")
 		and _expect(down.rect.position.y > 154, true, "falling door y %d" % down.rect.position.y))
+
+
+## Two rooms, one above the other, joined by a shaft; the lower one's lift rides 8 cells past the edge
+## (y 96 in the world) into the upper one, whose landing is level with its end.
+func _two_rooms() -> Node:
+	const DIR := "user://lv/lift_rooms"
+	preload("res://tests/level_fixture.gd").write_valid(DIR, 3, 96)
+	var data := load(DIR + "/world.tres") as WorldData
+	data = data.duplicate()
+	data.grid_size = Vector2i(3, 3)
+	data.start_room = &"Low"
+	data.start_entrance = &"in"
+	ResourceSaver.save(data, DIR + "/world.tres")
+	var session := LevelSession.open(DIR)
+	var level: Script = load("res://tools/level.gd")
+	for line: String in ["new Up 0 1 2 1", "new Low 0 2 2 1",
+			"paint Up air rect 20 40 88 48", "paint Up air rect 40 88 24 8",
+			"paint Low air rect 40 0 24 80", "paint Low air rect 4 60 36 20",
+			"add Up entrance 100 88 --name in", "add Low entrance 12 80 --name in",
+			"add Low lift 40 76 size=Vector2i(24,4) track=Vector2i(-84,0)",
+			"add Low word 72 20 text=LIFT anchored=true", "add Low word 88 20 text=IS anchored=true", "add Low word 104 20 text=UP anchored=true",
+			"add Low word 72 4 text=GRAVITY anchored=true", "add Low word 88 4 text=IS anchored=true", "add Low word 104 4 text=DOWN anchored=true"]:
+		var err: String = level.run_command(session, line.split(" "), PackedStringArray())
+		if err != "":
+			printerr(line, ": ", err)
+	session.commit()
+	var main: Node = load("res://game/main.tscn").instantiate()
+	main.levels_dir = DIR
+	tree.root.add_child(main)
+	return main
+
+
+func test_lift_rides_into_the_next_room() -> bool:
+	var main := _two_rooms()
+	var lift: ObjectSlider = main.life.objects.sliders()[0]
+	main.player.teleport(Vector2(52, 192 + 68))
+	await Fixture.frames(tree, 150)
+	var ok := (_expect(lift.offset(), -84, "the lift reached the end of its track")
+		and _expect(main.tracker.current, &"Up", "the player is in the upper room")
+		and _expect(roundi(main.player.position.y), 192 + 76 - 84 - 8, "standing on it"))
+	main.life.restart()
+	var at := lift.rect
+	var lift_cells := 0
+	var stray := 0
+	for y in range(96, 288):
+		for x in range(40, 64):
+			if main.world.get_material_at(Vector2i(x, y)) == &"lift":
+				lift_cells += int(at.has_point(Vector2i(x, y)))
+				stray += int(not at.has_point(Vector2i(x, y)))
+	return (ok and _expect(lift.offset() > -84, true, "restart: the lift is back where it was at the crossing")
+		and _expect([lift_cells, stray], [96, 0], "with all its cells and no others"))
+
+
+func test_lift_without_track_into_the_room_stays_frozen() -> bool:
+	_setup()
+	var lift := _lift(Vector2i(100, 200), Vector2i(-40, 0))
+	objects.enter_room(&"B", Rect2i(0, 0, W, 120))
+	_rules(["LIFT IS UP"])
+	await Fixture.frames(tree, 30)
+	return _expect(lift.offset(), 0, "offset")

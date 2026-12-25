@@ -19,7 +19,7 @@ static func read(path: String) -> RoughenSettings:
 		if section.begins_with("area"):
 			s.areas.append({rect = file.get_value(section, "rect"), amount = file.get_value(section, "amount"),
 				seed = file.get_value(section, "seed")})
-	var png: PackedByteArray = file.get_value("last", "png", PackedByteArray())
+	var png := Marshalls.base64_to_raw(file.get_value("last", "png", ""))
 	var img := Image.new()
 	if not png.is_empty() and img.load_png_from_buffer(png) == OK:
 		img.convert(Image.FORMAT_RGBA8)
@@ -33,7 +33,8 @@ func write(path: String) -> Error:
 		for key: String in ["rect", "amount", "seed"]:
 			file.set_value("area%d" % (i + 1), key, areas[i][key])
 	if not cells.is_empty():
-		file.set_value("last", "png", Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, cells).save_png_to_buffer())
+		var img := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, cells)
+		file.set_value("last", "png", Marshalls.raw_to_base64(img.save_png_to_buffer()))
 	return file.save(path)
 
 

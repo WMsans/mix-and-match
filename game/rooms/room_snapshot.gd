@@ -31,7 +31,7 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 		if s._inside(c.global_position):
 			s.crates.append([c, c.rect(), c.matter, c.id])
 	for sl in objects.sliders():
-		if sl.room == p_room:
+		if sl.runs_in(p_room, s.rect) and not (sl.gone and sl.room != p_room):
 			s.sliders[sl] = [sl.rect, sl.speed, sl.target]
 	s.carried = p_carried.duplicate()
 	if not s.carried.is_empty():
@@ -42,8 +42,14 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 
 ## Words homing is fading are left to it.
 func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, player: Player, homing: Homing = null) -> void:
+	# A slider's cells outside the room are not in `cells`: move them by hand.
+	for sl: ObjectSlider in sliders:
+		if not sl.gone and not rect.encloses(sl.rect):
+			world.fill_rect(sl.rect, &"air")
 	world.set_cells(rect, cells)
 	for sl: ObjectSlider in sliders:
+		for part in _outside(sliders[sl][0]):
+			world.fill_rect(part, sl.material)
 		sl.rect = sliders[sl][0]
 		sl.speed = sliders[sl][1]
 		sl.target = sliders[sl][2]
@@ -83,6 +89,21 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 			if not w.carried:
 				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
 	player.respawn(respawn)
+
+
+## The parts of `r` outside the room; a slider moves along one axis, so it can stick out at two ends.
+func _outside(r: Rect2i) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	var i := r.intersection(rect)
+	if not i.has_area():
+		return [r]
+	for part: Rect2i in [Rect2i(r.position, Vector2i(r.size.x, i.position.y - r.position.y)),
+			Rect2i(r.position.x, i.end.y, r.size.x, r.end.y - i.end.y),
+			Rect2i(r.position, Vector2i(i.position.x - r.position.x, r.size.y)),
+			Rect2i(i.end.x, r.position.y, r.end.x - i.end.x, r.size.y)]:
+		if part.has_area():
+			out.append(part)
+	return out
 
 
 func _inside(p: Vector2) -> bool:

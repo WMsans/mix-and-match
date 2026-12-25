@@ -36,6 +36,15 @@ func step(sign: int) -> Vector2i:
 	return Vector2i(sign, 0) if axis == RoomObject.Axis.H else Vector2i(0, sign)
 
 
+## Whether it runs while the player is in `id`, whose cells are `area`: its own room, or one its track
+## reaches into (a lift must not stop under a player it carries across the edge).
+func runs_in(id: StringName, area: Rect2i) -> bool:
+	if room == id:
+		return true
+	var along := step(1)
+	return Rect2i(home + along * track.x, rect.size).merge(Rect2i(home + along * track.y, rect.size)).intersects(area)
+
+
 ## Ease-in-out: speeds up at ACCEL to TOP_SPEED, capped so it can slow at ACCEL to rest in `remaining` cells.
 static func next_speed(speed: float, remaining: float, delta: float) -> float:
 	if remaining <= 0.0:
