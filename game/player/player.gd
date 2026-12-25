@@ -6,7 +6,7 @@ extends PixelCharacter
 
 @export_group("Run")
 ## Walking: Celeste's run (MaxRun 90, RunAccel 1000, RunReduce 400, AirMult .65) scaled by 200/90.
-@export var run_speed := 200.0
+@export var run_speed := 125.0
 @export var run_accel := 2200.0
 ## Slowing from above run_speed (a dash's carry) while still pushing that way.
 @export var run_reduce := 900.0
