@@ -1,11 +1,14 @@
-# Falling in the stair pit is no trap: out by its two ledges.
+# Falling in the stair pit is no trap: up by the right ledge, the left one, and out.
 start C-02 e
 begin
 walk 420
-until ground
+wait 60
+walk 409
 shot bottom
-jump 408
 jump 440
-jump 400
+expect near 440 214 8
+wait 10
+jump 405
+expect near 405 180 8
 jump 452
 expect near 452 150 8
