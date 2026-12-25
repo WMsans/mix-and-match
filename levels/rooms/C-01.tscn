@@ -2,46 +2,80 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_cn76s"]
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_jxois"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_j0cef"]
 [ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_q4blx"]
+[ext_resource type="Script" path="res://addons/mm_level/room_door.gd" id="4_c4v36"]
+[ext_resource type="Script" path="res://addons/mm_level/room_light.gd" id="6_j0cef"]
 
-[node name="C-01" type="Node2D" unique_id=274314169]
+[node name="C-01" type="Node2D" unique_id=1153716192]
 script = ExtResource("1_cn76s")
 screens = Rect2i(6, 6, 1, 1)
 
-[node name="start" type="Node2D" parent="." unique_id=28698111]
-position = Vector2(40, 150)
-script = ExtResource("2_jxois")
-
-[node name="e" type="Node2D" parent="." unique_id=1089070791]
-position = Vector2(460, 150)
-script = ExtResource("2_jxois")
-
-[node name="Jump" type="Node2D" parent="." unique_id=300149796]
-position = Vector2(100, 60)
+[node name="Jump" type="Node2D" parent="." unique_id=2005594444]
+position = Vector2(96, 121)
 script = ExtResource("3_q4blx")
 text = &"JUMP"
 anchored = true
 
-[node name="Is" type="Node2D" parent="." unique_id=108998220]
-position = Vector2(116, 60)
+[node name="Is" type="Node2D" parent="." unique_id=1480431573]
+position = Vector2(112, 121)
 script = ExtResource("3_q4blx")
 text = &"IS"
 anchored = true
 
-[node name="One" type="Node2D" parent="." unique_id=1676731331]
-position = Vector2(132, 60)
+[node name="Slot" type="Node2D" parent="." unique_id=963382729]
+position = Vector2(128, 121)
+script = ExtResource("3_j0cef")
+
+[node name="One" type="Node2D" parent="." unique_id=263912806]
+position = Vector2(128, 121)
 script = ExtResource("3_q4blx")
 text = &"1"
-anchored = true
 
-[node name="Needs" type="Node2D" parent="." unique_id=2006230697]
-position = Vector2(100, 68)
+[node name="Needs" type="Node2D" parent="." unique_id=119906912]
+position = Vector2(96, 129)
 script = ExtResource("3_q4blx")
 text = &"NEEDS"
 anchored = true
 
-[node name="Ground" type="Node2D" parent="." unique_id=881770255]
-position = Vector2(100, 76)
+[node name="Ground" type="Node2D" parent="." unique_id=74230648]
+position = Vector2(96, 137)
 script = ExtResource("3_q4blx")
 text = &"GROUND"
 anchored = true
+
+[node name="Jump2" type="Node2D" parent="." unique_id=1062613241]
+position = Vector2(48, 137)
+script = ExtResource("3_q4blx")
+text = &"JUMP"
+anchored = true
+
+[node name="Needs2" type="Node2D" parent="." unique_id=1593426453]
+position = Vector2(64, 137)
+script = ExtResource("3_q4blx")
+text = &"NEEDS"
+anchored = true
+
+[node name="NotSlot" type="Node2D" parent="." unique_id=1430390316]
+position = Vector2(80, 137)
+script = ExtResource("3_j0cef")
+
+[node name="Bolted" type="Node2D" parent="." unique_id=1765975271]
+position = Vector2(8, 22)
+script = ExtResource("4_c4v36")
+size = Vector2i(8, 170)
+bolted = true
+
+[node name="start" type="Node2D" parent="." unique_id=70130323]
+position = Vector2(164, 146)
+script = ExtResource("2_jxois")
+
+[node name="e" type="Node2D" parent="." unique_id=1205441092]
+position = Vector2(460, 150)
+script = ExtResource("2_jxois")
+
+[node name="Skylight" type="Node2D" parent="." unique_id=873653075]
+position = Vector2(238, 12)
+script = ExtResource("6_j0cef")
+color = Color(0.22, 0.26, 0.33, 1)
+radius = 300.0

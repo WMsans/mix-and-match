@@ -1,0 +1,19 @@
+# The bolted door can't be climbed over: its top lip is out of every jump.
+start C-01 start
+begin
+never area C-01 0 0 48 60
+walk 24
+jump
+jump left
+jump right
+dash up
+dash up-left
+climb left 60
+walk 48
+jump left
+jump 30
+walk 60
+jump 40
+jump left
+walk 24
+expect near 24 186 8

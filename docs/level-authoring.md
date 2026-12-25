@@ -28,6 +28,8 @@ A gate route only shows that *those* tries fail. Check that it really gets to th
 
 - Grab reaches 16 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
   at most 20 cells above the floor, and needs 17 so the player fits under it. Ducking lowers the player out of that reach.
+- Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
+  exact cell.
 - Loose words never slide: any slope holds them. Where a word must sink or fall, give it a clear drop.
 - A word goes home from water once 32 cells of water stand above it for 2 seconds.
 - A bank the player walks out of the water on must be 45° or flatter, from about 10 cells below the surface.

@@ -1,0 +1,20 @@
+# The shelf under the plug can be climbed; the rock plug holds against jump and dash; down again.
+start C-01 start
+begin
+never area C-01 254 0 48 22
+walk 226
+jump 262
+expect near 262 85 6
+shot shelf
+jump
+dash up
+walk 278
+jump
+jump right
+dash up
+climb up 40
+expect cell 276 12 rock
+walk 262
+walk 240
+walk 200
+expect near 200 128 14
