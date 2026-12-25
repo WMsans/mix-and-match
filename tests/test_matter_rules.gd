@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const T := preload("res://tests/world_fixture.gd")
 
 var tree: SceneTree
@@ -124,7 +125,7 @@ func _sentences(ws: WordSystem, lines: Array[String], top_left: Vector2) -> void
 	for i in lines.size():
 		var at := top_left + Vector2(0, i * 10)
 		for w in lines[i].split(" "):
-			ws.add_fixed(StringName(w), at)
+			Objects.add_fixed(ws, StringName(w), at)
 			at.x += 17
 
 
@@ -147,7 +148,7 @@ func test_system_applies_world_rules() -> bool:
 
 func test_word_float_hangs() -> bool:
 	var ms := _live()
-	var w := ms.words.add_word(&"JUMP", Vector2(100, 30), &"r")
+	var w := Objects.add_word(ms.words, &"JUMP", Vector2(100, 30), &"r")
 	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS FLOAT"]))
 	await T.frames(tree, 5)
 	var start := w.global_position
@@ -156,16 +157,17 @@ func test_word_float_hangs() -> bool:
 
 
 func _throw(ms: MatterSystem, w: Word, velocity: Vector2) -> void:
-	ms.words.release(ms.words.grab(w, false), w.global_position, velocity)
+	var at := w.global_position  # once grabbed it is out of the tree and has none
+	ms.words.release(ms.words.grab(w, false), at, velocity)
 
 
 func test_word_thrown_float_coasts() -> bool:
 	var ms := _live()
-	var w := ms.words.add_word(&"JUMP", Vector2(4, 30), &"r")
+	var w := Objects.add_word(ms.words, &"JUMP", Vector2(4, 30), &"r")
 	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS FLOAT"]))
 	await T.frames(tree, 5)
 	var start := w.global_position
-	_throw(ms, w, Vector2(Player.THROW_SPEED, 0))
+	_throw(ms, w, Vector2(T.THROW_SPEED, 0))
 	await T.frames(tree, 400)
 	var d := w.global_position.x - start.x
 	return d >= 120.0 and d <= 160.0 and absf(w.global_position.y - start.y) < 2.0
@@ -173,7 +175,7 @@ func test_word_thrown_float_coasts() -> bool:
 
 func test_word_hot_lights_wood() -> bool:
 	var ms := _live(func(img: Image) -> void: img.fill_rect(Rect2i(80, 100, 60, 10), T.WOOD))
-	ms.words.add_word(&"JUMP", Vector2(100, 90), &"r")
+	Objects.add_word(ms.words, &"JUMP", Vector2(100, 90), &"r")
 	ms.apply(T.table(["GRAVITY IS DOWN", "WORD IS HOT"]))
 	for i in 120:
 		await tree.physics_frame
@@ -188,12 +190,12 @@ func _wall(img: Image) -> void:
 
 func test_thrown_word_crumbles_weak() -> bool:
 	var ms := _live(_wall)
-	var w := ms.words.add_word(&"JUMP", Vector2(20, 60), &"r")
+	var w := Objects.add_word(ms.words, &"JUMP", Vector2(20, 60), &"r")
 	ms.apply(T.table(["ROCK IS WEAK"]))
 	await T.frames(tree, 5)
 	var zone := Rect2i(84, 40, 40, 40)
 	var before := _count(ms.world, zone, &"rock")
-	_throw(ms, w, Vector2(Player.THROW_SPEED, 0))
+	_throw(ms, w, Vector2(T.THROW_SPEED, 0))
 	await T.frames(tree, 60)
 	return before - _count(ms.world, zone, &"rock") > 20
 
@@ -201,7 +203,7 @@ func test_thrown_word_crumbles_weak() -> bool:
 ## A word set down falls only a few cells: below the impact speed, WEAK rock stays.
 func test_set_down_word_no_crumble() -> bool:
 	var ms := _live()
-	var w := ms.words.add_word(&"JUMP", Vector2(100, 88), &"r")
+	var w := Objects.add_word(ms.words, &"JUMP", Vector2(100, 88), &"r")
 	ms.apply(T.table(["GRAVITY IS DOWN", "ROCK IS WEAK"]))
 	await T.frames(tree, 5)
 	var zone := Rect2i(0, 100, 256, 28)
@@ -214,7 +216,7 @@ func test_set_down_word_no_crumble() -> bool:
 ## The spec's impact is a thrown or falling word: one falling 40 cells onto WEAK rock crumbles it.
 func test_falling_word_crumbles_weak() -> bool:
 	var ms := _live()
-	ms.words.add_word(&"JUMP", Vector2(100, 52), &"r")
+	Objects.add_word(ms.words, &"JUMP", Vector2(100, 52), &"r")
 	var zone := Rect2i(0, 100, 256, 28)
 	var before := _count(ms.world, zone, &"rock")
 	ms.apply(T.table(["GRAVITY IS DOWN", "ROCK IS WEAK"]))

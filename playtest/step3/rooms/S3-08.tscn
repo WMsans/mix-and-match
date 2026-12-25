@@ -1,56 +1,47 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_qq7ub"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_ccplt"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_6oq16"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_ccplt"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_ccplt"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_6oq16"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="4_ccplt"]
 
 [node name="S3-08" type="Node2D" unique_id=2110178853]
 script = ExtResource("1_qq7ub")
 screens = Rect2i(7, 0, 1, 1)
 
-[node name="S60_0_ICE" type="Node2D" parent="." unique_id=2048305681]
+[node name="S60_0_ICE" parent="." unique_id=2048305681 instance=ExtResource("2_ccplt")]
 position = Vector2(100, 52)
-script = ExtResource("2_ccplt")
 text = &"ICE"
 anchored = true
 
-[node name="S60_1_HAS" type="Node2D" parent="." unique_id=1866933685]
+[node name="S60_1_HAS" parent="." unique_id=1866933685 instance=ExtResource("2_ccplt")]
 position = Vector2(116, 52)
-script = ExtResource("2_ccplt")
 text = &"HAS"
 anchored = true
 
-[node name="S60_slot" type="Node2D" parent="." unique_id=1079054902]
+[node name="S60_slot" parent="." unique_id=1079054902 instance=ExtResource("3_6oq16")]
 position = Vector2(133, 52)
-script = ExtResource("3_6oq16")
 
-[node name="S100_0_WORD" type="Node2D" parent="." unique_id=1531874228]
+[node name="S100_0_WORD" parent="." unique_id=1531874228 instance=ExtResource("2_ccplt")]
 position = Vector2(100, 92)
-script = ExtResource("2_ccplt")
 text = &"WORD"
 anchored = true
 
-[node name="S100_1_IS" type="Node2D" parent="." unique_id=1974938566]
+[node name="S100_1_IS" parent="." unique_id=1974938566 instance=ExtResource("2_ccplt")]
 position = Vector2(116, 92)
-script = ExtResource("2_ccplt")
 text = &"IS"
 anchored = true
 
-[node name="S100_slot" type="Node2D" parent="." unique_id=419177899]
+[node name="S100_slot" parent="." unique_id=419177899 instance=ExtResource("3_6oq16")]
 position = Vector2(133, 92)
-script = ExtResource("3_6oq16")
 
-[node name="L0_LAVA" type="Node2D" parent="." unique_id=1996426776]
+[node name="L0_LAVA" parent="." unique_id=1996426776 instance=ExtResource("2_ccplt")]
 position = Vector2(40, 224)
-script = ExtResource("2_ccplt")
 text = &"LAVA"
 
-[node name="L1_HOT" type="Node2D" parent="." unique_id=949316673]
+[node name="L1_HOT" parent="." unique_id=949316673 instance=ExtResource("2_ccplt")]
 position = Vector2(60, 224)
-script = ExtResource("2_ccplt")
 text = &"HOT"
 
-[node name="w" type="Node2D" parent="." unique_id=1845064269]
+[node name="w" parent="." unique_id=1845064269 instance=ExtResource("4_ccplt")]
 position = Vector2(20, 240)
-script = ExtResource("4_ccplt")

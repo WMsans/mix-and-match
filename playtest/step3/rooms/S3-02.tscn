@@ -1,40 +1,34 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_0kisq"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_3hluw"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_4a2ne"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_3hluw"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_3hluw"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_4a2ne"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="4_3hluw"]
 
 [node name="S3-02" type="Node2D" unique_id=664157870]
 script = ExtResource("1_0kisq")
 screens = Rect2i(1, 0, 1, 1)
 
-[node name="S60_0_SAND" type="Node2D" parent="." unique_id=1678509852]
+[node name="S60_0_SAND" parent="." unique_id=1678509852 instance=ExtResource("2_3hluw")]
 position = Vector2(120, 52)
-script = ExtResource("2_3hluw")
 text = &"SAND"
 anchored = true
 
-[node name="S60_1_IS" type="Node2D" parent="." unique_id=8748383]
+[node name="S60_1_IS" parent="." unique_id=8748383 instance=ExtResource("2_3hluw")]
 position = Vector2(136, 52)
-script = ExtResource("2_3hluw")
 text = &"IS"
 anchored = true
 
-[node name="S60_slot" type="Node2D" parent="." unique_id=938691918]
+[node name="S60_slot" parent="." unique_id=938691918 instance=ExtResource("3_4a2ne")]
 position = Vector2(153, 52)
-script = ExtResource("3_4a2ne")
 
-[node name="L0_LEFT" type="Node2D" parent="." unique_id=1856215790]
+[node name="L0_LEFT" parent="." unique_id=1856215790 instance=ExtResource("2_3hluw")]
 position = Vector2(40, 224)
-script = ExtResource("2_3hluw")
 text = &"LEFT"
 
-[node name="L1_RIGHT" type="Node2D" parent="." unique_id=1646870498]
+[node name="L1_RIGHT" parent="." unique_id=1646870498 instance=ExtResource("2_3hluw")]
 position = Vector2(60, 224)
-script = ExtResource("2_3hluw")
 text = &"RIGHT"
 
-[node name="w" type="Node2D" parent="." unique_id=1135395982]
+[node name="w" parent="." unique_id=1135395982 instance=ExtResource("4_3hluw")]
 position = Vector2(20, 240)
-script = ExtResource("4_3hluw")

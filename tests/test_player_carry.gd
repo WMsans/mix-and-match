@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 var tree: SceneTree
@@ -11,7 +12,7 @@ func _setup(ceiling := Rect2i(), px := 40.0) -> Array:
 	var img := Fixture.image(512, 128)
 	img.fill_rect(Rect2i(0, 100, 512, 28), Fixture.ROCK)
 	img.fill_rect(ceiling, Fixture.ROCK)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(px, 92)
 	var world := Fixture.make(tree, img, player)  # adds the player first
 	player.rules = Fixture.table(["GRAVITY IS DOWN"])
@@ -39,7 +40,7 @@ func _tap(action: StringName) -> void:
 ## Player at `px` holding one word; returns [player, ws, word].
 func _carrying(px: float, ceiling := Rect2i()) -> Array:
 	var s := _setup(ceiling, px)
-	var w: Word = s[1].add_word(&"2", Vector2(px + 5, 84), &"r")  # just beside the player
+	var w: Word = Objects.add_word(s[1], &"2", Vector2(px + 5, 84), &"r")  # just beside the player
 	await Fixture.frames(tree, 20)
 	await _tap(&"grab")
 	await Fixture.frames(tree, 20)  # the lift holds the player still, and the word was under the feet: land again
@@ -153,7 +154,7 @@ func test_down_throw_in_air_clears_the_player() -> bool:
 	for i in 3:
 		await Fixture.frames(tree, 1)
 		slowest = minf(slowest, w.linear_velocity.y)
-	return slowest >= Player.THROW_SPEED - 50.0 and w.global_position.y > player.position.y + 8.0 and absf(player.position.x - 200.0) < 1.0
+	return slowest >= player.throw_speed - 50.0 and w.global_position.y > player.position.y + 8.0 and absf(player.position.x - 200.0) < 1.0
 
 
 ## Down-right in the air starts beside and below the player, and flies right and down.
@@ -173,9 +174,9 @@ func test_carried_group_passes_crawlway() -> bool:
 	var s := _setup(Rect2i(100, 0, 100, 84))  # a 16c gap above the floor from x=100 to 200
 	var player: Player = s[0]
 	var ws: WordSystem = s[1]
-	ws.add_word(&"JUMP", Vector2(32, 84), &"r")
-	ws.add_word(&"IS", Vector2(49, 84), &"r")
-	ws.add_word(&"2", Vector2(66, 84), &"r")
+	Objects.add_word(ws, &"JUMP", Vector2(32, 84), &"r")
+	Objects.add_word(ws, &"IS", Vector2(49, 84), &"r")
+	Objects.add_word(ws, &"2", Vector2(66, 84), &"r")
 	await Fixture.frames(tree, 30)
 	await _tap(&"grab")
 	if player.carried.size() != 3:
@@ -190,9 +191,9 @@ func _sentence() -> Array:
 	var player: Player = s[0]
 	var ws: WordSystem = s[1]
 	player.position = Vector2(100, 92)
-	var jump := ws.add_word(&"JUMP", Vector2(60, 84), &"r")
-	ws.add_word(&"IS", Vector2(77, 84), &"r")
-	var two := ws.add_word(&"2", Vector2(94, 84), &"r")
+	var jump := Objects.add_word(ws, &"JUMP", Vector2(60, 84), &"r")
+	Objects.add_word(ws, &"IS", Vector2(77, 84), &"r")
+	var two := Objects.add_word(ws, &"2", Vector2(94, 84), &"r")
 	await Fixture.frames(tree, 30)
 	return [player, ws, jump, two]
 
@@ -245,7 +246,7 @@ func test_throw_recoils_and_hops() -> bool:
 func test_pickup_holds_still() -> bool:
 	var s := _setup(Rect2i(), 40.0)
 	var player: Player = s[0]
-	var w: Word = s[1].add_word(&"2", Vector2(90, 84), &"r")
+	var w: Word = Objects.add_word(s[1], &"2", Vector2(90, 84), &"r")
 	await Fixture.frames(tree, 20)
 	Input.action_press(&"move_right")
 	while player.position.distance_to(w.global_position) > 15.0:
@@ -264,12 +265,12 @@ func test_pickup_holds_still() -> bool:
 func test_grab_buffers_briefly() -> bool:
 	var s := _setup(Rect2i(), 40.0)
 	var player: Player = s[0]
-	var w: Word = s[1].add_word(&"2", Vector2(90, 84), &"r")
+	var w: Word = Objects.add_word(s[1], &"2", Vector2(90, 84), &"r")
 	await Fixture.frames(tree, 20)
 	Input.action_press(&"move_right")
-	while player.position.distance_to(w.global_position) > Player.GRAB_REACH + 4.0:
+	while player.position.distance_to(w.global_position) > player.grab_reach + 4.0:
 		await Fixture.frames(tree, 1)
-	var early := player.position.distance_to(w.global_position) > Player.GRAB_REACH
+	var early := player.position.distance_to(w.global_position) > player.grab_reach
 	await _hold([&"grab"], 1)
 	await Fixture.frames(tree, 6)
 	var caught := player.carried == [w]
@@ -277,7 +278,7 @@ func test_grab_buffers_briefly() -> bool:
 	# far away: the press is forgotten before the word is reached
 	var s2 := _setup(Rect2i(), 40.0)
 	var p2: Player = s2[0]
-	var w2: Word = s2[1].add_word(&"2", Vector2(140, 84), &"r")
+	var w2: Word = Objects.add_word(s2[1], &"2", Vector2(140, 84), &"r")
 	await Fixture.frames(tree, 20)
 	await _hold([&"grab"], 1)
 	Input.action_press(&"move_right")

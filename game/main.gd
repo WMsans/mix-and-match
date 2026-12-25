@@ -1,36 +1,57 @@
 extends Node2D
-## Builds the pixel world from a levels folder and drops the player at the start entrance.
+## Runs a levels folder: loads its rooms into Rooms, gives World their matter and hands the objects placed in
+## them to the systems. Everything else is a node of main.tscn. World is saved disabled, so it doesn't
+## simulate while the scene is open in the editor.
 ## `godot --path . -- --levels <dir>` plays any levels folder; `-- --new-game` starts over instead of resuming.
 
-const MATERIAL_SET := preload("res://game/materials/material_set.tres")
+const ROOM_BACK := preload("res://game/rooms/room_back.tscn")
 const CheckLevels := preload("res://tools/check_levels.gd")
 
 var levels_dir := "res://levels"
-var world: PixelWorld
-var player: Player
-var tracker: RoomTracker
-var life: Life
-var room_camera: RoomCamera
-var recorder: MapRecorder
-var map_screen: MapScreen
 ## Where the game saves; "" = no saves (tests). The running game saves to user://save.
 var save_dir := ""
 var new_game := false
 var _save: SaveGame
 var _left := &""  # the room before the current one
 
-@onready var _errors: Label = $UI/Errors
+var _levels: LevelLoader.Result
+
+## All null when the levels have errors.
+@onready var world: PixelWorld = get_node_or_null("World")
+@onready var player: Player = get_node_or_null("Player")
+@onready var words: WordSystem = get_node_or_null("WordSystem")
+@onready var matter: MatterSystem = get_node_or_null("MatterSystem")
+@onready var objects: ObjectSystem = get_node_or_null("ObjectSystem")
+@onready var homing: Homing = get_node_or_null("Homing")
+@onready var tracker: RoomTracker = get_node_or_null("RoomTracker")
+@onready var room_camera: RoomCamera = get_node_or_null("RoomCamera")
+@onready var recorder: MapRecorder = get_node_or_null("MapRecorder")
+@onready var life: Life = get_node_or_null("Life")
+@onready var map_screen: MapScreen = get_node_or_null("MapScreen")
 
 
-func _ready() -> void:
+## The rooms go in before the children enter the tree: World reads its matter when it becomes ready.
+func _enter_tree() -> void:
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--levels")
 	if i >= 0 and i + 1 < args.size():
 		levels_dir = args[i + 1]
 	new_game = new_game or "--new-game" in args
+	if build(levels_dir):
+		$World.process_mode = Node.PROCESS_MODE_INHERIT
+	else:
+		for child in get_children():
+			if child != $UI:
+				child.free()
+
+
+func _ready() -> void:
+	if world == null:
+		return
+	_start()
 	if save_dir == "" and get_tree().current_scene == self:
 		save_dir = "user://save"
-	if build(levels_dir) and save_dir != "":
+	if save_dir != "":
 		_resume()
 
 
@@ -45,7 +66,7 @@ func _resume() -> void:
 	_save = SaveGame.new()
 	_save.dir = save_dir
 	tracker.room_entered.connect(_on_room_entered)  # after life's: the snapshot is the new room's
-	if new_game:
+	if true: # TODO: change to `new_game`
 		_save.clear()
 	else:
 		var state := _save.load_into(world, tracker.map, levels_dir, life.shape())
@@ -76,153 +97,64 @@ func _on_room_entered(id: StringName, _crossing: Vector2) -> void:
 	_left = id
 
 
-## Loads `dir` and builds the world; on errors prints and shows them instead and returns false.
+## Loads `dir` and fills Rooms, World and the player's place from it; on errors prints and shows them instead
+## and returns false.
 func build(dir: String) -> bool:
-	var result := LevelLoader.load_levels(dir, CheckLevels.material_names(MATERIAL_SET))
-	if not result.ok():
-		for text in result.errors:
+	_levels = LevelLoader.load_levels(dir, CheckLevels.material_names(load(CheckLevels.MATERIAL_SET)))
+	if not _levels.ok():
+		for text in _levels.errors:
 			printerr(text)
-		_errors.text = "\n".join(result.errors)
+		($UI/Errors as Label).text = "\n".join(_levels.errors)
 		return false
-	var data := result.world
-	var start := result.find_room(data.start_room)
+	var data := _levels.world
+	var start := _levels.find_room(data.start_room)
 	var entrance: RoomEntrance = start.entrance(data.start_entrance)
-
-	player = Player.new()
-	player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
-	add_child(player)
-
-	world = PixelWorld.new()
-	world.material_set = MATERIAL_SET
-	world.arena_image = result.image
-	world.arena_palette = data.palette
-	world.arena_border = &"bedrock"
-	world.body_gravity = Player.GRAVITY
-	world.follow_target = player.get_path()
-	world.ambient = 0.95  # everything can be read without lights; RoomLights only add mood
-	world.ambient_tint = Color(0.95, 0.97, 1.0)
-	add_child(world)
-	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate
-
-	for room in result.rooms:
+	$Player.position = Vector2(data.room_origin(start) + Vector2i(entrance.position) - Vector2i(0, 8))  # feet -> box centre
+	$World.arena_image = _levels.image
+	$World.arena_palette = data.palette
+	for room in _levels.rooms:
 		room.position = Vector2(data.room_origin(room))
-		add_child(room)
+		$Rooms.add_child(room)
 		var back := dir.path_join("rooms/%s.back.png" % room.room_id())
 		if FileAccess.file_exists(back):
-			var wall := Sprite2D.new()
+			var wall: Sprite2D = ROOM_BACK.instantiate()
 			wall.texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(back)))
-			wall.centered = false
-			wall.z_index = -1
 			room.add_child(wall)
-		for child in room.get_children():
-			if child is RoomLight:
-				var light := PixelLight.new()
-				light.color = child.color
-				light.radius = child.radius
-				child.add_child(light)
+	return true
 
-	var words := WordSystem.new()
-	words.name = "WordSystem"
-	words.world = world
-	add_child(words)
-	for room in result.rooms:
-		var origin := Vector2(data.room_origin(room))
+
+## Hands the rooms' objects to the systems and joins the systems up.
+func _start() -> void:
+	world.arena_image = null  # the engine has copied it; drop the world-sized duplicate
+	var data := _levels.world
+	for room in _levels.rooms:
 		for child in room.get_children():
 			if child is RoomWord:
-				child.visible = false
-				if child.anchored:
-					words.add_fixed(child.text, origin + child.position)
-				else:
-					words.add_word(child.text, origin + child.position, room.room_id())
+				words.adopt_word(child, room.room_id())
 			elif child is RoomSlot:
-				words.add_slot(origin + child.position)
-	var matter := MatterSystem.new()
-	matter.name = "MatterSystem"
-	matter.world = world
-	matter.words = words
-	add_child(matter)
-	var objects := ObjectSystem.new()
-	objects.name = "ObjectSystem"
-	objects.world = world
-	objects.words = words
-	objects.player = player
-	add_child(objects)
-	for room in result.rooms:
-		var origin := data.room_origin(room)
+				words.adopt_slot(child)
+	for room in _levels.rooms:
 		for child in room.get_children():
-			if child is RoomDoor or child is RoomLift:
-				objects.add_slider(&"DOOR" if child is RoomDoor else &"LIFT", Rect2i(origin + Vector2i(child.position), child.size),
-						child.axis, child.bolted, child.track, room.room_id())
-			elif child is RoomCrate:
-				child.visible = false
-				objects.add_crate(Rect2i(origin + Vector2i(child.position), child.size), child.matter, room.room_id())
-			elif child is RoomSpring:
-				objects.add_spring(origin + Vector2i(child.position), child.emits, child.rate, room.room_id())
-			elif child is RoomCrusher or child is RoomGrate:
-				child.visible = false  # ObjectSystem draws them
-				var rect := Rect2i(origin + Vector2i(child.position), child.size)
-				if child is RoomCrusher:
-					objects.add_crusher(rect, room.room_id())
-				else:
-					objects.add_grate(rect, child.drop, room.room_id())
-	var homing := Homing.new()
-	homing.name = "Homing"
-	homing.world = world
-	homing.words = words
-	homing.world_rect = Rect2i(Vector2i.ZERO, data.world_size())
-	add_child(homing)
-	tracker = RoomTracker.new()
-	tracker.name = "RoomTracker"
-	tracker.world = world
-	tracker.map = RoomMap.build(data, result.rooms)
-	tracker.player = player
-	tracker.words = words
-	tracker.objects = objects
-	tracker.homing = homing
-	add_child(tracker)
-	room_camera = RoomCamera.new()
-	room_camera.name = "RoomCamera"
-	room_camera.camera = player.camera
-	room_camera.map = tracker.map
-	room_camera.tracker = tracker
-	room_camera.player = player
-	add_child(room_camera)
-	recorder = MapRecorder.new()
-	recorder.name = "MapRecorder"
-	recorder.map = tracker.map
-	recorder.tracker = tracker
-	recorder.words = words
+			if child is RoomObject:
+				objects.adopt(child, room.room_id())
+	var map := RoomMap.build(data, _levels.rooms)
+	homing.world_rect = map.world_rect()
+	tracker.map = map
+	room_camera.map = map
+	recorder.map = map
 	recorder.camera = player.camera
 	recorder.screen_size = data.screen_size
-	add_child(recorder)
-	life = Life.new()
-	life.name = "Life"
-	life.levels_dir = dir
-	life.world = world
-	life.map = tracker.map
-	life.tracker = tracker
-	life.words = words
-	life.objects = objects
-	life.homing = homing
-	life.player = player
-	add_child(life)  # connects room_entered before the tracker's first tick
+	life.map = map
+	life.levels_dir = levels_dir
+	map_screen.map = map
+	map_screen.material_set = world.material_set
+	map_screen.screen_size = data.screen_size
 	player.words = words
 	player.objects = objects
-	map_screen = MapScreen.new()
-	map_screen.name = "MapScreen"
-	map_screen.map = tracker.map
-	map_screen.tracker = tracker
-	map_screen.recorder = recorder
-	map_screen.words = words
-	map_screen.world = world
-	map_screen.objects = objects
-	map_screen.material_set = MATERIAL_SET
-	map_screen.screen_size = data.screen_size
-	add_child(map_screen)
 	words.rules_changed.connect(matter.apply)  # before the player's handler
 	words.rules_changed.connect(objects.apply)
 	words.rules_changed.connect(player.set_rules)
 	matter.apply(words.rules)
 	objects.apply(words.rules)
 	player.set_rules(words.rules)  # the player and the matter agree from the first frame
-	return true
+	_levels = null

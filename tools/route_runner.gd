@@ -32,7 +32,7 @@ func run(main: Node, route: Route) -> Dictionary:
 	_player = main.player
 	_words = main.player.words
 	_objects = main.player.objects
-	for child in main.get_children():
+	for child in main.get_node("Rooms").get_children():
 		if child is Room:
 			_rooms[child.room_id()] = child
 	var line := 0
@@ -358,7 +358,7 @@ func _walk_to(x: float) -> bool:
 	if absf(left) <= 2.0 and absf(v) < 20.0:
 		_steer(Vector2i.ZERO)
 		return true
-	var gliding := left * v > 0.0 and v * v / (2.0 * Player.RUN_ACCEL) >= absf(left)
+	var gliding := left * v > 0.0 and v * v / (2.0 * _player.run_accel) >= absf(left)
 	_steer(Vector2i.ZERO if gliding or absf(left) <= 1.0 else Vector2i(int(signf(left)), 0))
 	return false
 
@@ -408,7 +408,7 @@ func _grab(word: String, alone: bool) -> void:
 	if not _player.carried.is_empty():
 		_failed = "something is already in hand"
 		return
-	var nearest := _words.nearest_word(_player.position, Player.GRAB_REACH)
+	var nearest := _words.nearest_word(_player.position, _player.grab_reach)
 	if nearest == null:
 		_failed = "no word in reach"
 		return

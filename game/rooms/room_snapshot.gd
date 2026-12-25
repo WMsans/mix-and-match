@@ -10,7 +10,7 @@ var room: StringName
 var rect: Rect2i
 var cells: PackedByteArray
 var words := {}  # Word -> centre
-var crates := []  # [Crate or null, Rect2i, matter, id]; a freed crate is re-created with its id
+var crates := []  # [Crate, Rect2i]
 var sliders := {}  # ObjectSlider -> [rect, speed, target]
 var carried: Array[Word] = []
 var respawn: Vector2
@@ -29,7 +29,7 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 			s.words[t] = t.global_position
 	for c in objects.crates():
 		if s._inside(c.global_position):
-			s.crates.append([c, c.rect(), c.matter, c.id])
+			s.crates.append([c, c.rect()])
 	for sl in objects.sliders():
 		if sl.runs_in(p_room, s.rect) and not (sl.gone and sl.room != p_room):
 			s.sliders[sl] = [sl.rect, sl.speed, sl.target]
@@ -56,11 +56,7 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		sl.fraction = 0.0
 		sl.gone = false
 	for e: Array in crates:
-		if is_instance_valid(e[0]):
-			e[0].teleport(Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
-			e[0].linear_velocity = Vector2.ZERO
-		else:
-			e[0] = objects.add_crate(e[1], e[2], room, e[3])
+		objects.put_crate(e[0], Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
 	# Whatever is in hand is set down first, so every word below is loose in the world. Held words count
 	# as in the room wherever release puts them (at the edge, that can be the next room).
 	var held := player.carried

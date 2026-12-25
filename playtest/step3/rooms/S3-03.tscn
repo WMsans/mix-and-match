@@ -1,35 +1,30 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_vodcj"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_gutpf"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_yqxkj"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_gutpf"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_gutpf"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_yqxkj"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="4_gutpf"]
 
 [node name="S3-03" type="Node2D" unique_id=1068169179]
 script = ExtResource("1_vodcj")
 screens = Rect2i(2, 0, 1, 1)
 
-[node name="S60_0_SAND" type="Node2D" parent="." unique_id=1828755699]
+[node name="S60_0_SAND" parent="." unique_id=1828755699 instance=ExtResource("2_gutpf")]
 position = Vector2(120, 52)
-script = ExtResource("2_gutpf")
 text = &"SAND"
 anchored = true
 
-[node name="S60_1_IS" type="Node2D" parent="." unique_id=1656457110]
+[node name="S60_1_IS" parent="." unique_id=1656457110 instance=ExtResource("2_gutpf")]
 position = Vector2(136, 52)
-script = ExtResource("2_gutpf")
 text = &"IS"
 anchored = true
 
-[node name="S60_slot" type="Node2D" parent="." unique_id=1606217380]
+[node name="S60_slot" parent="." unique_id=1606217380 instance=ExtResource("3_yqxkj")]
 position = Vector2(153, 52)
-script = ExtResource("3_yqxkj")
 
-[node name="L0_SOLID" type="Node2D" parent="." unique_id=1768607459]
+[node name="L0_SOLID" parent="." unique_id=1768607459 instance=ExtResource("2_gutpf")]
 position = Vector2(40, 224)
-script = ExtResource("2_gutpf")
 text = &"SOLID"
 
-[node name="w" type="Node2D" parent="." unique_id=532804985]
+[node name="w" parent="." unique_id=532804985 instance=ExtResource("4_gutpf")]
 position = Vector2(20, 240)
-script = ExtResource("4_gutpf")

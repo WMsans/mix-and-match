@@ -5,8 +5,8 @@ extends Node
 
 ## Set before adding.
 var map: RoomMap
-var tracker: RoomTracker
-var words: WordSystem
+@export var tracker: RoomTracker
+@export var words: WordSystem
 var camera: Camera2D
 var screen_size: Vector2i
 

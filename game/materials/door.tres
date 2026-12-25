@@ -1,9 +1,10 @@
-[gd_resource type="PixelMaterial" format=3]
+[gd_resource type="PixelMaterial" format=3 uid="uid://sd810clp5uyi"]
+
+[ext_resource type="Texture2D" uid="uid://ctfetwg3oxxgc" path="res://textures/db32/blocks/sandstone_bricks.png" id="1_tex"]
 
 [resource]
 name = &"door"
-material_class = 1
 density = 3.0
-color = Color(0.45, 0.38, 0.32, 1)
+color = Color(0.57, 0.36, 0.28, 1)
+texture = ExtResource("1_tex")
 collision_solid = true
-light_opacity = 1.0

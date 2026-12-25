@@ -1,6 +1,7 @@
 extends RefCounted
 # Springs emit their matter at their rate; grates stop the player, words and dashes and pass matter.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 const Levels := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
@@ -23,7 +24,7 @@ var player: Player
 func _setup(player_at := Vector2.ZERO) -> void:
 	var img := Fixture.image(W, H)
 	img.fill_rect(Rect2i(0, FLOOR_Y, W, H - FLOOR_Y), Fixture.ROCK)
-	player = Player.new() if player_at != Vector2.ZERO else null
+	player = Fixture.player() if player_at != Vector2.ZERO else null
 	var follow: Node2D = player if player else Node2D.new()
 	follow.position = player_at if player else Vector2(W / 2.0, H / 2.0)
 	world = Fixture.make(tree, img, follow)
@@ -70,14 +71,14 @@ func _expect(actual: Variant, expected: Variant, what: String) -> bool:
 func _emitted(rate: float, frames := 60) -> int:
 	_setup()
 	_rules([])
-	objects.add_spring(Vector2i(160, FLOOR_Y - 4), &"water", rate, &"A")
+	Objects.add_spring(objects, Vector2i(160, FLOOR_Y - 4), &"water", rate, &"A")
 	await Fixture.frames(tree, frames)
 	return _count(Rect2i(0, FLOOR_Y - 40, W, 40), &"water")
 
 
 ## The non-air matter on the spring's cell right after each of `frames` ticks (read after ObjectSystem's tick,
 ## before the cell sim moves it).
-func _watch_spring(spring: Spring, frames: int) -> Array[StringName]:
+func _watch_spring(spring: RoomSpring, frames: int) -> Array[StringName]:
 	var seen: Array[StringName] = []
 	var read := func() -> void:
 		var m := world.get_material_at(spring.cell)
@@ -107,7 +108,7 @@ func test_spring_waits_when_blocked() -> bool:
 	_rules([])
 	var cell := Vector2i(160, FLOOR_Y - 4)
 	world.set_cell(cell, &"rock")
-	objects.add_spring(cell, &"water", 60.0, &"A")
+	Objects.add_spring(objects, cell, &"water", 60.0, &"A")
 	await Fixture.frames(tree, 30)
 	return (_expect(_count(Rect2i(0, FLOOR_Y - 40, W, 40), &"water"), 0, "water made")
 		and _expect(world.get_material_at(cell), &"rock", "its cell"))
@@ -115,7 +116,7 @@ func test_spring_waits_when_blocked() -> bool:
 
 func test_spring_is_lava() -> bool:
 	_setup()
-	var spring := objects.add_spring(Vector2i(160, 100), &"water", 60.0, &"A")
+	var spring := Objects.add_spring(objects, Vector2i(160, 100), &"water", 60.0, &"A")
 	_rules(["SPRING IS LAVA"])
 	var lava := await _watch_spring(spring, 10)
 	_rules([])
@@ -127,7 +128,7 @@ func test_spring_is_lava() -> bool:
 ## Two targets come out cell by cell in turn.
 func test_spring_takes_turns() -> bool:
 	_setup()
-	var spring := objects.add_spring(Vector2i(160, 100), &"water", 60.0, &"A")
+	var spring := Objects.add_spring(objects, Vector2i(160, 100), &"water", 60.0, &"A")
 	_rules(["SPRING IS LAVA", "SPRING IS SAND"])
 	var seen := await _watch_spring(spring, 10)
 	var turns := seen.size() >= 8
@@ -138,7 +139,7 @@ func test_spring_takes_turns() -> bool:
 
 func test_spring_is_spring_protects() -> bool:
 	_setup()
-	var spring := objects.add_spring(Vector2i(160, 100), &"water", 60.0, &"A")
+	var spring := Objects.add_spring(objects, Vector2i(160, 100), &"water", 60.0, &"A")
 	_rules(["SPRING IS LAVA", "SPRING IS SPRING"])
 	var seen := await _watch_spring(spring, 10)
 	return _expect(seen.size() >= 8 and seen.all(func(m: StringName) -> bool: return m == &"water"), true, "emitted %s" % [seen])
@@ -148,7 +149,7 @@ func test_spring_paused_with_room() -> bool:
 	_setup()
 	_rules([])
 	objects.current_room = &"B"
-	objects.add_spring(Vector2i(160, FLOOR_Y - 4), &"water", 60.0, &"A")
+	Objects.add_spring(objects, Vector2i(160, FLOOR_Y - 4), &"water", 60.0, &"A")
 	await Fixture.frames(tree, 30)
 	var paused := _count(Rect2i(0, FLOOR_Y - 40, W, 40), &"water")
 	objects.current_room = &"A"
@@ -159,8 +160,8 @@ func test_spring_paused_with_room() -> bool:
 
 func test_jump_needs_spring() -> bool:
 	_setup(Vector2(100, FLOOR_Y - 8))
-	objects.add_spring(Vector2i(250, FLOOR_Y - 4), &"water", 6.0, &"A")
-	_rules(["JUMP IS 1", "JUMP NEEDS SPRING"])
+	Objects.add_spring(objects, Vector2i(250, FLOOR_Y - 4), &"water", 6.0, &"A")
+	_rules(["JUMP IS 1", "JUMP NEED SPRING"])
 	await Fixture.frames(tree, 10)
 	var away := player.jump_state.charges
 	player.teleport(Vector2(250, FLOOR_Y - 8))  # its box over the spring's
@@ -170,14 +171,14 @@ func test_jump_needs_spring() -> bool:
 
 func test_crushers_listed() -> bool:
 	_setup()
-	objects.add_crusher(Rect2i(40, 100, 32, 8), &"A")
+	Objects.add_crusher(objects, Rect2i(40, 100, 32, 8), &"A")
 	return _expect(objects.crushers(), [Rect2i(40, 100, 32, 8)] as Array[Rect2i], "crushers")
 
 
 ## Facing the grate wall with its right edge 16 cells short: a 32-cell dash ends against the grate.
 func _dash_at_grate(lines: Array[String], action: StringName) -> bool:
 	_setup(Vector2(100, FLOOR_Y - 8))
-	objects.add_grate(WALL, false, &"A")
+	Objects.add_grate(objects, WALL, false, &"A")
 	_rules(lines)
 	await Fixture.frames(tree, 10)
 	var x0 := player.position.x
@@ -194,7 +195,7 @@ func _dash_at_grate(lines: Array[String], action: StringName) -> bool:
 
 
 func test_dash_stops_at_grate() -> bool:
-	return await _dash_at_grate(["DASH IS 1", "DASH NEEDS GROUND"], &"dash")
+	return await _dash_at_grate(["DASH IS 1", "DASH NEED GROUND"], &"dash")
 
 
 func test_dig_stops_at_grate() -> bool:
@@ -204,15 +205,15 @@ func test_dig_stops_at_grate() -> bool:
 func test_thrown_word_stops_at_grate() -> bool:
 	_setup()
 	var wall := Rect2i(200, FLOOR_Y - 80, 4, 80)
-	objects.add_grate(wall, false, &"A")
+	Objects.add_grate(objects, wall, false, &"A")
 	_rules([])
-	var w := words.add_word(&"ROCK", Vector2(100, FLOOR_Y - 60), &"A")
+	var w := Objects.add_word(words, &"ROCK", Vector2(100, FLOOR_Y - 60), &"A")
 	await Fixture.frames(tree, 2)
-	words.release(words.grab(w, false), Vector2(160, FLOOR_Y - 40), Vector2(Player.THROW_SPEED, 0))
+	words.release(words.grab(w, false), Vector2(160, FLOOR_Y - 40), Vector2(Fixture.THROW_SPEED, 0))
 	var furthest := 0.0
 	for i in 60:
 		await tree.physics_frame
-		furthest = maxf(furthest, w.position.x + Word.SIZE.x / 2.0)
+		furthest = maxf(furthest, w.global_position.x + Word.SIZE.x / 2.0)
 	return (_expect(furthest <= wall.position.x + 0.5, true, "right edge reached %.2f" % furthest)
 		and _expect(furthest >= wall.position.x - 2.0, true, "flew to the grate, right edge %.2f" % furthest))
 
@@ -226,7 +227,7 @@ func test_grate_from_room() -> bool:
 		room.get_node("Word").anchored = true
 		var x := 80.0
 		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
-			var word := RoomWord.new()
+			var word: RoomWord = Objects.make("word")
 			word.name = String(text)
 			word.text = text
 			word.anchored = true
@@ -262,7 +263,7 @@ func test_grate_from_room() -> bool:
 
 
 static func _grate(name: String, rect: Rect2i, drop: bool) -> RoomGrate:
-	var g := RoomGrate.new()
+	var g: RoomGrate = Objects.make("grate")
 	g.name = name
 	g.position = Vector2(rect.position)
 	g.size = rect.size

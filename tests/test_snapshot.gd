@@ -1,6 +1,7 @@
 extends RefCounted
 # Entry snapshots and restart: the room the player is in returns to its state at entry.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const T := preload("res://tests/world_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
@@ -47,7 +48,7 @@ func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 ## Words left to right from `at` (room-local top-left), anchored or loose.
 static func _add_words(room: Room, texts: Array, at: Vector2, anchored: bool) -> void:
 	for text: StringName in texts:
-		var word := RoomWord.new()
+		var word: RoomWord = Objects.make("word")
 		word.name = "%s_%d_%d" % [text, at.x, at.y]
 		word.text = text
 		word.anchored = anchored
@@ -57,7 +58,7 @@ static func _add_words(room: Room, texts: Array, at: Vector2, anchored: bool) ->
 
 
 static func _add_crate(room: Room) -> void:
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.size = CRATE.size
 	crate.position = Vector2(CRATE.position)
@@ -107,7 +108,7 @@ func test_restart_returns_words() -> bool:
 		_add_words(room, [&"LIFT", &"IS"], Vector2(40, 20), true)
 		_add_words(room, [&"UP"], Vector2(72, 20), false)
 		_add_words(room, [&"DOOR", &"IS"], Vector2(40, 40), true)
-		var slot := RoomSlot.new()
+		var slot: RoomSlot = Objects.make("slot")
 		slot.name = "Slot"
 		slot.position = Vector2(72, 40)
 		room.add_child(slot))

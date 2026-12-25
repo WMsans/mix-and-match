@@ -33,10 +33,10 @@ static func build(parsed: Array[Sentence]) -> RuleTable:
 			t.coyote += n
 		elif s.subject in Grammar.BUTTONS:
 			var b: ButtonRules = t._buttons[s.subject]
-			if s.op == &"NEEDS":
-				if not s.value in b.needs:
-					b.needs.append(s.value)
-					b.has_needs = true
+			if s.op == &"NEED":
+				if not s.value in b.need:
+					b.need.append(s.value)
+					b.has_need = true
 			elif s.value in Grammar.NUMBERS:
 				b.charges += n
 			elif DIRS.has(s.value):

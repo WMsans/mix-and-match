@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -29,7 +30,7 @@ func _with_gravity(dir: String) -> void:
 		room.get_node("Word").anchored = true
 		var x := 80.0
 		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
-			var word := RoomWord.new()
+			var word: RoomWord = Objects.make("word")
 			word.name = String(text)
 			word.text = text
 			word.anchored = true
@@ -103,14 +104,13 @@ func test_words_spawned() -> bool:
 				texts.append(String(tile.text))
 	texts.sort()
 	var room_words := main.find_children("*", "RoomWord", true, false)
-	var hidden := true
+	var placed := true
 	for node: Node in room_words:
-		if node.visible:
-			hidden = false
+		placed = placed and node.get_node_or_null("Body") in systems[0].tiles()
 	var ok := (_expect(systems.size(), 1, "WordSystems")
 		and _expect(texts, ["JUMP", "UP"] as Array[String], "word texts")
 		and _expect(room_words.size(), 2, "RoomWords")
-		and _expect(hidden, true, "every RoomWord hidden"))
+		and _expect(placed, true, "the placed words are the ones that run"))
 	main.free()
 	return ok
 
@@ -223,7 +223,7 @@ func test_doors_and_lifts_become_sliders() -> bool:
 	var dir := "user://lv/main_sliders"
 	Fixture.write_valid(dir)
 	Fixture.edit_room(dir, "B", func(room: Room) -> void:
-		var door := RoomDoor.new()
+		var door: RoomDoor = Objects.make("door")
 		door.name = "Door"
 		door.size = Vector2i(4, 8)
 		door.position = Vector2(30, 10)

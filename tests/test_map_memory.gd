@@ -1,7 +1,7 @@
 extends RefCounted
 # The map's memory: seen screens and each room's sentences, recorded while playing and saved with the game.
 
-const SaveT := preload("res://tests/test_save_game.gd")
+const SaveT := preload("res://tests/disabled_test_save_game.gd")
 
 var tree: SceneTree
 

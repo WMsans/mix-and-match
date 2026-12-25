@@ -24,6 +24,13 @@ lv() { godot --headless --path . -s res://tools/level.gd -- "$@"; }
 
 A gate route only shows that *those* tries fail. Check that it really gets to the gate: end it with `expect near`.
 
+## Objects
+
+Every object is a scene: `game/objects/<kind>/<kind>.tscn`, `game/words/word/word.tscn`, `game/words/slot/slot.tscn`. Drag one
+into a room (or use `add`); a node with only the script is an error. What you change on the placed node (size, matter, text, track)
+is for that one; what you change in the scene is for all of them. The player is `game/player/player.tscn`; the world and the
+systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World is saved disabled so it doesn't run in the editor.
+
 ## Sizes that matter
 
 - A word is a 16×16 tile; words in a sentence sit 16 cells apart, across or down.

@@ -1,101 +1,84 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_ox5pl"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_ai2wu"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_1vv7k"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_mclf3"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ai2wu"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_1vv7k"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_mclf3"]
 
 [node name="P-02" type="Node2D" unique_id=1410016244]
 script = ExtResource("1_ox5pl")
 screens = Rect2i(1, 0, 1, 1)
 
-[node name="w" type="Node2D" parent="." unique_id=831725071]
+[node name="w" parent="." unique_id=831725071 instance=ExtResource("2_ai2wu")]
 position = Vector2(20, 240)
-script = ExtResource("2_ai2wu")
 
-[node name="Word1" type="Node2D" parent="." unique_id=1726619128]
+[node name="Word1" parent="." unique_id=1726619128 instance=ExtResource("3_1vv7k")]
 position = Vector2(30, 224)
-script = ExtResource("3_1vv7k")
 text = &"JUMP"
 
-[node name="Word2" type="Node2D" parent="." unique_id=1936531012]
+[node name="Word2" parent="." unique_id=1936531012 instance=ExtResource("3_1vv7k")]
 position = Vector2(49, 224)
-script = ExtResource("3_1vv7k")
 text = &"IS"
 
-[node name="Word3" type="Node2D" parent="." unique_id=232207428]
+[node name="Word3" parent="." unique_id=232207428 instance=ExtResource("3_1vv7k")]
 position = Vector2(68, 224)
-script = ExtResource("3_1vv7k")
 text = &"1"
 
-[node name="Word4" type="Node2D" parent="." unique_id=1942233339]
+[node name="Word4" parent="." unique_id=1942233339 instance=ExtResource("3_1vv7k")]
 position = Vector2(87, 224)
-script = ExtResource("3_1vv7k")
 text = &"UP"
 
-[node name="Word5" type="Node2D" parent="." unique_id=454254495]
+[node name="Word5" parent="." unique_id=454254495 instance=ExtResource("3_1vv7k")]
 position = Vector2(106, 224)
-script = ExtResource("3_1vv7k")
 text = &"DOWN"
 
-[node name="Word6" type="Node2D" parent="." unique_id=1925844954]
+[node name="Word6" parent="." unique_id=1925844954 instance=ExtResource("3_1vv7k")]
 position = Vector2(125, 224)
-script = ExtResource("3_1vv7k")
 text = &"CLIMB"
 
-[node name="Word7" type="Node2D" parent="." unique_id=609232259]
+[node name="Word7" parent="." unique_id=609232259 instance=ExtResource("3_1vv7k")]
 position = Vector2(144, 224)
-script = ExtResource("3_1vv7k")
 text = &"DIG"
 
-[node name="Word8" type="Node2D" parent="." unique_id=1517954362]
+[node name="Word8" parent="." unique_id=1517954362 instance=ExtResource("3_1vv7k")]
 position = Vector2(330, 86)
-script = ExtResource("3_1vv7k")
 text = &"DASH"
 anchored = true
 
-[node name="Word9" type="Node2D" parent="." unique_id=884994159]
+[node name="Word9" parent="." unique_id=884994159 instance=ExtResource("3_1vv7k")]
 position = Vector2(330, 102)
-script = ExtResource("3_1vv7k")
 text = &"IS"
 anchored = true
 
-[node name="Slot10" type="Node2D" parent="." unique_id=571843196]
+[node name="Slot10" parent="." unique_id=571843196 instance=ExtResource("4_mclf3")]
 position = Vector2(330, 118)
-script = ExtResource("4_mclf3")
 
-[node name="GravityWord" type="Node2D" parent="." unique_id=1889259436]
+[node name="GravityWord" parent="." unique_id=1889259436 instance=ExtResource("3_1vv7k")]
 position = Vector2(24, 4)
-script = ExtResource("3_1vv7k")
 text = &"GRAVITY"
 anchored = true
 
-[node name="GravityIs" type="Node2D" parent="." unique_id=1091003192]
+[node name="GravityIs" parent="." unique_id=1091003192 instance=ExtResource("3_1vv7k")]
 position = Vector2(40, 4)
-script = ExtResource("3_1vv7k")
 text = &"IS"
 anchored = true
 
-[node name="DashGroundDash" type="Node2D" parent="." unique_id=1954115872]
+[node name="DashGroundDash" parent="." unique_id=1954115872 instance=ExtResource("3_1vv7k")]
 position = Vector2(24, 24)
-script = ExtResource("3_1vv7k")
 text = &"DASH"
 anchored = true
 
-[node name="DashGroundNeeds" type="Node2D" parent="." unique_id=1674892996]
+[node name="DashGroundNeeds" parent="." unique_id=1674892996 instance=ExtResource("3_1vv7k")]
 position = Vector2(40, 24)
-script = ExtResource("3_1vv7k")
-text = &"NEEDS"
+text = &"NEED"
 anchored = true
 
-[node name="DashGroundGround" type="Node2D" parent="." unique_id=354566126]
+[node name="DashGroundGround" parent="." unique_id=354566126 instance=ExtResource("3_1vv7k")]
 position = Vector2(56, 24)
-script = ExtResource("3_1vv7k")
 text = &"GROUND"
 anchored = true
 
-[node name="GravityDown" type="Node2D" parent="." unique_id=268092483]
+[node name="GravityDown" parent="." unique_id=268092483 instance=ExtResource("3_1vv7k")]
 position = Vector2(56, 4)
-script = ExtResource("3_1vv7k")
 text = &"DOWN"
 anchored = true

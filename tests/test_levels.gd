@@ -24,7 +24,7 @@ func test_starting_sums() -> bool:
 	var live: PackedStringArray = main.player.words.rules.describe()
 	var sum := func(noun: String) -> int: return live.count(noun + " IS UP") - live.count(noun + " IS DOWN")
 	ok = ok and _expect(sum.call("DOOR"), -1, "DOOR in %s" % [live]) and _expect(sum.call("LIFT"), -1, "LIFT in %s" % [live])
-	ok = ok and _expect([live.count("GRAVITY IS DOWN"), live.count("JUMP IS 1"), live.count("JUMP NEEDS GROUND")], [1, 1, 1], "gravity and jump")
+	ok = ok and _expect([live.count("GRAVITY IS DOWN"), live.count("JUMP IS 1"), live.count("JUMP NEED GROUND")], [1, 1, 1], "gravity and jump")
 	main.free()
 	return ok
 

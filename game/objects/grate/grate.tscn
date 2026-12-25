@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/objects/grate/room_grate.gd" id="1"]
+
+[node name="Grate" type="Node2D"]
+script = ExtResource("1")
+size = Vector2i(32, 8)

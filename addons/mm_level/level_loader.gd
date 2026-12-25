@@ -1,12 +1,12 @@
 class_name LevelLoader
 extends RefCounted
 ## Loads a levels folder (`world.tres` + `rooms/<name>.tscn` + `rooms/<name>.png`) and composes
-## every room's matter into one world-sized image. Depends on nothing outside this folder.
+## every room's matter into one world-sized image. The placed nodes are the scenes in game/objects and game/words.
 
 ## The words a room may contain (GDD 3.5).
 const VOCABULARY: Array[StringName] = [
 	&"JUMP", &"DASH", &"COYOTE", &"GRAVITY", &"WATER", &"ICE", &"SAND", &"ROCK", &"WOOD", &"LAVA",
-	&"DOOR", &"LIFT", &"CRATE", &"SPRING", &"WORD", &"IS", &"NEEDS", &"HAS", &"NOT",
+	&"DOOR", &"LIFT", &"CRATE", &"SPRING", &"WORD", &"IS", &"NEED", &"HAS", &"NOT",
 	&"1", &"2", &"3", &"UP", &"DOWN", &"LEFT", &"RIGHT",
 	&"SOLID", &"WEAK", &"HOT", &"COLD", &"FLOAT", &"DIG", &"CLIMB", &"GLIDE", &"BLINK", &"GROUND", &"WALL",
 ]
@@ -90,6 +90,14 @@ static func load_levels(dir: String, material_names: PackedStringArray) -> Resul
 	return result
 
 
+## Makes `room` the owner of the nodes added to it since it was loaded, so packing it stores them. What came
+## with an object's scene keeps its owner: re-owned, the object would be stored unpacked.
+static func own_nodes(room: Room) -> void:
+	for node in room.find_children("*", "", true, false):
+		if node.owner == null:
+			node.owner = room
+
+
 ## Null when the file is unreadable or its root is not a Room.
 static func load_room_scene(path: String) -> Room:
 	return _read_room(path)["room"] as Room
@@ -101,7 +109,9 @@ static func _read_room(path: String) -> Dictionary:
 	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if packed == null:
 		return {"room": null, "error": "room file unreadable"}
-	var root := packed.instantiate()
+	# Editor builds keep the edit state: packing the room again then stores what differs from the objects'
+	# scenes, and not from their scripts' defaults.
+	var root := packed.instantiate(PackedScene.GEN_EDIT_STATE_MAIN if OS.has_feature("editor") else PackedScene.GEN_EDIT_STATE_DISABLED)
 	if root == null:
 		return {"room": null, "error": "room file unreadable"}
 	if root is not Room:
@@ -216,14 +226,17 @@ static func _is_format_node(node: Node) -> bool:
 	return node is RoomEntrance or node is RoomWord or node is RoomSlot or node is RoomObject
 
 
-## Direct children that are format nodes are checked; any other node at any depth is unknown.
+## Direct children that are format nodes are checked; any other node at any depth is unknown, but for those
+## that came with an object's scene.
 static func _walk_nodes(result: Result, base: String, room: Room, node: Node,
 		format_nodes: Array[Node], checked: Array[Node]) -> void:
-	if node != room:
+	if node.owner == room:
 		if node.get_parent() == room and _is_format_node(node):
 			format_nodes.append(node)
 			var node2d := node as Node2D
-			if node2d.position != node2d.position.round():
+			if node2d.scene_file_path == "":
+				_error(result, base, "%s is a bare script; place its scene instead" % node2d.name)
+			elif node2d.position != node2d.position.round():
 				_error(result, base, "%s not on a whole cell" % node2d.name)
 			elif node2d.rotation != 0.0 or node2d.scale != Vector2.ONE or node2d.skew != 0.0:
 				_error(result, base, "%s is rotated or scaled" % node2d.name)

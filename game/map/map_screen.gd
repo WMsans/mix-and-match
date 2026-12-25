@@ -4,19 +4,22 @@ extends CanvasLayer
 ## player's room is brightened, the selected room is outlined and its sentences are listed beside it. The
 ## mouse hovers rooms and drags to pan; the arrow keys move between visited rooms.
 
-const GLOW := Color(1, 0.95, 0.35)  # Word.draw_tile's glow
-const GREY := Color(0.55, 0.55, 0.55)
-const HIGHLIGHT := Color(1, 1, 1, 0.25)
-const OUTLINE_PX := 2.0  # window pixels
-const PAN_EASE := 10.0
+const LINE := preload("res://game/map/map_line.tscn")
+
+## A live sentence, and one that isn't.
+@export var live_color := Color(1, 0.95, 0.35)
+@export var dead_color := Color(0.55, 0.55, 0.55)
+@export var highlight_color := Color(1, 1, 1, 0.25)
+@export var outline_width := 2.0  # window pixels
+@export var pan_ease := 10.0
 
 ## Set before adding.
 var map: RoomMap
-var tracker: RoomTracker
-var recorder: MapRecorder
-var words: WordSystem
-var world: PixelWorld
-var objects: ObjectSystem
+@export var tracker: RoomTracker
+@export var recorder: MapRecorder
+@export var words: WordSystem
+@export var world: PixelWorld
+@export var objects: ObjectSystem
 var material_set: PixelMaterialSet
 var screen_size: Vector2i
 
@@ -30,23 +33,13 @@ var pictures := {}
 var _overlays := {}  # room id -> MapPicture.overlays
 var _visited: Array[StringName] = []
 var _pan_to: Variant = null  # Vector2 the pan eases to, or null
-var _canvas := Control.new()
-var _box := PanelContainer.new()
-var _lines := VBoxContainer.new()
+@onready var _canvas: Control = $Canvas
+@onready var _box: PanelContainer = $Box
+@onready var _lines: VBoxContainer = $Box/Lines
 
 
 func _ready() -> void:
-	layer = 90  # under Life's fade
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	visible = false
-	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_canvas.draw.connect(_draw_map)
-	add_child(_canvas)
-	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(_lines)
-	add_child(_box)
 
 
 func toggle() -> void:
@@ -77,10 +70,9 @@ func select(id: StringName) -> void:
 	for n in _lines.get_children():
 		n.free()
 	for e: Dictionary in box_lines():
-		var label := Label.new()
+		var label: Label = LINE.instantiate()
 		label.text = e.text
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_color", GLOW if e.glow else GREY)
+		label.add_theme_color_override("font_color", live_color if e.glow else dead_color)
 		_lines.add_child(label)
 	_box.reset_size()  # placing it keeps its size, so shrink to the new list first
 	_canvas.queue_redraw()
@@ -107,7 +99,7 @@ func _process(delta: float) -> void:
 			select(MapNav.neighbour(rects, selected, pair[1]))
 			_pan_to = _clamp_pan(_keep_in_view(Rect2(_seen(selected))))
 	if _pan_to != null:
-		pan = pan.lerp(_pan_to, minf(1.0, PAN_EASE * delta))
+		pan = pan.lerp(_pan_to, minf(1.0, pan_ease * delta))
 		if pan.distance_to(_pan_to) < 0.5:
 			pan = _pan_to
 			_pan_to = null
@@ -177,9 +169,9 @@ func _draw_map() -> void:
 			_canvas.draw_rect(Rect2(o.rect), o.color)
 		if id == tracker.current:
 			for s in recorder.memory.room_screens(map, id, screen_size):
-				_canvas.draw_rect(Rect2(s * screen_size, screen_size), HIGHLIGHT)
+				_canvas.draw_rect(Rect2(s * screen_size, screen_size), highlight_color)
 	if selected != &"":
-		_draw_outline(selected, OUTLINE_PX * MapPicture.CELLS_PER_PIXEL)  # a window pixel is CELLS_PER_PIXEL cells
+		_draw_outline(selected, outline_width * MapPicture.CELLS_PER_PIXEL)  # a window pixel is CELLS_PER_PIXEL cells
 	_canvas.draw_set_transform(Vector2.ZERO)
 
 

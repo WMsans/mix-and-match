@@ -1,9 +1,10 @@
-[gd_resource type="PixelMaterial" format=3]
+[gd_resource type="PixelMaterial" format=3 uid="uid://dkpqu3y2iyo6r"]
+
+[ext_resource type="Texture2D" uid="uid://doobbwxpvo56e" path="res://textures/db32/blocks/cobblestone_bricks.png" id="1_tex"]
 
 [resource]
 name = &"lift"
-material_class = 1
 density = 3.0
-color = Color(0.3, 0.45, 0.65, 1)
+color = Color(0.41, 0.43, 0.49, 1)
+texture = ExtResource("1_tex")
 collision_solid = true
-light_opacity = 1.0

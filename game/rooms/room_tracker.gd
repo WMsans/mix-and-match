@@ -6,15 +6,15 @@ extends Node
 signal room_entered(id: StringName, crossing: Vector2)
 
 ## Seconds a body keeps simulating after it leaves the room.
-const GRACE := 1.0
+@export var grace_time := 1.0
 
 ## Set before adding.
-var world: PixelWorld
+@export var world: PixelWorld
 var map: RoomMap
-var player: Player
-var words: WordSystem
-var objects: ObjectSystem
-var homing: Homing
+@export var player: Player
+@export var words: WordSystem
+@export var objects: ObjectSystem
+@export var homing: Homing
 
 var current := &""
 
@@ -41,8 +41,8 @@ func _physics_process(delta: float) -> void:
 			_outside[body] = 0.0  # a body released inside is inside, too
 			body.paused = false
 			continue
-		_outside[body] = _outside.get(body, GRACE) + delta
-		if _outside[body] >= GRACE:
+		_outside[body] = _outside.get(body, grace_time) + delta
+		if _outside[body] >= grace_time:
 			body.paused = true
 	for body in _outside.keys():  # untyped: a freed key would error on a typed loop variable
 		if not live.has(body):

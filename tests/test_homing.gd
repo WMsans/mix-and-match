@@ -1,6 +1,7 @@
 extends RefCounted
 # Lost words (in lava, deep water, buried, out of the world) fade out and come back at their home.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 const W := 320
@@ -35,7 +36,7 @@ func _setup(paint: Callable = Callable()) -> void:
 
 ## A word at `top_left` whose home is HOME.
 func _word(text: StringName, top_left: Vector2) -> Word:
-	var w := words.add_word(text, top_left, &"A")
+	var w := Objects.add_word(words, text, top_left, &"A")
 	w.home_pos = Vector2i(HOME)
 	return w
 
@@ -93,10 +94,10 @@ func test_out_of_world_homes() -> bool:
 
 func test_home_reforms_sentence() -> bool:
 	_setup()
-	words.add_fixed(&"LIFT", Vector2(40, 60))
-	words.add_fixed(&"IS", Vector2(56, 60))
-	words.add_slot(Vector2(72, 60))
-	var up := words.add_word(&"UP", Vector2(250, 200), &"A")
+	Objects.add_fixed(words, &"LIFT", Vector2(40, 60))
+	Objects.add_fixed(words, &"IS", Vector2(56, 60))
+	Objects.add_slot(words, Vector2(72, 60))
+	var up := Objects.add_word(words, &"UP", Vector2(250, 200), &"A")
 	up.home_pos = Vector2i(72, 60)
 	await Fixture.frames(tree, 5)
 	var before := words.rules.describe().has("LIFT IS UP")
@@ -107,7 +108,7 @@ func test_home_reforms_sentence() -> bool:
 
 func test_occupied_home_displaces_other() -> bool:
 	_setup()
-	var other := words.add_word(&"ROCK", HOME, &"A")
+	var other := Objects.add_word(words, &"ROCK", HOME, &"A")
 	await Fixture.frames(tree, 30)
 	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
 	await Fixture.frames(tree, 30)
@@ -134,9 +135,9 @@ func test_home_under_lava_stays() -> bool:
 
 func test_slotted_and_anchored_safe() -> bool:
 	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 64))
-	var slot := words.add_slot(Vector2(120, FLOOR_Y - 16))
+	var slot := Objects.add_slot(words, Vector2(120, FLOOR_Y - 16))
 	var slotted := _word(&"UP", Vector2(121, FLOOR_Y - 15))
-	words.add_fixed(&"LIFT", Vector2(150, FLOOR_Y - 16))
+	Objects.add_fixed(words, &"LIFT", Vector2(150, FLOOR_Y - 16))
 	var linked := _word(&"IS", Vector2(166, FLOOR_Y - 16))
 	await Fixture.frames(tree, 30)
 	if slot.occupant != slotted or not linked.links[Word.LEFT] is FixedWord:

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/objects/crate/room_crate.gd" id="1"]
+[ext_resource type="Script" path="res://game/objects/crate/crate.gd" id="2"]
+
+[node name="Crate" type="Node2D"]
+script = ExtResource("1")
+size = Vector2i(16, 16)
+
+[node name="Body" type="PixelRigidBody" parent="."]
+position = Vector2(8, 8)
+script = ExtResource("2")
+friction = 0.4
+lock_rotation = true
+cell_proxies = true

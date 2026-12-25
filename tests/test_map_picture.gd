@@ -2,6 +2,7 @@ extends RefCounted
 # Room pictures for the map: the world's cells sampled at block centres, unseen screens transparent, and the
 # objects that are not cells (crates, crushers, grates) as overlay rects.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const S := preload("res://tests/test_snapshot.gd")
 const MAIN := preload("res://game/main.tscn")
@@ -57,12 +58,12 @@ func test_unseen_transparent() -> bool:
 
 func test_overlays() -> bool:
 	var main: Node = await _start("user://lv/picture_overlays", func(room: Room) -> void:
-		var box := RoomCrate.new()
+		var box: RoomCrate = Objects.make("crate")
 		box.name = "Crate"
 		box.size = Vector2i(16, 16)
 		box.position = Vector2(60, 12)
 		room.add_child(box)
-		var grate := RoomGrate.new()
+		var grate: RoomGrate = Objects.make("grate")
 		grate.name = "Grate"
 		grate.position = Vector2(GRATE.position)
 		grate.size = GRATE.size

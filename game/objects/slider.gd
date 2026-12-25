@@ -1,12 +1,18 @@
 class_name ObjectSlider
-extends RefCounted
-## One door or lift: a block of cells of its material that ObjectSystem slides along its axis.
+extends Node
+## The moving part of one door or lift: a block of cells of its material that ObjectSystem slides along its axis.
 
 const TOP_SPEED := 135.0  # cells/s
 const ACCEL := 270.0  # cells/s², speeding up and slowing down
 
-var kind: StringName  # &"DOOR" / &"LIFT"
-var material: StringName  # &"door" / &"lift"
+## The noun that moves it: DOOR or LIFT.
+@export var kind: StringName
+## The matter it is made of.
+@export var material: StringName
+@export var top_speed := TOP_SPEED
+## Speeding up and slowing down, cells/s².
+@export var accel := ACCEL
+
 ## Current extent, world cells.
 var rect: Rect2i
 ## Placed top-left.
@@ -45,8 +51,8 @@ func runs_in(id: StringName, area: Rect2i) -> bool:
 	return Rect2i(home + along * track.x, rect.size).merge(Rect2i(home + along * track.y, rect.size)).intersects(area)
 
 
-## Ease-in-out: speeds up at ACCEL to TOP_SPEED, capped so it can slow at ACCEL to rest in `remaining` cells.
-static func next_speed(speed: float, remaining: float, delta: float) -> float:
+## Ease-in-out: speeds up at `p_accel` to `p_top`, capped so it can slow as fast to rest in `remaining` cells.
+static func next_speed(speed: float, remaining: float, delta: float, p_top := TOP_SPEED, p_accel := ACCEL) -> float:
 	if remaining <= 0.0:
 		return 0.0
-	return minf(minf(speed + ACCEL * delta, TOP_SPEED), sqrt(2.0 * ACCEL * remaining))
+	return minf(minf(speed + p_accel * delta, p_top), sqrt(2.0 * p_accel * remaining))

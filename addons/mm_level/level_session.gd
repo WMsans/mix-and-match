@@ -372,8 +372,7 @@ func commit() -> String:
 			return "room '%s' not found" % id
 		if img == null:
 			return "room '%s' has no matter PNG" % id
-		for child in r.get_children():
-			_set_owner(child, r)
+		LevelLoader.own_nodes(r)
 		var packed := PackedScene.new()
 		var err := packed.pack(r)
 		if err != OK:
@@ -453,12 +452,6 @@ func _shifted(img: Image, delta: Vector2i, size: Vector2i) -> Image:
 
 func _is_format_node(node: Node) -> bool:
 	return node is RoomEntrance or node is RoomWord or node is RoomSlot or node is RoomObject
-
-
-func _set_owner(node: Node, owner: Node) -> void:
-	node.owner = owner
-	for child in node.get_children():
-		_set_owner(child, owner)
 
 
 func _room_path(id: StringName, ext: String) -> String:

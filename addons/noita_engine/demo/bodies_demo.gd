@@ -47,9 +47,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.physical_keycode:
 		KEY_C:
-			add_body(TexturesUtil.box(12, 12, Color(0.55, 0.35, 0.18)), &"wood", get_global_mouse_position())
+			add_body(TexturesUtil.box(12, 12, &"oak_planks"), &"wood", get_global_mouse_position())
 		KEY_B:
-			add_body(TexturesUtil.disc(14, Color(0.45, 0.45, 0.48)), &"rock", get_global_mouse_position(), PixelRigidBody.SHAPE_CIRCLE)
+			add_body(TexturesUtil.disc(14, &"stone_generic"), &"rock", get_global_mouse_position(), PixelRigidBody.SHAPE_CIRCLE)
 		KEY_S:
 			world.fill_circle(_mouse_cell(), 10, &"sand")
 		KEY_Q:

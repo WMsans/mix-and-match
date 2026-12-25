@@ -1,42 +1,36 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_qinob"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_ve50b"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_7ua36"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ve50b"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_7ua36"]
 
 [node name="C-06" type="Node2D" unique_id=226119059]
 script = ExtResource("1_qinob")
 screens = Rect2i(9, 4, 1, 1)
 
-[node name="in" type="Node2D" parent="." unique_id=1647756590]
+[node name="in" parent="." unique_id=1647756590 instance=ExtResource("2_ve50b")]
 position = Vector2(240, 216)
-script = ExtResource("2_ve50b")
 
-[node name="LiftH" type="Node2D" parent="." unique_id=542308013]
+[node name="LiftH" parent="." unique_id=542308013 instance=ExtResource("3_7ua36")]
 position = Vector2(200, 108)
-script = ExtResource("3_7ua36")
 text = &"LIFT"
 anchored = true
 
-[node name="IsH" type="Node2D" parent="." unique_id=837316517]
+[node name="IsH" parent="." unique_id=837316517 instance=ExtResource("3_7ua36")]
 position = Vector2(216, 108)
-script = ExtResource("3_7ua36")
 text = &"IS"
 anchored = true
 
-[node name="LiftV" type="Node2D" parent="." unique_id=437263375]
+[node name="LiftV" parent="." unique_id=437263375 instance=ExtResource("3_7ua36")]
 position = Vector2(232, 76)
-script = ExtResource("3_7ua36")
 text = &"LIFT"
 anchored = true
 
-[node name="IsV" type="Node2D" parent="." unique_id=389281388]
+[node name="IsV" parent="." unique_id=389281388 instance=ExtResource("3_7ua36")]
 position = Vector2(232, 92)
-script = ExtResource("3_7ua36")
 text = &"IS"
 anchored = true
 
-[node name="Up" type="Node2D" parent="." unique_id=549911185]
+[node name="Up" parent="." unique_id=549911185 instance=ExtResource("3_7ua36")]
 position = Vector2(232, 108)
-script = ExtResource("3_7ua36")
 text = &"UP"

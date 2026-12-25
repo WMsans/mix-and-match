@@ -434,7 +434,7 @@ static func _cmd_add(session: LevelSession, args: PackedStringArray) -> String:
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var node := _new_node(kind)
+	var node := _new_object(kind)
 	if node == null:
 		return "unknown kind '%s'" % kind
 	var node_name := ""
@@ -743,30 +743,13 @@ static func _kind_of(node: Node) -> String:
 	return ""
 
 
-static func _new_node(kind: String) -> Node:
-	match kind:
-		"entrance":
-			return RoomEntrance.new()
-		"word":
-			return RoomWord.new()
-		"slot":
-			return RoomSlot.new()
-		"door":
-			return RoomDoor.new()
-		"lift":
-			return RoomLift.new()
-		"crate":
-			return RoomCrate.new()
-		"spring":
-			return RoomSpring.new()
-		"light":
-			return RoomLight.new()
-		"crusher":
-			return RoomCrusher.new()
-		"grate":
-			return RoomGrate.new()
-		_:
-			return null
+## An instance of the scene of `kind`, null for an unknown kind.
+static func _new_object(kind: String) -> Node:
+	for folder: String in ["objects", "words"]:
+		var path := "res://game/%s/%s/%s.tscn" % [folder, kind, kind]
+		if ResourceLoader.exists(path):
+			return (load(path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	return null
 
 
 static func _material_color(world: WorldData, material: String) -> Variant:

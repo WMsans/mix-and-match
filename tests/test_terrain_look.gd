@@ -17,14 +17,14 @@ func _expect(actual: Variant, expected: Variant, what: String) -> bool:
 
 
 ## 256x128 cells of bedrock with a 256x40 tunnel from y 44 (across four chunks).
-func _world() -> PixelWorld:
+func _world(mat_set: PixelMaterialSet = MATERIAL_SET) -> PixelWorld:
 	var image := Image.create_empty(256, 128, false, Image.FORMAT_RGBA8)
 	image.fill(BEDROCK)
 	image.fill_rect(Rect2i(0, 44, 256, 40), Color(0, 0, 0, 0))
 	var target := Node2D.new()
 	tree.root.add_child(target)
 	var world := PixelWorld.new()
-	world.material_set = MATERIAL_SET
+	world.material_set = mat_set
 	world.arena_image = image
 	world.arena_palette = {BEDROCK: &"bedrock"}
 	world.arena_border = &"bedrock"
@@ -69,7 +69,15 @@ func test_crust_survives_a_save() -> bool:
 
 
 func test_scattered_texture_does_not_repeat() -> bool:
-	var world := _world()
+	var mat_set := PixelMaterialSet.new()
+	var mats: Array[PixelMaterial] = []
+	for m in MATERIAL_SET.materials:
+		var copy: PixelMaterial = m.duplicate()
+		if copy.name == &"bedrock":
+			copy.scatter_texture = true
+		mats.append(copy)
+	mat_set.materials = mats
+	var world := _world(mat_set)
 	var cells := world.get_cells(Rect2i(0, 0, 32, 16))
 	var same := 0
 	for y in 16:

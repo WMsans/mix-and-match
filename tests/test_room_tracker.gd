@@ -1,6 +1,7 @@
 extends RefCounted
 # Room map and the room pause: only the room the player is in simulates.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -29,7 +30,7 @@ func _start(dir: String, screen_h := 32, edit := Callable()) -> Node:
 		room.get_node("Word").anchored = true
 		var x := 80.0
 		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
-			var word := RoomWord.new()
+			var word: RoomWord = Objects.make("word")
 			word.name = String(text)
 			word.text = text
 			word.anchored = true
@@ -111,7 +112,7 @@ func _count(world: PixelWorld, rect: Rect2i) -> int:
 
 ## A crate in A high above a tall floor, shoved right so it crosses into B.
 func _crate_shot(room: Room) -> void:
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.size = Vector2i(16, 16)
 	crate.position = Vector2(100, 20)

@@ -8,7 +8,7 @@ const WIDEST := 14.0
 func test_long_words_split_evenly() -> bool:
 	return (WordText.lines("1", BOX) == PackedStringArray(["1"]) and WordText.lines("LIFT", BOX) == PackedStringArray(["LIFT"])
 		and WordText.lines("GROUND", BOX) == PackedStringArray(["GRO", "UND"])
-		and WordText.lines("NEEDS", BOX) == PackedStringArray(["NE", "EDS"])
+		and WordText.lines("NEED", BOX) == PackedStringArray(["NE", "ED"])
 		and WordText.lines("DOWN", BOX) == PackedStringArray(["DO", "WN"]))  # bigger than on one line
 
 
