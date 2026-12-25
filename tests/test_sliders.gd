@@ -474,3 +474,20 @@ func test_rider_over_the_edge_is_nudged_into_the_shaft() -> bool:
 		for node: Node in [objects, words, world, player]:
 			node.free()
 	return ok
+
+
+## A crate counts as floor for one tick after the jump: that must not start an air-walk, which would cut
+## the jump short.
+func test_full_jump_from_a_crate_with_coyote() -> bool:
+	_setup(Callable(), Vector2(150, FLOOR_Y - 24))
+	objects.add_crate(Rect2i(138, FLOOR_Y - 16, 24, 16), &"rock", &"A")
+	_rules(["JUMP IS 1", "COYOTE IS 1"])
+	await Fixture.frames(tree, 30)
+	var from := player.position.y
+	var top := from
+	Input.action_press(&"jump")
+	for i in 40:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"jump")
+	return _expect(from - top > 48.0, true, "rise of %.1f" % (from - top))

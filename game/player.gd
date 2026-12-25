@@ -397,7 +397,8 @@ func _physics_process(delta: float) -> void:
 	var touched := touching()
 	if is_on_floor() and _state == State.NORMAL:
 		# air-walk follows walking off, not an action carrying the player off
-		_coyote = rules.coyote * COYOTE_STEP
+		if _var_time <= 0.0 or v.dot(gravity_frame) >= 0.0:  # a crate is still floor on the tick after the jump
+			_coyote = rules.coyote * COYOTE_STEP
 		_remembered = touched
 		if v.dot(gravity_frame) >= 0.0:  # landed, not a launch (a jump, or one resuming after a dash)
 			_jumped_with = &""
