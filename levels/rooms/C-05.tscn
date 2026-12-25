@@ -2,30 +2,37 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_ps1do"]
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_5dtrp"]
+[ext_resource type="Script" path="res://addons/mm_level/room_crate.gd" id="3_5dtrp"]
 [ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_m3rn3"]
 
-[node name="C-05" type="Node2D" unique_id=1647400666]
+[node name="C-05" type="Node2D" unique_id=504102327]
 script = ExtResource("1_ps1do")
 screens = Rect2i(9, 5, 1, 1)
 
-[node name="in" type="Node2D" parent="." unique_id=943344567]
-position = Vector2(240, 216)
-script = ExtResource("2_5dtrp")
-
-[node name="Lift" type="Node2D" parent="." unique_id=1139604710]
-position = Vector2(200, 40)
+[node name="Lift" type="Node2D" parent="." unique_id=916718754]
+position = Vector2(162, 216)
 script = ExtResource("3_m3rn3")
 text = &"LIFT"
 anchored = true
 
-[node name="Is" type="Node2D" parent="." unique_id=661953545]
-position = Vector2(216, 40)
+[node name="Is" type="Node2D" parent="." unique_id=342871539]
+position = Vector2(178, 216)
 script = ExtResource("3_m3rn3")
 text = &"IS"
 anchored = true
 
-[node name="Down" type="Node2D" parent="." unique_id=2077651373]
-position = Vector2(232, 40)
+[node name="Down" type="Node2D" parent="." unique_id=1901369927]
+position = Vector2(194, 216)
 script = ExtResource("3_m3rn3")
 text = &"DOWN"
 anchored = true
+
+[node name="Stopper" type="Node2D" parent="." unique_id=1478469203]
+position = Vector2(248, 250)
+script = ExtResource("3_5dtrp")
+size = Vector2i(24, 16)
+matter = &"rock"
+
+[node name="landing" type="Node2D" parent="." unique_id=605368771]
+position = Vector2(180, 266)
+script = ExtResource("2_5dtrp")

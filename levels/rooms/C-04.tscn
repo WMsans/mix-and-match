@@ -2,41 +2,57 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_dxfqu"]
 [ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="2_e61gn"]
+[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_6hab5"]
 [ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="3_vpiud"]
+[ext_resource type="Script" path="res://addons/mm_level/room_lift.gd" id="4_wm234"]
 
-[node name="C-04" type="Node2D" unique_id=884692719]
+[node name="C-04" type="Node2D" unique_id=2060682146]
 script = ExtResource("1_dxfqu")
 screens = Rect2i(9, 6, 1, 1)
 
-[node name="in" type="Node2D" parent="." unique_id=1724802227]
-position = Vector2(240, 216)
-script = ExtResource("2_e61gn")
-
-[node name="LiftH" type="Node2D" parent="." unique_id=205118905]
-position = Vector2(200, 116)
+[node name="LiftH" type="Node2D" parent="." unique_id=1035962620]
+position = Vector2(166, 48)
 script = ExtResource("3_vpiud")
 text = &"LIFT"
 anchored = true
 
-[node name="IsH" type="Node2D" parent="." unique_id=1459842272]
-position = Vector2(216, 116)
+[node name="IsH" type="Node2D" parent="." unique_id=26708655]
+position = Vector2(182, 48)
 script = ExtResource("3_vpiud")
 text = &"IS"
 anchored = true
 
-[node name="LiftV" type="Node2D" parent="." unique_id=1675115733]
-position = Vector2(232, 100)
+[node name="LiftV" type="Node2D" parent="." unique_id=1620985463]
+position = Vector2(198, 32)
 script = ExtResource("3_vpiud")
 text = &"LIFT"
 anchored = true
 
-[node name="IsV" type="Node2D" parent="." unique_id=347026630]
-position = Vector2(232, 108)
+[node name="IsV" type="Node2D" parent="." unique_id=14031629]
+position = Vector2(198, 40)
 script = ExtResource("3_vpiud")
 text = &"IS"
 anchored = true
 
-[node name="Down" type="Node2D" parent="." unique_id=1307352202]
-position = Vector2(232, 116)
+[node name="Slot" type="Node2D" parent="." unique_id=876834480]
+position = Vector2(198, 48)
+script = ExtResource("3_6hab5")
+
+[node name="Down" type="Node2D" parent="." unique_id=2079668794]
+position = Vector2(198, 48)
 script = ExtResource("3_vpiud")
 text = &"DOWN"
+
+[node name="Piston" type="Node2D" parent="." unique_id=1155293264]
+position = Vector2(214, 76)
+script = ExtResource("4_wm234")
+size = Vector2i(24, 8)
+track = Vector2i(-80, 0)
+
+[node name="w" type="Node2D" parent="." unique_id=761367562]
+position = Vector2(14, 150)
+script = ExtResource("2_e61gn")
+
+[node name="crawl" type="Node2D" parent="." unique_id=1495745979]
+position = Vector2(340, 84)
+script = ExtResource("2_e61gn")
