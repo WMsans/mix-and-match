@@ -167,10 +167,9 @@ func restart() -> void:
 
 
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
-## With no gravity, so do the words of the gravity sentence from any room, even out of a slot that isn't their own unless
-## they make a live sentence there: a floating player may not get to them.
-## Of those, the ones the restart put back into the hands go too: they were let go as the hold began, and a player who
-## can't leave the room would never be rid of them.
+## With no gravity, so does every word of the gravity sentence that isn't in hand, from any room and out of any other
+## sentence: a floating player may not get to them. Of those, the ones the restart put back into the hands go too: they
+## were let go as the hold began, and a player who can't leave the room would never be rid of them.
 func send_words_home() -> void:
 	var anywhere: Array[Word] = []
 	if player.gravity == Vector2i.ZERO:
@@ -187,13 +186,14 @@ func send_words_home() -> void:
 		if not rest.is_empty():
 			player.carried = words.grab(rest[0], true)
 			player.respawn(player.position + Vector2(0, 8))  # drawn in hand
+	var going: Array[Word] = []  # all picked before any goes: what hangs on a gravity word in a slot isn't loose yet
 	for t in words.tiles():
-		if not t is Word or not t.is_inside_tree():
-			continue
-		var goes: bool = not homing.is_safe(t) and (t in anywhere or snapshot.rect.has_point(Vector2i(t.global_position.floor())))
-		if goes or (t in anywhere and t.slot and not homing.is_at_home(t) and not words.in_live_sentence(t)):
-			homing.send_home(t)
-			snapshot.set_home(t)
+		if t is Word and t.is_inside_tree() and (not homing.is_at_home(t) if t in anywhere
+				else not homing.is_safe(t) and snapshot.rect.has_point(Vector2i(t.global_position.floor()))):
+			going.append(t)
+	for w in going:
+		homing.send_home(w)
+		snapshot.set_home(w)
 
 
 ## The entrance of `room` nearest `near` where the player's box would stand clear of terrain, lava and

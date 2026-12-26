@@ -754,26 +754,29 @@ func test_weightless_long_hold_takes_gravity_out_of_other_slots() -> bool:
 	return ok
 
 
-## In a live sentence (DOOR IS DOWN) a gravity word stays, here and in the next room, while GRAVITY goes home alone;
+## DOWN live in LIFT IS _ or DOOR IS _, here or in the next room, GRAVITY lost: both go home, that sentence is open again.
 ## DOWN in its own slot isn't touched when GRAVITY alone is lost.
-func test_weightless_long_hold_leaves_standing_sentences() -> bool:
+func test_weightless_long_hold_takes_gravity_out_of_live_sentences() -> bool:
 	var ok := true
-	for room: StringName in [&"A", &"B"]:
-		for player_room: StringName in [&"A", &"B"]:
-			var what := "DOOR IS DOWN in %s, player in %s" % [room, player_room]
-			var main := await _with_slot("user://lv/life_slot_live", room, [&"DOOR", &"IS"], [])
-			var gravity := S._word(main, &"GRAVITY", &"A")
-			var down := S._word(main, &"DOWN", &"A")
-			_move(main, down, SLOT_A if room == &"A" else SLOT_B)
-			_move(main, gravity, IN_B if room == &"A" else IN_A)
-			await _float_in(main, player_room)
-			await _enter_again(main)
-			await _frames(100)
-			await _hold([&"reload"], LONG, tree)
-			await _frames(FADE)
-			ok = _expect(S._has(main, "DOOR IS DOWN"), true, what + ": stands") and ok
-			ok = _expect([_is_home(gravity), _is_home(down)], [true, false], what + ": GRAVITY alone is home") and ok
-			main.free()
+	for c: Array in [[&"LIFT", &"A", &"A"], [&"LIFT", &"B", &"A"], [&"DOOR", &"A", &"B"], [&"DOOR", &"B", &"B"]]:
+		var what := "%s IS DOWN in %s, player in %s" % c
+		var main := await _with_slot("user://lv/life_slot_live", c[1], [c[0], &"IS"], [])
+		var down := S._word(main, &"DOWN", &"A")
+		var rule := "%s IS DOWN" % c[0]
+		_move(main, down, SLOT_A if c[1] == &"A" else SLOT_B)
+		_move(main, S._word(main, &"GRAVITY", &"A"), IN_B if c[1] == &"A" else IN_A)
+		await _float_in(main, c[2])
+		await _enter_again(main)
+		await _frames(100)
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(FADE)
+		ok = _expect(S._has(main, rule), true, what + ": stands after the short restart") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _gravity_back(main, what) and _expect(S._has(main, rule), false, what + ": open again") and ok
+		await _restarted(main)
+		ok = _gravity_back(main, what + ", restarted") and _expect(S._has(main, rule), false, what + ", restarted: open") and ok
+		main.free()
 	var main := await _gravity_heart("user://lv/life_slot_own")
 	var down := S._word(main, &"DOWN", &"A")
 	_move(main, S._word(main, &"GRAVITY", &"A"), IN_A)
@@ -781,6 +784,50 @@ func test_weightless_long_hold_leaves_standing_sentences() -> bool:
 	var own := down.slot
 	main.life.send_words_home()
 	ok = _expect([own != null, down.slot == own, main.life.homing.is_homing(down)], [true, true, false], "DOWN in its own slot") and ok
+	main.free()
+	return ok
+
+
+## GRAVITY hanging under the heart's own IS, in no slot.
+func test_weightless_long_hold_takes_gravity_off_an_anchored_word() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		var main := await _gravity_heart("user://lv/life_hang")
+		var gravity := S._word(main, &"GRAVITY", &"A")
+		_move(main, gravity, Vector2(64, 34))
+		await _float_in(main, room)
+		await _enter_again(main)
+		await _frames(100)
+		var hangs: bool = gravity.slot == null and gravity.links[Word.UP] is FixedWord
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect(hangs, true, "GRAVITY hangs under IS") and _gravity_back(main, "player in %s" % room) and ok
+		main.free()
+	return ok
+
+
+## WATER IS DOWN across and IS UP down, one loose piece in the next room: DOWN goes, the rest stays where and as it was.
+func test_weightless_long_hold_takes_gravity_out_of_a_loose_group() -> bool:
+	var main := await _gravity_heart("user://lv/life_group_middle", func(room: Room) -> void:
+		S._add_words(room, [&"IS"], Vector2(20, FLOOR - 16), false)
+		S._add_words(room, [&"WATER"], Vector2(4, 4), false))
+	var words: WordSystem = main.tracker.words
+	var loose := [S._word(main, &"WATER", &"A"), S._word(main, &"IS", &"A"), S._word(main, &"DOWN", &"A")]
+	var below := S._word(main, &"UP", &"A")
+	await _float_in(main, &"A")
+	for i in 3:
+		_move(main, loose[i], Vector2(136 + 16 * i, 20))
+	_move(main, below, Vector2(152, 36))  # under IS: WATER IS DOWN across, IS UP down
+	words.snap_now()
+	var set_up: bool = S._has(main, "WATER IS DOWN") and words.group_of(loose[2]).size() == 4
+	await _float_in(main, &"A")
+	var at: Array = [loose[0], loose[1], below].map(func(w: Word) -> Vector2: return w.global_position)
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE + 5)
+	var now: Array = [loose[0], loose[1], below].map(func(w: Word) -> Vector2: return w.global_position)
+	var ok := (_expect(set_up, true, "one group") and _gravity_back(main, "DOWN out of the group")
+		and _expect(now, at, "its neighbours stay") and _expect(words.group_of(loose[1]).size(), 3, "still one piece")
+		and _expect(S._has(main, "WATER IS DOWN"), false, "its sentence is open"))
 	main.free()
 	return ok
 
