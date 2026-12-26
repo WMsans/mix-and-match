@@ -87,9 +87,13 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - `COYOTE IS n` crosses a level gap of about `20n + 8` cells between sheer edges; a sloped far side catches the player sooner.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
 - A sideways throw carries a word about 125 cells.
-- Words are 16-cell steps: solid, and the player can carry in as many as they like. A height gate must hold with words stacked
-  under the ledge, so leave no floor a word can stay on within a jump of it; digging deeper only asks for one more word. What
-  works: deep water under the ledge (words sink and go home), a chimney 14 wide (the player fits, a word doesn't), a one-way
-  grate over a pit. On the launch side, a roof 64 cells up leaves no room to stand on a fourth word. Try 0 to 3 words in the
-  gate route. The Centre doc's §0.7 has the sizes of the step-gap pool.
+- Words are 16-cell steps: solid, and the player can carry in any number. One cell on an edge holds a word, so it can hang 15
+  cells over it, and a stack can lean out 15 more per word. A height gate must hold for any number of words: list every place
+  near the gap where a word can rest (launch floor, its edge, banks, ramps, shallow water) and see that no stack there helps.
+  Don't count how many fit. What works: water at least 48 deep right up to a sheer edge, no bank (words sink and go home); a
+  chimney 14 wide (the player fits, a word doesn't); a one-way `drop` grate across the gap or over a pit; and on the launch side a
+  neck, 22 high and reaching 16 out past the edge (the player fits, but not on or over a word). Put the way out of the water
+  far from the ledge. The Centre doc's §0.7 has the sizes of the step-gap pool.
+- In a gate route, also press jump twice and jump late, in the fall past the edge: a jump not used on the edge still works in the
+  air, and a jump off a loose word or a crate is refilled at once, so `JUMP IS 1` gives two there (106 cells).
 - A pool's bank must go at least 16 cells down before it may turn sheer, or a swimmer can't walk out.
