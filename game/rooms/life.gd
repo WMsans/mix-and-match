@@ -1,8 +1,11 @@
 class_name Life
 extends Node
 ## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
-## and holding it longer sends the room's loose words home.
+## and holding it longer, standing still, sends the room's loose words home.
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
+
+## After the restart these end the hold: nobody gets anywhere before the words go home.
+const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"look", &"jump", &"dash", &"grab"]
 
 @export var restart_hold := 0.5
 ## Seconds to go on holding after the restart until the loose words go home.
@@ -23,7 +26,7 @@ var snapshot: RoomSnapshot
 ## Deaths since the game started (playtests count them).
 var deaths := 0
 
-var _hold := 0.0  # seconds `reload` has been held; INF once the player left the room it restarted
+var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player moved or left the room
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 @onready var _fade: ColorRect = $Layer/Fade
@@ -225,6 +228,8 @@ func _physics_process(delta: float) -> void:
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0
 		return
+	if _hold >= restart_hold and MOVES.any(func(a: StringName) -> bool: return Input.is_action_pressed(a)):
+		_hold = INF
 	var before := _hold
 	_hold += delta
 	if before < restart_hold and _hold >= restart_hold:

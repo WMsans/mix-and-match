@@ -57,6 +57,8 @@ expect live GRAVITY IS DOWN
 expect gone JUMP IS 2
 expect slot A/Word A/Slot
 expect home A/Word
+expect word A/Word 10 20
+expect word A/Word 10 20 4
 expect hands JUMP IS
 expect hands empty
 expect object A/Lift 10 20
@@ -71,7 +73,7 @@ shot end
 func test_every_step_parses() -> bool:
 	var r := Route.parse(EVERY_STEP)
 	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.deaths, 1, "allowed deaths")
-		and _expect([r.setup.size(), r.steps.size()], [6, 41], "steps"))
+		and _expect([r.setup.size(), r.steps.size()], [6, 43], "steps"))
 
 
 func test_mistakes_are_named_by_line() -> bool:
@@ -245,6 +247,15 @@ func test_a_long_restart_sends_words_home() -> bool:
 	var route := "start A w\nbegin\ngrab 1\nwalk 60\nsetdown\nwalk 8\nwait 20\n%s\nwait 20\nexpect home A/One"
 	var out := await _play(route % "restart long")
 	return _expect([out.ok, out.text], [true, ""], "restart long")
+
+
+func test_where_a_word_lies() -> bool:
+	var ok := true
+	for pair: Array in [["expect word A/One 28 84", ""], ["expect word A/One 25 84 4", ""], ["expect word A/One 24 84 3", "it is at (28, 84)"],
+			["grab 1\nexpect word A/One 28 84", "it is in hand"], ["expect word A/Nope 28 84", "room A has no word 'Nope'"]]:
+		var out := await _play("start A w\nbegin\n# One lies at 28 84\n" + pair[0])
+		ok = _expect([out.ok, out.text], [pair[1] == "", pair[1]], pair[0]) and ok
+	return ok
 
 
 func test_add_mistakes() -> bool:

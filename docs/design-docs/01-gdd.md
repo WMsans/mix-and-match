@@ -92,7 +92,7 @@ walk all the way around to set it, come back, and drop in at exactly the right s
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
     outside the world) fades and reappears at home. The player can also send a room's loose
-    words home by holding restart longer (§6).
+    words home by standing still and holding restart longer (§6).
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
   - If a home slot is occupied, the homing word takes it and the occupying word pops to the
@@ -268,11 +268,14 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   when you entered it: matter, words, and the rules those words formed. Rule changes made in
   other rooms stay. Words you entered carrying return to your hands if still in the room;
   room-native words return to their entry positions even if held. Death respawn counts as a
-  new entry **(proposal)**.
-- **Keep holding** after the restart, and every loose word in the room goes home (§3.1): not
-  the one in your hands, nor words in a slot or snapped to an anchored word. This is how a
-  word thrown out of reach comes back. It also changes the room's entry state: a later
-  restart, leaving or saving keeps those words home.
+  new entry **(proposal)**: if you die while holding restart, it goes back to the moment of
+  death.
+- **Stand still and keep holding** after the restart, and every loose word in the room goes
+  home (§3.1): not the one in your hands, nor words in a slot or snapped to an anchored
+  word. This is how a word thrown out of reach comes back. It also changes the room's entry
+  state: a later restart, leaving or saving keeps those words home. Moving, looking,
+  jumping, dashing or grabbing after the restart ends the hold; let go and hold again.
+  Otherwise the player could drop a word and be on a lift by the time it goes home.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).

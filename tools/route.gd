@@ -25,6 +25,7 @@ Waits (each step fails after 10 seconds):
   until home <room>/<word>    until still <room>/<door or lift>
 Checks:
   expect room <room>    expect near <x> <y> [distance]   (the player's feet)
+  expect word <room>/<word> <x> <y> [distance]           (a loose word's centre, in cells of the player's room)
   expect live|gone <SENTENCE>    expect slot <room>/<word> <room>/<slot>    expect home <room>/<word>
   expect hands <WORD ...>|empty    expect object <room>/<node> <x> <y>
   expect cell <x> <y> <material>    expect deaths <n>
@@ -61,7 +62,8 @@ const FORMS := {
 	"wait": ["<ticks>"],
 	"until": ["ground", "live <SENTENCE>", "gone <SENTENCE>", "room <room>", "home <path>", "still <path>"],
 	"expect": ["room <room>", "near <x> <y>", "near <x> <y> <distance>", "live <SENTENCE>", "gone <SENTENCE>",
-		"slot <path> <path>", "home <path>", "hands empty", "hands <WORDS>", "object <path> <x> <y>", "cell <x> <y> <material>",
+		"slot <path> <path>", "home <path>", "word <path> <x> <y>", "word <path> <x> <y> <distance>",
+		"hands empty", "hands <WORDS>", "object <path> <x> <y>", "cell <x> <y> <material>",
 		"deaths <n>"],
 	"never": ["room <room>", "area <room> <x> <y> <w> <h>"],
 	"shot": ["<name>"],

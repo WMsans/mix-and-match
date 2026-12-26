@@ -93,7 +93,7 @@ func _check_names(step: Dictionary) -> void:
 			match kind:
 				"room", "area":
 					_has_room(a[1])
-				"home":
+				"home", "word":
 					_word(a[1])
 				"still", "object":
 					_object(a[1])
@@ -514,6 +514,11 @@ func _expect(a: PackedStringArray) -> void:
 		"home":
 			var w := _word(a[1])
 			if not _is_home(w):
+				_failed = _whereabouts(w)
+		"word":
+			var w := _word(a[1])
+			var reach := a[4].to_int() if a.size() > 4 else NEAR
+			if w.carried or (w.global_position - _origin()).distance_to(Vector2(a[2].to_int(), a[3].to_int())) > reach:
 				_failed = _whereabouts(w)
 		"hands":
 			var held := PackedStringArray()

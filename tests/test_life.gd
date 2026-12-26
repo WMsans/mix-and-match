@@ -444,6 +444,56 @@ func test_leaving_during_the_hold() -> bool:
 	return ok
 
 
+## Any key but `reload` after the restart ends the hold, also one held since before it; letting go and holding again works.
+func test_moving_ends_the_long_hold() -> bool:
+	var main := await _on_ledge("user://lv/life_long_move")
+	var up := _up(main)
+	var ok := true
+	for action: String in ["move_left", "move_right", "move_up", "move_down", "look", "jump", "dash", "grab"]:
+		Input.action_press("reload")
+		await _frames(SHORT + 10)
+		await _hold([action], 2, tree)
+		await _frames(LONG + FADE)
+		Input.action_release("reload")
+		ok = _expect(_at(up, LEDGE), true, "%s later: %s" % [action, up.global_position]) and ok
+		await _restarted(main)
+	Input.action_press("move_left")  # against the wall
+	Input.action_press("reload")
+	await _frames(SHORT)
+	Input.action_release("move_left")
+	await _frames(LONG + FADE)
+	Input.action_release("reload")
+	ok = _expect(_at(up, LEDGE), true, "a key down since before the restart: %s" % up.global_position) and ok
+	await _frames(2)
+	Input.action_press("move_left")
+	Input.action_press("reload")
+	await _frames(20)
+	Input.action_release("move_left")  # before the restart: it doesn't count
+	await _frames(LONG - 20)
+	Input.action_release("reload")
+	await _frames(FADE)
+	ok = _expect(_is_home(up), true, "held again, standing still: %s" % up.global_position) and ok
+	main.free()
+	return ok
+
+
+## A death respawn is a new entry: the restart it interrupts goes back to the moment of death.
+func test_death_before_the_restart() -> bool:
+	var main := await _on_ledge("user://lv/life_death_hold")
+	main.world.fill_rect(Rect2i(30, FLOOR - 8, 8, 8), &"rock")
+	Input.action_press("reload")
+	await _frames(15)
+	main.life.die()
+	await _frames(3)
+	main.world.fill_rect(Rect2i(50, FLOOR - 8, 8, 8), &"rock")
+	await _frames(SHORT - 18)
+	Input.action_release("reload")
+	var ok := (_expect(main.world.get_material_at(Vector2i(34, FLOOR - 4)), &"rock", "the rock from before the death")
+		and _expect(main.world.get_material_at(Vector2i(54, FLOOR - 4)), &"air", "the rock from after it"))
+	main.free()
+	return ok
+
+
 func test_death_around_the_long_hold() -> bool:
 	var ok := true
 	for wait: int in [SHORT, 80, 93]:  # early in the hold, just before the words go, during their fade
