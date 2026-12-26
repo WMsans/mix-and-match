@@ -18,6 +18,7 @@ keys right 60
 wait 60
 shot swim
 walk 354
+wait 60
 jump 330
 expect near 330 162
 walk 322
