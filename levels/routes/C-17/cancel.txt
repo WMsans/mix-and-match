@@ -1,0 +1,29 @@
+# UP still stands in C-16: jumps go straight up. DOWN from the basin, thrown into C-17's JUMP IS _, makes them plain again, and the
+# way on over the lip and back is open with it.
+start C-16 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+begin
+expect live JUMP IS UP
+walk 112
+expect room C-17
+grab DOWN
+walk 120
+throw right
+until live JUMP IS DOWN
+expect live JUMP IS UP
+shot cancel
+walk 112
+jump 74
+expect near 74 60 6
+walk 42
+until ground
+walk 280
+expect near 280 192 6

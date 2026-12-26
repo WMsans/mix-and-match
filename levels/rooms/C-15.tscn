@@ -3,24 +3,31 @@
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3lgri"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_etqsq"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_u67kp"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_etqsq"]
 
 [node name="C-15" type="Node2D" unique_id=1083614007]
 script = ExtResource("1_3lgri")
 screens = Rect2i(4, 4, 1, 1)
 
-[node name="in" parent="." unique_id=1222241497 instance=ExtResource("2_etqsq")]
-position = Vector2(240, 216)
+[node name="top" parent="." unique_id=1222241497 instance=ExtResource("2_etqsq")]
+position = Vector2(288, 58)
 
 [node name="Lift" parent="." unique_id=980349726 instance=ExtResource("3_u67kp")]
-position = Vector2(200, 108)
+position = Vector2(388, 192)
 text = &"LIFT"
 anchored = true
 
 [node name="Is" parent="." unique_id=225504139 instance=ExtResource("3_u67kp")]
-position = Vector2(216, 108)
+position = Vector2(404, 192)
 text = &"IS"
 anchored = true
 
 [node name="Lift2" parent="." unique_id=290502112 instance=ExtResource("3_u67kp")]
-position = Vector2(232, 108)
+position = Vector2(420, 192)
 text = &"LIFT"
+
+[node name="lip" parent="." unique_id=81802479 instance=ExtResource("2_etqsq")]
+position = Vector2(106, 240)
+
+[node name="Slot" parent="." unique_id=1717841423 instance=ExtResource("4_etqsq")]
+position = Vector2(420, 192)

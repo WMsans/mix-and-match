@@ -1,0 +1,34 @@
+# The same with JUMP IS 2.
+start C-16 well
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+never area C-16 366 0 114 118
+walk 58
+wait 5
+leap 186 232
+expect near 232 178 10
+jump 274
+until ground
+expect near 274 156 10
+jump 304
+jump 344
+expect near 344 118 8
+keys right 60
+keys right+jump 14
+keys right 6
+keys right+jump 14
+keys right 40
+climb right 40
+until ground
+expect object C-16/Stopper 352 102
+expect near 340 118 24

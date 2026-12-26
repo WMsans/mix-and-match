@@ -117,11 +117,16 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   the gap where a word can rest (launch floor, its edge, banks, ramps, the pool). Getting past it with 9 or more is an accepted
   sequence break, as long as it can't trap the player.
 - `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes the word out from another room. So a
-  room with such a slot (`C-09`, `C-12`, `C-16`) must not let a player whose jump is gone walk away from the slot to a place they
+  room with such a slot (`C-09`, `C-12`, `C-16`, `C-17`) must not let a player whose jump is gone walk away from the slot to a place they
   can't walk back from. `C-09` has a step on the way out: too high to walk up, also off two words (40), an easy jump, and a
   ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
   `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
-  on the E side, the room's only entrance in it.
+  on the E side, the room's only entrance in it. `C-16` and `C-17` share one guard: the hole and ramp between them can't be climbed
+  W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
+- **Lifted through rock.** A player on a loose word who jumps under a low roof can end up inside the rock, and the
+  engine then puts them in the nearest free place up to 64 cells higher, through any rock between. So behind a gate leave no free
+  place within 64 cells above a roof that can be reached off a word, or keep that roof less than 32 above the floor, too low to
+  stand on a word there (`C-16`: 22 under its tunnel).
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile

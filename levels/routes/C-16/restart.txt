@@ -1,0 +1,33 @@
+# After the climb and the push a restart brings the player back on the ramp (they came in last by the ramp), with the stopper in the tunnel and UP in hand, as they came in.
+start C-15 lip
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk 148
+until room C-16
+until ground
+walk 58
+grab UP
+leap 186 230
+walk 210
+until ground
+walk 344
+throw left
+until live JUMP IS UP
+walk 387
+keys jump+right 24
+keys right 12
+until ground
+walk 341
+until ground
+restart long
+expect near 276 230 8
+expect object C-16/Stopper 352 102
+expect gone JUMP IS UP
+expect hands UP

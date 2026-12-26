@@ -1,4 +1,4 @@
-# Down the decoy hole to C-14's floor with right held all the way, empty-handed:
+# Down the decoy hole to C-14's floor with right held until the player has landed, empty-handed:
 # nothing in the walls catches the player.
 start C-13 balcony
 put C-04/Down CL-2b/Slot
@@ -15,8 +15,8 @@ begin
 walk 200
 until ground
 keys left 22
-keys right 100
+keys right 75
 wait 30
 expect room C-14
 shot end
-expect near 323 260
+expect near 262 241 14

@@ -1,0 +1,57 @@
+# ROCK IS SAND turns the ROCK wall to a heap the player walks over; behind it the steps go up to C-16's passage at the chimney's top, with JUMP IS 1.
+start C-17 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+add ROCK hands
+add IS hands
+add SAND hands
+begin
+expect live ROCK IS SAND
+jump 350
+expect near 350 106 6
+wait 200
+shot heap
+walk 412
+wait 5
+keys jump 8
+keys jump+right 10
+until ground
+walk 432
+expect near 432 84 8
+jump 456
+expect near 456 62 8
+walk 446
+keys jump 8
+keys jump+left 14
+keys left 8
+until ground
+expect near 414 18 10
+leap 420 456
+until room C-16
+until ground
+expect near 456 244 8
+shot steps
+leap 452 422
+expect near 422 200 8
+walk 424
+keys jump 8
+keys jump+right 14
+keys right 4
+until ground
+expect near 448 156 12
+walk 460
+keys left 18
+keys jump 8
+keys jump+right 16
+keys right 10
+until ground
+expect near 462 112 16
+leap 440 408
+expect near 404 113 14
+shot passage

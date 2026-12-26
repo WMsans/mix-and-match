@@ -1,0 +1,58 @@
+# C-09's UP and C-12's DOWN both stand, and DOOR is +1 (C-02's DOWN in C-08): C-16's UP makes JUMP IS UP again, the chimney is
+# climbed, and the way on down to C-17's E end is open.
+start C-14 main
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+put C-09/Up C-09/Slot
+put C-12/Down C-12/Slot
+begin
+walk 326
+until room C-15
+until ground
+walk 300
+until ground
+walk 340
+until ground
+walk 30
+until ground
+walk 100
+until ground
+walk 148
+until room C-16
+until ground
+walk 58
+grab UP
+walk 215
+until ground
+walk 344
+throw left
+until live JUMP IS UP
+walk 387
+keys jump+right 24
+keys right 12
+until ground
+expect near 400 114 14
+walk 366
+wait 30
+walk 340
+until ground
+walk left
+keys jump+left 14
+keys left 40
+until ground
+walk 215
+until ground
+walk 110
+keys jump+left 26
+wait 2
+until ground
+expect near 68 60 12
+walk 42
+until ground
+walk 466
+expect near 466 192 6

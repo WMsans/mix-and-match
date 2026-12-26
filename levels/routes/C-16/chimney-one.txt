@@ -1,0 +1,34 @@
+# JUMP IS 1 stays short in the chimney, pressed against its E wall at the top of the jump: from the floor, with UP in hand, and off
+# UP thrown down under the mouth.
+start C-16 well
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+never area C-16 397 0 83 174
+walk 58
+grab UP
+leap 186 230
+walk 210
+until ground
+walk 387
+wait 6
+keys jump 14
+keys jump+right 40
+until ground
+walk 387
+wait 6
+keys jump 4
+keys down+jump+grab 3
+wait 60
+expect near 387 184 8
+shot thrown
+keys jump 14
+keys jump+right 40
+until ground
+expect near 387 184 12
