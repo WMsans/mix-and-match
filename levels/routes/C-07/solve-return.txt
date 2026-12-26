@@ -1,5 +1,5 @@
-# Home Puzzle #1 after an earlier visit: the lift is already at the top and comes down while the player walks in with UP.
-# On an ordinary walk it lands just before the player gets to it. (Under it, the player is crushed and UP goes home.)
+# Home Puzzle #1 after an earlier visit: the lift is already at the top and comes down while the player walks in with UP. It is
+# down in 50 ticks, long before an ordinary walk gets to it (hurry-c06 and hurry-restart: before the fastest one, too).
 start C-06 floor
 put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4

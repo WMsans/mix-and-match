@@ -179,7 +179,7 @@ The anchored `[DASH] [IS] _` waits for `DIG` from NE (`02-world.md §3`).
 **No later room depends on it:**
 
 - **Visible:** `FL-1c`'s overflow pipe glows while `SPRING IS LAVA` stands.
-- **Safe for Centre:** with `SPRING IS LAVA` standing, `C-07`'s basin fills with lava when you visit it. Restoring water (pull `LAVA`, or snap `SPRING IS SPRING`) pours water onto that lava, which cools into `ROCK` at the same spillway height (`y=144`). Centre's NE crossing therefore works on rock, water, or ice.
+- **Safe for Centre:** with `SPRING IS LAVA` standing, `C-07`'s basin fills with lava when you visit it. Restoring water (pull `LAVA`, or snap `SPRING IS SPRING`) pours water onto that lava, which cools into `ROCK` at the same spillway height (`y=150`). Centre's NE crossing therefore works on rock, water, or ice.
 - **The undo tool is found first:** `S-02` (Act I) holds `[SPRING] [IS] _` + `SPRING`. Snapping it there forms `SPRING IS SPRING` (Centre's `C-14`/`C-15` protection lesson). While it stands, `SPRING IS LAVA`'s effect is suppressed globally (`ObjectRules`).
 
 ### 2.8 Two-Frame Triple-Vent Arch Cast (`S-15/S-16` Arch Hall, Act IV climax)

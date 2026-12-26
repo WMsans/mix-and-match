@@ -1,0 +1,26 @@
+# The NE ledge without solid water: COYOTE 5 (1 + 2 + 2) and JUMP IS 2, both jumps at the very end of the landing. The bank runs
+# down into the water, so there is no air to walk on, and the second tooth stops the flight; the player ends in the water.
+start C-08 floor
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+add 2 C-03/Slot
+add COYOTE hands
+add IS hands
+add 2 hands
+begin
+never area C-07 386 16 82 46
+setdown
+expect live JUMP IS 2
+expect live COYOTE IS 1
+expect live COYOTE IS 2
+walk 50
+until room C-07
+until ground
+walk 60
+keys right 36
+keys jump+right 6
+keys right 2
+keys jump+right 18
+keys right 60
+wait 60
+expect near 285 160 12

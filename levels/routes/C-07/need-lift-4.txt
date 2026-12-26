@@ -1,0 +1,32 @@
+# JUMP NEED LIFT with the lift resting on 4 words: up its side, over it, and one more jump in the air. The highest of 480
+# random tries falls 26 cells short of C-08's floor. Here LIFT IS UP stops the lift at that height, in place of the words.
+start C-08 floor
+put C-07/LiftWord C-07/Slot
+set C-07/Lift 56 77
+add LIFT hands
+add IS hands
+add UP hands
+begin
+expect live JUMP NEED LIFT
+setdown
+walk 49
+until room C-07
+until ground
+expect near 49 144
+wait 10
+keys jump 14
+wait 1
+keys jump+right 20
+wait 1
+keys jump 10
+wait 4
+keys jump 7
+wait 3
+keys jump+left 9
+wait 3
+keys jump+left 10
+wait 1
+wait 90
+expect object C-07/Lift 56 77
+expect room C-07
+expect deaths 0

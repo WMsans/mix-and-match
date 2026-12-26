@@ -1,0 +1,21 @@
+# A jump off 6 words piled on the lift's seat peeks into C-08; `reload` held before the crossing must not restart up there.
+# Here the lift itself, stopped by LIFT IS UP, stands in for the pile: its top is as high as 6 words.
+start C-08 floor
+set C-07/Lift 56 45
+add LIFT hands
+add IS hands
+add UP hands
+begin
+setdown
+walk 68
+until room C-07
+until ground
+expect object C-07/Lift 56 45
+expect near 68 45
+wait 20
+keys restart 12
+keys jump+restart 25
+keys restart 40
+wait 60
+expect room C-07
+expect near 49 144

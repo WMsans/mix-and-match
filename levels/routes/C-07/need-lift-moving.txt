@@ -1,0 +1,32 @@
+# C-07's own LIFT in its own JUMP NEED _: the lift's side gives a jump. Running in with UP while the lift comes down from the
+# top and jumping at it (the highest of 528 random tries) doesn't get near C-08.
+start C-07 low
+put C-07/LiftWord C-07/Slot
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+never room C-08
+expect live JUMP NEED LIFT
+keys left+jump 12
+keys left 14
+keys left+jump 1
+keys jump 2
+keys jump+right 16
+keys right 1
+wait 3
+keys jump+left 4
+wait 2
+keys jump 13
+wait 4
+keys jump+right 12
+wait 4
+keys jump 16
+wait 3
+keys jump+left 7
+wait 2
+wait 60
+expect object C-07/Lift 56 141
+expect room C-07
+expect deaths 0
