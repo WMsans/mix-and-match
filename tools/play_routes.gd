@@ -50,14 +50,17 @@ func play(files: PackedStringArray) -> Array[Dictionary]:
 	var work := OS.get_user_data_dir().path_join("play-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(work)
 	var at_once := clampi(OS.get_processor_count() / 2, 1, 4)
-	var running := {}  # index -> [pid, started]
+	var running := {}  # index -> [pid, started, slot]
 	var next := 0
 	while next < files.size() or not running.is_empty():
 		while next < files.size() and running.size() < at_once:
 			var source := FileAccess.get_file_as_string(files[next])
 			var route := Route.parse(source)
 			if route.errors.is_empty():
-				running[next] = [_start(files[next], work.path_join(str(next)), next, pictures), Time.get_ticks_msec()]
+				var slot := 0  # not the index: a slow route may still be on screen 0 when the ninth starts
+				while running.values().any(func(r: Array) -> bool: return r[2] == slot):
+					slot += 1
+				running[next] = [_start(files[next], work.path_join(str(next)), slot, pictures), Time.get_ticks_msec(), slot]
 			else:
 				results[next] = {ok = false, step = 0, tick = 0, text = "; ".join(route.errors), path = PackedVector2Array(), source = source}
 			next += 1
@@ -86,7 +89,7 @@ func _start(file: String, out: String, slot: int, pictures: bool) -> int:
 		return OS.create_process(OS.get_executable_path(), ["--headless"] + args)
 	args.append(shots.path_join(title(file).replace("/", "-") + "-"))
 	# A screen number of its own: `xvfb-run -a` picks the same one twice when two start together.
-	var screen := 100 + (OS.get_process_id() % 4000) * 8 + slot % 8
+	var screen := 100 + (OS.get_process_id() % 4000) * 8 + slot
 	return OS.create_process(xvfb, ["-n", str(screen), OS.get_executable_path()] + args)
 
 
