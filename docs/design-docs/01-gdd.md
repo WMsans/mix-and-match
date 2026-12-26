@@ -278,6 +278,11 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   state: a later restart, leaving or saving keeps those words home. Moving, looking,
   jumping, dashing or grabbing after the restart ends the hold; let go and hold again.
   Otherwise the player could drop a word and be on a lift by the time it goes home.
+- **With no gravity** (no net `GRAVITY` direction) the same long hold also sends home the loose words of the gravity
+  sentence, those whose home is one of its slots, from whatever room they are in: a floating player may have no way back
+  to them. One in the hands as the hold begins stays there. One the player carried into the room and let go before the
+  hold goes home as well, though the restart puts it back into their hands. A word in another slot, or snapped to an
+  anchored word, stays.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).

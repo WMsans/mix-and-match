@@ -1,7 +1,7 @@
 class_name Life
 extends Node
 ## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
-## and holding it longer, standing still, sends the room's loose words home.
+## and holding it longer, standing still, sends the room's loose words home (in zero G also the gravity sentence's).
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
 ## After the restart these end the hold: nobody gets anywhere before the words go home.
@@ -32,6 +32,7 @@ var snapshot: RoomSnapshot
 var deaths := 0
 
 var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player moved or left the room
+var _kept: Array[Word] = []  # what was in hand as the hold restarted the room
 var _here := INF  # seconds since the crossing without arriving; INF once arrived, as after every respawn
 var _grip := 0.0  # seconds the player has stood, swum or climbed without a break
 var _touched := false  # whether they did at all since the crossing
@@ -166,9 +167,28 @@ func restart() -> void:
 
 
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
+## With no gravity, so do the words of the gravity sentence from any room: a floating player may not get to them.
+## Of those, the ones the restart put back into the hands go too: they were let go as the hold began, and a player who
+## can't leave the room would never be rid of them.
 func send_words_home() -> void:
+	var anywhere: Array[Word] = []
+	if player.gravity == Vector2i.ZERO:
+		anywhere = homing.home_sentence_words(&"GRAVITY")
+	var piece := player.carried
+	if piece.any(func(w: Word) -> bool: return w in anywhere and w not in _kept):
+		player.carried = []
+		words.release(piece, player.position, Vector2.ZERO)
+		var rest := piece.filter(func(w: Word) -> bool: return w not in anywhere or w in _kept)
+		for w in piece:
+			if w not in rest:
+				homing.send_home(w)
+				snapshot.set_home(w)
+		if not rest.is_empty():
+			player.carried = words.grab(rest[0], true)
+			player.respawn(player.position + Vector2(0, 8))  # drawn in hand
 	for t in words.tiles():
-		if t is Word and t.is_inside_tree() and not homing.is_safe(t) and snapshot.rect.has_point(Vector2i(t.global_position.floor())):
+		if t is Word and t.is_inside_tree() and not homing.is_safe(t) \
+				and (t in anywhere or snapshot.rect.has_point(Vector2i(t.global_position.floor()))):
 			homing.send_home(t)
 			snapshot.set_home(t)
 
@@ -253,6 +273,7 @@ func _physics_process(delta: float) -> void:
 	var before := _hold
 	_hold += delta
 	if before < restart_hold and _hold >= restart_hold:
+		_kept = player.carried.duplicate()
 		restart()
 	elif before < restart_hold + home_hold and _hold >= restart_hold + home_hold:
 		send_words_home()

@@ -588,6 +588,213 @@ func test_carried_in_and_set_down_goes_home() -> bool:
 	return ok
 
 
+## A main where the only gravity sentence is GRAVITY and DOWN in slots at an anchored IS, in A. A's UP is loose, away
+## from its home. The player has just entered A and is at rest at its entrance.
+func _gravity_heart(dir: String, edit_a := Callable()) -> Node:
+	Fixture.write_valid(dir, 3, H)
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.get_node("Word").anchored = true
+		S._add_words(room, [&"IS"], Vector2(56, 10), true)
+		S._add_words(room, [&"GRAVITY"], Vector2(40, 10), false)
+		S._add_words(room, [&"DOWN"], Vector2(72, 10), false)
+		S._add_words(room, [&"UP"], Vector2(100, FLOOR - 16), false)
+		for x: int in [40, 72]:
+			var slot: RoomSlot = Objects.make("slot")
+			slot.name = "Slot%d" % x
+			slot.position = Vector2(x, 10)
+			room.add_child(slot)
+		if edit_a.is_valid():
+			edit_a.call(room))
+	var main := MAIN.instantiate()
+	main.levels_dir = dir
+	tree.root.add_child(main)
+	await _frames(10)
+	return main
+
+
+## The player goes to rest in the air of room A or B and has arrived there.
+func _float_in(main: Node, room: StringName) -> void:
+	main.player.respawn(Vector2(150 if room == &"B" else 20, 40))
+	await _frames(100)
+
+
+const IN_A := Vector2(110, 40)
+const IN_B := Vector2(176, 30)
+
+
+func _gravity_back(main: Node, what: String) -> bool:
+	return (_expect(S._has(main, "GRAVITY IS DOWN"), true, what + ": gravity")
+		and _expect(_is_home(S._word(main, &"GRAVITY", &"A")) and _is_home(S._word(main, &"DOWN", &"A")), true, what + ": both home"))
+
+
+## [words lost, where, the player's room]: one or both, from this room, from the next one, where they are paused.
+func test_weightless_long_hold_recalls_gravity_from_any_room() -> bool:
+	var ok := true
+	for c: Array in [[[&"GRAVITY"], IN_B, &"A"], [[&"GRAVITY"], IN_A, &"B"], [[&"DOWN"], IN_B, &"A"], [[&"DOWN"], IN_A, &"B"],
+			[[&"GRAVITY", &"DOWN"], IN_A, &"B"], [[&"GRAVITY", &"DOWN"], IN_B, &"A"], [[&"GRAVITY"], IN_A, &"A"]]:
+		var main := await _gravity_heart("user://lv/life_recall")
+		var what := "%s at %s, player in %s" % c
+		ok = _expect(S._has(main, "GRAVITY IS DOWN"), true, what + ": at the start") and ok
+		var up := S._word(main, &"UP", &"A")
+		_move(main, up, Vector2(90, 40))
+		var lost: Array = c[0].map(func(t: StringName) -> Word: return S._word(main, t, &"A"))
+		for i in lost.size():
+			_move(main, lost[i], c[1] - Vector2(0, 20 * i))
+		await _float_in(main, c[2])
+		await _enter_again(main)
+		await _frames(100)
+		ok = _expect(main.tracker.current, c[2], what + ": room") and ok
+		ok = _expect(main.player.gravity, Vector2i.ZERO, what + ": weightless") and ok
+		if (c[1] == IN_B) != (c[2] == &"B"):
+			ok = _expect(lost.all(func(w: Word) -> bool: return w.paused), true, what + ": paused") and ok
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(FADE)
+		ok = _expect(S._has(main, "GRAVITY IS DOWN"), false, what + ": the short restart leaves them") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _gravity_back(main, what) and ok
+		if c[2] == &"B":
+			ok = _expect(_is_home(up), false, what + ": another room's other word stays") and ok
+		await _restarted(main)
+		ok = _gravity_back(main, what + ", restarted") and ok
+		for room: StringName in [&"B", &"A", &"B"]:
+			await _float_in(main, room)
+			await _restarted(main)
+			ok = _gravity_back(main, what + ", then to %s and restarted" % room) and ok
+		main.free()
+	return ok
+
+
+func test_weightless_long_hold_leaves_gravity_in_hand() -> bool:
+	var main := await _gravity_heart("user://lv/life_recall_hand")
+	var gravity := S._word(main, &"GRAVITY", &"A")
+	var down := S._word(main, &"DOWN", &"A")
+	_take(main, gravity)
+	_move(main, down, IN_A)
+	await _float_in(main, &"B")
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE)
+	var ok := (_expect(main.player.carried, [gravity] as Array[Word], "in hand")
+		and _expect(_is_home(down), true, "the other one is home: %s" % down.global_position))
+	main.free()
+	return ok
+
+
+## With any net gravity the long hold is this room's only, even with the heart's own words lost.
+func test_long_hold_under_gravity_stays_in_the_room() -> bool:
+	var ok := true
+	for other: String in ["DOWN", "RIGHT"]:
+		var main := await _gravity_heart("user://lv/life_recall_not", func(room: Room) -> void:
+			S._add_words(room, [&"GRAVITY", &"IS", StringName(other)], Vector2(40, 30), true))
+		var gravity := S._word(main, &"GRAVITY", &"A")
+		await _float_in(main, &"B")
+		_move(main, gravity, Vector2(110, FLOOR - 8))
+		await _frames(70)
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE)
+		ok = _expect(main.tracker.current, &"B", "in B") and ok
+		ok = _expect(_is_home(gravity), false, "GRAVITY IS %s stands: GRAVITY stays" % other) and ok
+		main.free()
+	return ok
+
+
+## Two sentences that cancel out are no gravity either.
+func test_cancelled_gravity_recalls_too() -> bool:
+	var main := await _gravity_heart("user://lv/life_recall_zero", func(room: Room) -> void:
+		S._add_words(room, [&"GRAVITY", &"IS", &"UP"], Vector2(40, 30), true)
+		S._add_words(room, [&"GRAVITY", &"IS", &"DOWN"], Vector2(40, 46), true))
+	var down := S._word(main, &"DOWN", &"A")
+	_move(main, down, IN_A)
+	await _float_in(main, &"B")
+	var zero: bool = main.player.gravity == Vector2i.ZERO
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE)
+	var ok := _expect(zero, true, "weightless") and _expect(_is_home(down), true, "home")
+	main.free()
+	return ok
+
+
+## Saved in B while the words fade and after; the resumed game has them home, also after a restart.
+func test_recalled_gravity_survives_a_save() -> bool:
+	var ok := true
+	for wait: int in [3, 30]:
+		var main := await _gravity_heart("user://lv/life_recall_save")
+		_move(main, S._word(main, &"GRAVITY", &"A"), IN_A)
+		_move(main, S._word(main, &"DOWN", &"A"), IN_A - Vector2(0, 20))
+		await _float_in(main, &"B")
+		main.life.send_words_home()
+		await _frames(wait)
+		var state: Dictionary = bytes_to_var(var_to_bytes(main.life.state()))
+		main.free()
+		var loaded := MAIN.instantiate()
+		loaded.levels_dir = "user://lv/life_recall_save"
+		tree.root.add_child(loaded)
+		loaded.life.apply_state(state)
+		await _frames(10)
+		ok = _gravity_back(loaded, "saved after %d ticks" % wait) and ok
+		await _restarted(loaded)
+		ok = _gravity_back(loaded, "saved after %d ticks, restarted" % wait) and ok
+		loaded.free()
+	return ok
+
+
+## Carried into B, thrown there and left behind: B's restart would hand it back, A's long hold gets it home, for good.
+func test_gravity_carried_in_and_left_behind() -> bool:
+	var main := await _gravity_heart("user://lv/life_recall_left")
+	var gravity := S._word(main, &"GRAVITY", &"A")
+	_take(main, gravity)
+	await _float_in(main, &"B")
+	main.player.carried = [] as Array[Word]
+	main.tracker.words.release([gravity] as Array[Word], IN_B, Vector2.ZERO)
+	await _float_in(main, &"A")
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE)
+	var ok := _gravity_back(main, "from A")
+	await _float_in(main, &"B")
+	await _restarted(main)
+	ok = _gravity_back(main, "back in B, restarted") and _expect(main.player.carried.is_empty(), true, "hands empty") and ok
+	main.free()
+	return ok
+
+
+## Carried into B and let go there: the restart hands GRAVITY back, but it was loose as the hold began, so it goes home.
+## The word it came in with stays in hand, and a later restart doesn't give GRAVITY back.
+func test_gravity_let_go_in_the_room_it_was_carried_into() -> bool:
+	var ok := true
+	for with_is: bool in [false, true]:
+		var main := await _gravity_heart("user://lv/life_recall_thrown", func(room: Room) -> void:
+			S._add_words(room, [&"IS"], Vector2(20, FLOOR - 16), false))
+		var what := "with IS" if with_is else "alone"
+		var gravity := S._word(main, &"GRAVITY", &"A")
+		var is_word := S._word(main, &"IS", &"A")
+		if with_is:
+			_move(main, gravity, IN_A)
+			_move(main, is_word, IN_A + Vector2(16, 0))
+			await _frames(3)
+		_take(main, gravity)
+		var piece: Array[Word] = main.player.carried.duplicate()
+		ok = _expect(piece.size(), 2 if with_is else 1, what + ": piece") and ok
+		await _float_in(main, &"B")
+		main.player.carried = [] as Array[Word]
+		main.tracker.words.release(piece, IN_B, Vector2.ZERO)
+		await _frames(3)
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(3)
+		ok = _expect(gravity.carried, true, what + ": the short restart hands it back") and ok
+		main.player.carried = [] as Array[Word]
+		main.tracker.words.release(piece, IN_B, Vector2.ZERO)
+		await _frames(3)
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE)
+		ok = _gravity_back(main, what) and ok
+		ok = _expect(main.player.carried, ([is_word] if with_is else []) as Array[Word], what + ": in hand") and ok
+		await _restarted(main)
+		ok = _gravity_back(main, what + ", restarted") and ok
+		ok = _expect(main.player.carried, ([is_word] if with_is else []) as Array[Word], what + ", restarted: in hand") and ok
+		main.free()
+	return ok
+
+
 # --- arriving in a room ---------------------------------------------------------------------
 
 const UPPER := Vector2(56, FLOOR - 8)  # the player's centre at the upper room's entrance

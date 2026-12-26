@@ -56,6 +56,35 @@ func is_safe(word: Word) -> bool:
 		or word.global_position.distance_to(home_centre(word)) <= home_radius)
 
 
+## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.
+func home_sentence_words(subject: StringName) -> Array[Word]:
+	var tiles := words.tiles()
+	var at := {}  # centre -> index
+	var texts: Array[StringName] = []
+	for i in tiles.size():
+		at[Vector2i(home_centre(tiles[i]) if tiles[i] is Word else tiles[i].global_position)] = i
+		texts.append(tiles[i].text)
+	var right := PackedInt32Array()
+	var down := PackedInt32Array()
+	right.resize(tiles.size())
+	right.fill(-1)
+	down.resize(tiles.size())
+	down.fill(-1)
+	for centre: Vector2i in at:
+		right[at[centre]] = at.get(centre + Vector2i(Word.SIZE.x, 0), -1)
+		down[at[centre]] = at.get(centre + Vector2i(0, Word.SIZE.y), -1)
+	var slots := {}
+	for s in words.slots():
+		slots[Vector2i(s.global_position)] = true
+	var out: Array[Word] = []
+	for s in RuleParser.parse(texts, right, down):
+		if s.live and s.subject == subject:
+			for i in s.tiles:
+				if tiles[i] is Word and slots.has(Vector2i(home_centre(tiles[i]))) and tiles[i] not in out:
+					out.append(tiles[i])
+	return out
+
+
 ## The word must be in the tree.
 func send_home(word: Word) -> void:
 	if is_homing(word):
