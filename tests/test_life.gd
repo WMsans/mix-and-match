@@ -806,28 +806,32 @@ func test_weightless_long_hold_takes_gravity_off_an_anchored_word() -> bool:
 	return ok
 
 
-## WATER IS DOWN across and IS UP down, one loose piece in the next room: DOWN goes, the rest stays where and as it was.
+## WATER IS GRAVITY across, IS UP under GRAVITY: one loose piece in the next room. GRAVITY goes out of its middle, and the
+## two halves stay where they were, each still joined.
 func test_weightless_long_hold_takes_gravity_out_of_a_loose_group() -> bool:
 	var main := await _gravity_heart("user://lv/life_group_middle", func(room: Room) -> void:
-		S._add_words(room, [&"IS"], Vector2(20, FLOOR - 16), false)
-		S._add_words(room, [&"WATER"], Vector2(4, 4), false))
+		S._add_words(room, [&"WATER"], Vector2(4, 4), false)
+		S._add_words(room, [&"IS"], Vector2(4, 24), false)
+		S._add_words(room, [&"IS"], Vector2(100, 4), false))
 	var words: WordSystem = main.tracker.words
-	var loose := [S._word(main, &"WATER", &"A"), S._word(main, &"IS", &"A"), S._word(main, &"DOWN", &"A")]
-	var below := S._word(main, &"UP", &"A")
+	var gravity := S._word(main, &"GRAVITY", &"A")
+	var loose_is: Array = words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == &"IS")
+	var rest: Array = [S._word(main, &"WATER", &"A"), loose_is[0], loose_is[1], S._word(main, &"UP", &"A")]
 	await _float_in(main, &"A")
-	for i in 3:
-		_move(main, loose[i], Vector2(136 + 16 * i, 20))
-	_move(main, below, Vector2(152, 36))  # under IS: WATER IS DOWN across, IS UP down
+	var places := [Vector2(136, 14), Vector2(152, 14), Vector2(168, 30), Vector2(184, 30)]
+	for i in 4:
+		_move(main, rest[i], places[i])
+	_move(main, gravity, Vector2(168, 14))
 	words.snap_now()
-	var set_up: bool = S._has(main, "WATER IS DOWN") and words.group_of(loose[2]).size() == 4
-	await _float_in(main, &"A")
-	var at: Array = [loose[0], loose[1], below].map(func(w: Word) -> Vector2: return w.global_position)
+	await _frames(100)
+	var joined: int = words.group_of(gravity).size()
+	var where := func() -> Array: return rest.map(func(w: Word) -> Vector2: return w.global_position.round())
+	var before: Array = where.call()
 	await _hold([&"reload"], LONG, tree)
 	await _frames(FADE + 5)
-	var now: Array = [loose[0], loose[1], below].map(func(w: Word) -> Vector2: return w.global_position)
-	var ok := (_expect(set_up, true, "one group") and _gravity_back(main, "DOWN out of the group")
-		and _expect(now, at, "its neighbours stay") and _expect(words.group_of(loose[1]).size(), 3, "still one piece")
-		and _expect(S._has(main, "WATER IS DOWN"), false, "its sentence is open"))
+	var ok := (_expect(joined, 5, "one piece") and _gravity_back(main, "GRAVITY out of the group")
+		and _expect(where.call(), before, "its neighbours stay")
+		and _expect([words.group_of(rest[0]).size(), words.group_of(rest[3]).size()], [2, 2], "two halves"))
 	main.free()
 	return ok
 
