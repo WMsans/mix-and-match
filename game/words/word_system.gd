@@ -424,8 +424,8 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
-## themselves, else Vector2.INF. A piece of several words tries the hands before shifts farther than a word: probing
-## all of those costs most for a long piece at a thin wall.
+## themselves (which can push the player), else Vector2.INF. It costs most where much is free but out of reach, as
+## behind a thin wall: all 3200 shifts are probed.
 func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
@@ -439,9 +439,6 @@ func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[
 		# it on whole cells only
 		for o: Vector2 in offsets:
 			starts.append([(hands.get_center() - o).round(), Word.SIZE.x])
-		if offsets.size() > 1:
-			starts.append(starts[0])
-			starts[0] = [centre, Word.SIZE.x]
 	for start: Array in starts:
 		var from: Vector2 = start[0]
 		var free := {}

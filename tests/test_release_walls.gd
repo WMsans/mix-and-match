@@ -54,13 +54,13 @@ func _piece(texts: Array[StringName], step := Vector2(16, 0)) -> Array[Word]:
 	return out
 
 
-## The player stands with the feet at `feet` facing right, `piece` in hand with its word `first` over the head,
+## The player stands with the feet at `feet` (facing right), `piece` in hand with its word `first` over the head,
 ## and lets go while holding `keys`.
-func _let_go(piece: Array[Word], feet: Vector2, keys: Array, first := 0) -> void:
+func _let_go(piece: Array[Word], feet: Vector2, keys: Array, first := 0, facing := 1) -> void:
 	if player.carried.is_empty():
 		player.carried = ws.grab(piece[first], true)
 	player.respawn(feet)
-	player.facing = 1
+	player.facing = facing
 	await Fixture.frames(tree, 1)
 	for k: StringName in keys + [&"grab"]:
 		Input.action_press(k)
@@ -225,6 +225,32 @@ func test_open_spots() -> bool:
 		if not ws.release(piece, at + c[0], Vector2.ZERO, Rect2(at - size / 2.0, size)) or piece[0].global_position != at + c[0]:
 			return false
 	return true
+
+
+## A column on open floor has to be lifted by up to its height, and still starts beside the player on the facing side,
+## not inside, where it would push. Not here: 3 words held by the top one thrown down-diagonally, 48 cells into the
+## floor, farther than FREE_SEARCH.
+func test_columns_start_beside() -> bool:
+	var bad := []
+	for held: Array in [[[&"JUMP", &"IS"], 0], [[&"JUMP", &"IS"], 1], [[&"JUMP", &"IS", &"2"], 0], [[&"JUMP", &"IS", &"2"], 1]]:
+		var texts: Array[StringName] = []
+		texts.assign(held[0])
+		for facing: int in [1, -1]:
+			for keys: Array in [[&"move_down"], [&"move_down", &"move_right" if facing > 0 else &"move_left"]]:
+				if texts.size() == 3 and held[1] == 0 and keys.size() == 2:
+					continue
+				_clear()
+				_setup()
+				var piece := await _piece(texts, Vector2(0, 16))
+				await _let_go(piece, Vector2(100, FLOOR_Y), keys, held[1], facing)
+				var beside := piece.all(func(w: Word) -> bool: return _out(w) and (w.global_position.x - 100.0) * facing > 11.0)
+				await Fixture.frames(tree, 10)
+				# a throw's keys walk the player too, after the word
+				if not beside or (keys.size() == 1 and absf(player.position.x - 100.0) > 0.5):
+					bad.append([texts.size(), held[1], facing, keys, player.position.x])
+	if not bad.is_empty():
+		print("not beside: ", bad)
+	return bad.is_empty()
 
 
 ## Down-right at the edge of a ledge still drops the word over the edge, past the lip under the player's toes.
