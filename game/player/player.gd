@@ -406,8 +406,9 @@ func touching() -> Array[StringName]:
 
 func _physics_process(delta: float) -> void:
 	# With no rise last tick that a tick of gravity wouldn't end, rising on the floor is no launch: a loose body underfoot
-	# is pushing the player out of itself, and that speed fades but never gets to 0. A dash or pickup may resume a launch.
-	var pushed := (_state == State.NORMAL and _lift_speed == null
+	# is pushing the player out of itself, and that speed fades but never gets to 0. A dash or pickup may resume a launch,
+	# and a level one (JUMP IS LEFT) never rises: while its hold runs (half a tick: float residue) it hasn't landed.
+	var pushed := (_state == State.NORMAL and _lift_speed == null and _var_time < delta / 2.0
 			and _prev_velocity.dot(gravity_frame) > -get_world_node().body_gravity * delta)
 	if not (_state == State.DASH and _freeze >= delta / 2.0):  # Celeste's freeze stops its timers too
 		_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)

@@ -213,3 +213,59 @@ func test_jump_out_of_a_dash_keeps_its_rise() -> bool:
 	await Fixture.frames(tree, 6)
 	Input.action_release(&"dash")
 	return _within(await _rise(player, 1, 40), 95.0, 106.0, "rise out of a dash")
+
+
+## A held level launch slides off the body and flies on level: it has no speed along gravity, so the body it is still over
+## for a few ticks must not read as a landing.
+func test_level_launch_keeps_its_hold() -> bool:
+	var ok := true
+	for on: String in ["word", "crate"]:
+		var player := await _stand(on, ["JUMP IS 1", "JUMP IS LEFT"])
+		var from := player.position
+		Input.action_press(&"jump")
+		await Fixture.frames(tree, 14)
+		Input.action_release(&"jump")
+		ok = _within(from.x - player.position.x, 68.0, 73.0, "flew left off a " + on) and ok
+		ok = _within(player.position.y - from.y, -1.0, 1.0, "fell in the hold off a " + on) and ok
+		_clear()
+	return ok
+
+
+## A hold that lasts until the landing is over there too, though its time can end a hair above 0.
+func test_walks_after_a_held_downward_jump() -> bool:
+	var ok := true
+	for on: String in ["word", "crate"]:
+		var player := await _stand(on, ["JUMP IS 1", "JUMP IS DOWN"])
+		Input.action_press(&"jump")
+		await Fixture.frames(tree, 40)
+		var from := player.position
+		Input.action_press(&"move_right")
+		await Fixture.frames(tree, 7)
+		Input.action_release(&"move_right")
+		Input.action_release(&"jump")
+		ok = _within(player.position.x - from.x, 5.0, 14.0, "walked on a " + on) and ok
+		_clear()
+	return ok
+
+
+## The same landing on the ceiling, under a body that falls up.
+func test_walks_after_a_directed_landing_upside_down() -> bool:
+	var ok := true
+	for on: String in ["word", "crate"]:
+		_c = Crates.new()
+		_c.tree = tree
+		_c._setup(func(img: Image) -> void: img.fill_rect(Rect2i(0, 0, Crates.W, 16), Fixture.ROCK), Vector2(X, 40))
+		var body: PixelRigidBody
+		if on == "word":
+			body = Objects.add_word(_c.words, &"DOOR", Vector2(X - 8, 16), &"A")
+		else:
+			body = _c._crate(X - 12, 16, Vector2i(24, 16))
+		var t := Fixture.table(["JUMP IS 1", "JUMP IS UP", "GRAVITY IS UP", "CRATE IS UP"])
+		_c.objects.apply(t)
+		_c.player.rules = t
+		body.gravity_direction = Vector2.UP
+		await Fixture.frames(tree, 20)
+		ok = _within(_c.player.position.y, 38.0, 42.0, "stands under the " + on) and ok
+		ok = _within(await _walk_after_landing(_c.player), 5.0, 14.0, "walked under a " + on) and ok
+		_clear()
+	return ok
