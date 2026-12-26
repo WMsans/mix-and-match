@@ -93,7 +93,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - Under an anchored word hung 19 above the floor, draw the floor `smooth`: a bump closes the way.
 - A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
   are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.
-- A bank the player walks out of the water on must be 45° or flatter, from about 10 cells below the surface.
+- A bank the player walks out of the water on must be 45° or flatter, from about 10 cells below the surface. Deeper than that
+  2:1 is still walkable, drawn `smooth`. Use it where words are thrown in: a 45° bank catches them too shallow to go home.
 - A player who falls into deep water at a run bobs up about 45 cells above it, without a jump.
 - `COYOTE IS n` crosses a level gap of about `20n + 8` cells between sheer edges; a sloped far side catches the player sooner.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.

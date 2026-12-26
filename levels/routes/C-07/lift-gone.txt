@@ -1,0 +1,21 @@
+# Coming to C-07 with LIFT at +1 (UP still in C-06): the lift leaves for the top as the player comes in, before the landing
+# can be reached, and the shaft without it is far too high.
+start C-07 low
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+begin
+never room C-08
+walk 92
+leap 91 52
+expect near 52 188
+walk 28
+jump 52
+until still C-07/Lift
+expect object C-07/Lift 56 -40
+walk 50
+jump 50
+until ground
+walk 68
+jump 68
+until ground
+expect near 68 144

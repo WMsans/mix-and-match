@@ -344,7 +344,7 @@ State in brackets: `[LAVA net · WORD rules standing]`.
 - **`SPRING`:**
    - `SPRING IS LAVA` (`FL-1c`, `S-07`) is the only transform. `SPRING IS SPRING` (`S-02`, `FL-3`) suppresses its effect globally (`ObjectRules`).
    - **No S room needs either state after `S-07`** (remember `SPRING IS LAVA` affects NW/NE springs until pulled or suppressed by `SPRING IS SPRING`).
-   - Centre `C-07`: if visited while `SPRING IS LAVA` stands, the basin's new contents are lava. `LAVA IS COLD` cools it into `ROCK` at the spillway height (`y=144`), or restored water cools it the same way, so the NE crossing stays walkable at the same height.
+   - Centre `C-07`: if visited while `SPRING IS LAVA` stands, the basin's new contents are lava. `LAVA IS COLD` cools it into `ROCK` at the spillway height (`y=150`), or restored water cools it the same way, so the NE crossing stays walkable at the same height.
 - **`WOOD`:** the only `[WOOD] [IS] _` in the world is the Crucible altar, so the seal cannot be built early. `S-01`/`S-13` use `WORD IS HOT`, never a `WOOD` sentence.
 - **`DASH`:** key locks at `S-06` (`DIG`), `S-11` and `FL-4c` (`CLIMB`).
 - **`JUMP`:** one frame (`FL-2a`) for S-before-NE `JUMP IS CLIMB`. It also accepts an imported `UP` (`JUMP IS UP`), counted in §0.3.

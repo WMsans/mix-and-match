@@ -1,0 +1,19 @@
+# From C-08 down past the lift, over the landing and on to C-06, without a jump (1 in hand).
+start C-08 floor
+put C-01/One hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+expect gone JUMP IS 1
+walk 50
+until room C-07
+until ground
+expect near 50 144
+walk 20
+until ground
+expect near 20 188
+walk 75
+until room C-06
+until ground
+expect hands 1
