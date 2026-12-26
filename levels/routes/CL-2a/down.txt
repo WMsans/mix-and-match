@@ -1,0 +1,21 @@
+# The alcove: DOWN into LIFT IS _, and back up to the gate with JUMP IS 1.
+start CL-2a gate
+begin
+walk 340
+until ground
+walk 445
+grab DOWN
+walk 436
+throw up
+wait 30
+expect slot CL-2a/Down CL-2a/Slot
+expect live LIFT IS DOWN
+shot down
+walk 354
+jump 326
+expect near 326 162
+walk 318
+leap 320 376
+expect near 376 134
+walk 500
+expect room C-05

@@ -81,6 +81,12 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
   exact cell.
 - Loose words never slide: any slope holds them. Where a word must sink or fall, give it a clear drop.
+- A word thrown down past the feet, or down-left or down-right, starts in the nearest free spot, up to 32 cells off, even
+  behind a grate or under a thin floor. Where words must stay in, a grate is 20 thick (32 if the floor drops behind it) and
+  the floor more than 30. Try it: throw one from every spot beside it.
+- Give a sand spring `rate=60.0`: slower ones have stopped for good after a few seconds, a grain hanging in the source.
+- A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
+- Under an anchored word hung 19 above the floor, draw the floor `smooth`: a bump closes the way.
 - A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
   are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.
 - A bank the player walks out of the water on must be 45° or flatter, from about 10 cells below the surface.

@@ -1,0 +1,30 @@
+# DOOR is +1 (DOWN is out of C-02): the gate is shut, and the way out is the hatch over it.
+start CL-2a landing
+put C-02/Down CL-2a/Slot
+set C-05/Gate 6 106
+begin
+expect object C-05/Gate 6 106
+walk 136
+leap 146 250
+keys right 60
+wait 60
+shot swim
+walk 354
+jump 330
+expect near 330 162
+walk 322
+jump 372
+expect near 372 134
+walk right
+expect room C-05   # against the shut gate
+expect near 2 134
+walk -70
+jump 428
+expect near 428 90
+walk 526
+expect room C-05
+wait 60
+shot pushed
+expect object CL-2a/Stopper 527 135
+walk 100
+expect near 100 134

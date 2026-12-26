@@ -1,0 +1,24 @@
+# Once pushed, the stopper lies flush in the ledge: over it both ways, through the gate, and up to the hatch.
+start CL-2a gate
+begin
+walk 410
+jump 428
+walk 526
+expect room C-05
+wait 60
+expect object CL-2a/Stopper 527 135
+walk 100
+expect near 100 134
+walk 20
+expect near 20 134
+walk 52
+keys jump 17
+keys jump+left 14
+until ground
+walk 40
+expect near 40 90
+walk -20
+expect room CL-2a
+walk 430
+expect near 430 90
+shot open

@@ -1,0 +1,21 @@
+# From the landing up the ledges, past the gate's ledge, into C-06.
+start C-05 landing
+begin
+leap 160 116
+expect near 116 222
+leap 122 172
+expect near 172 178
+leap 166 116
+expect near 116 134
+leap 120 166
+expect near 166 90
+walk 176
+leap 196 224
+expect near 224 46
+leap 222 188
+expect room C-06
+expect near 188 272
+walk 194
+leap 188 152
+expect room C-06
+expect near 152 228

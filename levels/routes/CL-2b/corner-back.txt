@@ -1,0 +1,10 @@
+# Down through the corner takes no jump.
+start CL-2b high
+begin
+never area CL-2b 0 0 388 270
+walk left
+expect near 396 138 8
+expect room CL-2b
+walk 500
+expect room C-06
+expect near 20 138

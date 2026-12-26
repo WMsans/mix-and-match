@@ -1,0 +1,15 @@
+# From C-05 a jump off the ledge gets up into the shut hatch, but the stopper can't be pushed W: it stands behind a sill.
+start C-05 gate
+begin
+walk 96
+keys jump+left 12
+keys left 8
+keys jump+left 14
+keys left 60
+expect room CL-2a
+expect near 478 90 6
+keys left 200
+keys left+jump 8
+keys left 60
+expect near 478 90 6
+expect object CL-2a/Stopper 447 74

@@ -1,0 +1,8 @@
+# The stopper's hole, still open, never holds the player: with no jump they fall through it to the ledge below.
+start C-05 gate
+begin
+walk 58
+wait 60
+expect near 58 222 8
+walk 100
+expect near 100 222 8

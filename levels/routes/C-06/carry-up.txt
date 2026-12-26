@@ -1,0 +1,32 @@
+# Home Puzzle #1's first half: LIFT is +1; UP pulled from the crossing makes it -1. Carry it up through the corner,
+# and restart after coming back: it is still in hand and the way on is open.
+start C-06 floor
+put C-04/Down C-04/Slot
+begin
+walk 338
+grab UP
+expect hands UP
+walk 246
+leap 233 156
+walk 140
+leap 130 92
+expect near 92 180
+leap 84 44
+walk 40
+walk left
+expect room CL-2b
+expect hands UP
+walk 400
+leap 406 450
+expect near 450 94 10
+shot carry
+walk 520
+expect room C-06
+walk 60
+restart
+expect room C-06
+expect hands UP
+expect near 24 94 6
+leap 58 96
+expect near 96 50
+expect hands UP

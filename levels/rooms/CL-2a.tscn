@@ -2,10 +2,43 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_yw5bq"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ym6an"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="3_ngaq6"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="4_oym5b"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="5_80fky"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="6_vw7f3"]
 
 [node name="CL-2a" type="Node2D" unique_id=1125679941]
 script = ExtResource("1_yw5bq")
 screens = Rect2i(8, 5, 1, 1)
 
-[node name="in" parent="." unique_id=969994353 instance=ExtResource("2_ym6an")]
-position = Vector2(240, 216)
+[node name="gate" parent="." unique_id=969994353 instance=ExtResource("2_ym6an")]
+position = Vector2(460, 134)
+
+[node name="landing" parent="." unique_id=1558769478 instance=ExtResource("2_ym6an")]
+position = Vector2(80, 84)
+
+[node name="Catwalk" parent="." unique_id=411017299 instance=ExtResource("3_ngaq6")]
+position = Vector2(222, 162)
+size = Vector2i(104, 4)
+
+[node name="Lift" parent="." unique_id=1697016221 instance=ExtResource("4_oym5b")]
+position = Vector2(396, 171)
+text = &"LIFT"
+anchored = true
+
+[node name="Is" parent="." unique_id=1632007178 instance=ExtResource("4_oym5b")]
+position = Vector2(412, 171)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=1033732171 instance=ExtResource("5_80fky")]
+position = Vector2(428, 171)
+
+[node name="Down" parent="." unique_id=791448230 instance=ExtResource("4_oym5b")]
+position = Vector2(452, 190)
+text = &"DOWN"
+
+[node name="Stopper" parent="." unique_id=271241279 instance=ExtResource("6_vw7f3")]
+position = Vector2(447, 74)
+size = Vector2i(26, 16)
+matter = &"rock"

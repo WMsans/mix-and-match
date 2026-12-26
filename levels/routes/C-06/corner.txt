@@ -1,0 +1,27 @@
+# From C-05's hole up the W ledges, through the corner of CL-2b and back, to the top of the climb to C-07.
+start C-06 floor
+begin
+walk 246
+leap 233 156
+expect near 156 228
+walk 140
+leap 130 92
+expect near 92 180
+leap 84 44
+walk 40
+expect near 40 138
+walk left
+expect room CL-2b
+shot low
+expect near 396 138 8
+walk 400
+leap 406 450
+expect near 450 94 10
+shot high
+walk 478
+walk 520
+expect room C-06
+expect near 40 94 8
+leap 58 96
+expect near 96 50
+shot top
