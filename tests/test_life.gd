@@ -680,6 +680,152 @@ func test_weightless_long_hold_leaves_gravity_in_hand() -> bool:
 	return ok
 
 
+const SLOT_A := Vector2(104, 38)  # the slots' centres in the world, between two anchored words or after them
+const SLOT_B := Vector2(168, 18)
+
+
+## The gravity heart, with `[words] _` or `[LIFT] _ [LIFT]` in room A or B, in reach of nothing else.
+func _with_slot(dir: String, room: StringName, before: Array, after: Array) -> Node:
+	var centre := SLOT_A if room == &"A" else SLOT_B
+	var add := func(r: Room) -> void:
+		var at := centre - Vector2(8, 8) - (Vector2(128, 0) if room == &"B" else Vector2.ZERO)
+		S._add_words(r, before, at - Vector2(16 * before.size(), 0), true)
+		if not after.is_empty():
+			S._add_words(r, after, at + Vector2(16, 0), true)
+		var slot: RoomSlot = Objects.make("slot")
+		slot.name = "Other"
+		slot.position = at
+		r.add_child(slot)
+	return await _gravity_heart(dir, func(r: Room) -> void:
+		if room == &"A":
+			add.call(r)
+		else:
+			Fixture.edit_room(dir, "B", add))
+
+
+func _slot_at(main: Node, at: Vector2) -> WordSlot:
+	for s: WordSlot in main.tracker.words.slots():
+		if s.global_position.distance_to(at) < 1.0:
+			return s
+	return null
+
+
+## GRAVITY or DOWN in a slot that isn't its own, where it makes no live sentence: in the player's room, there from before
+## they entered, or in the next one, paused. It goes home, the slot takes words again, a save and restarts keep both.
+func test_weightless_long_hold_takes_gravity_out_of_other_slots() -> bool:
+	var ok := true
+	for c: Array in [[&"GRAVITY", &"A", &"A", false], [&"GRAVITY", &"B", &"A", false], [&"GRAVITY", &"A", &"B", false],
+			[&"DOWN", &"B", &"B", false], [&"GRAVITY", &"A", &"B", true], [&"GRAVITY", &"B", &"B", true]]:
+		var what := "%s in %s, player in %s, inert %s" % c
+		var dir := "user://lv/life_slot"
+		var main := await _with_slot(dir, c[1], [&"LIFT", &"IS"] if c[3] else [&"LIFT"], [] if c[3] else [&"LIFT"])
+		var at := SLOT_A if c[1] == &"A" else SLOT_B
+		var w := S._word(main, c[0], &"A")
+		var slot := _slot_at(main, at)
+		_move(main, w, at)
+		await _float_in(main, c[2])
+		await _enter_again(main)
+		await _frames(100)
+		ok = _expect([w.slot == slot, main.player.gravity, main.tracker.current], [true, Vector2i.ZERO, c[2]], what + ": set up") and ok
+		ok = _expect(w.paused, c[1] != c[2], what + ": paused") and ok
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(FADE)
+		ok = _expect(w.slot == slot, true, what + ": the short restart leaves it") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _gravity_back(main, what) and _expect(slot.occupant, null, what + ": slot empty") and ok
+		await _restarted(main)
+		ok = _gravity_back(main, what + ", restarted") and _expect(slot.occupant, null, what + ", restarted: slot empty") and ok
+		var state: Dictionary = bytes_to_var(var_to_bytes(main.life.state()))
+		await _float_in(main, c[1])
+		var up := S._word(main, &"UP", &"A")
+		_move(main, up, at)
+		await _frames(5)
+		ok = _expect(slot.occupant, up, what + ": the slot takes a word again") and ok
+		main.free()
+		var loaded := MAIN.instantiate()
+		loaded.levels_dir = dir
+		tree.root.add_child(loaded)
+		loaded.life.apply_state(state)
+		await _frames(10)
+		await _restarted(loaded)
+		ok = _gravity_back(loaded, what + ", resumed") and _expect(_slot_at(loaded, at).occupant, null, what + ", resumed: slot empty") and ok
+		loaded.free()
+	return ok
+
+
+## In a live sentence (DOOR IS DOWN) a gravity word stays, here and in the next room, while GRAVITY goes home alone;
+## DOWN in its own slot isn't touched when GRAVITY alone is lost.
+func test_weightless_long_hold_leaves_standing_sentences() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		for player_room: StringName in [&"A", &"B"]:
+			var what := "DOOR IS DOWN in %s, player in %s" % [room, player_room]
+			var main := await _with_slot("user://lv/life_slot_live", room, [&"DOOR", &"IS"], [])
+			var gravity := S._word(main, &"GRAVITY", &"A")
+			var down := S._word(main, &"DOWN", &"A")
+			_move(main, down, SLOT_A if room == &"A" else SLOT_B)
+			_move(main, gravity, IN_B if room == &"A" else IN_A)
+			await _float_in(main, player_room)
+			await _enter_again(main)
+			await _frames(100)
+			await _hold([&"reload"], LONG, tree)
+			await _frames(FADE)
+			ok = _expect(S._has(main, "DOOR IS DOWN"), true, what + ": stands") and ok
+			ok = _expect([_is_home(gravity), _is_home(down)], [true, false], what + ": GRAVITY alone is home") and ok
+			main.free()
+	var main := await _gravity_heart("user://lv/life_slot_own")
+	var down := S._word(main, &"DOWN", &"A")
+	_move(main, S._word(main, &"GRAVITY", &"A"), IN_A)
+	await _float_in(main, &"B")
+	var own := down.slot
+	main.life.send_words_home()
+	ok = _expect([own != null, down.slot == own, main.life.homing.is_homing(down)], [true, true, false], "DOWN in its own slot") and ok
+	main.free()
+	return ok
+
+
+## The two swapped: each in the other's slot.
+func test_swapped_gravity_words_go_home() -> bool:
+	var main := await _gravity_heart("user://lv/life_slot_swap")
+	var gravity := S._word(main, &"GRAVITY", &"A")
+	var down := S._word(main, &"DOWN", &"A")
+	_move(main, gravity, IN_A)
+	_move(main, down, Homing.home_centre(gravity))
+	_move(main, gravity, Homing.home_centre(down))
+	await _float_in(main, &"B")
+	var set_up: bool = gravity.slot != null and down.slot != null and main.player.gravity == Vector2i.ZERO
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE + 5)
+	var ok := _expect(set_up, true, "swapped") and _gravity_back(main, "swapped")
+	main.free()
+	return ok
+
+
+## With gravity standing by another sentence, GRAVITY stays in a slot where it does nothing.
+func test_long_hold_under_gravity_leaves_slots() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		var main := await _gravity_heart("user://lv/life_slot_heavy", func(r: Room) -> void:
+			S._add_words(r, [&"GRAVITY", &"IS", &"DOWN"], Vector2(40, 30), true)
+			S._add_words(r, [&"LIFT"], SLOT_A - Vector2(24, 8), true)
+			var slot: RoomSlot = Objects.make("slot")
+			slot.name = "Other"
+			slot.position = SLOT_A - Vector2(8, 8)
+			r.add_child(slot))
+		var gravity := S._word(main, &"GRAVITY", &"A")
+		_move(main, gravity, SLOT_A)
+		await _float_in(main, room)
+		await _enter_again(main)
+		await _frames(100)
+		var set_up: bool = gravity.slot != null and main.player.gravity == Vector2i.DOWN
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE)
+		ok = _expect([set_up, gravity.slot != null, _is_home(gravity)], [true, true, false], "player in %s: GRAVITY stays" % room) and ok
+		main.free()
+	return ok
+
+
 ## With any net gravity the long hold is this room's only, even with the heart's own words lost.
 func test_long_hold_under_gravity_stays_in_the_room() -> bool:
 	var ok := true

@@ -1,0 +1,15 @@
+# GRAVITY in CL-2b's LIFT _ LIFT, the player weightless in the Core, a room away: the restart leaves it there, the long
+# restart takes it out and home.
+start CORE-2 w
+put CORE-2/Gravity CL-2b/Slot
+begin
+expect gone GRAVITY IS DOWN
+wait 90
+restart
+wait 30
+expect slot CORE-2/Gravity CL-2b/Slot
+restart long
+until live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+until ground
+expect room CORE-2

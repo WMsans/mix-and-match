@@ -53,7 +53,11 @@ func is_homing(word: Word) -> bool:
 
 func is_safe(word: Word) -> bool:
 	return (word.carried or word.slot != null or words.is_fixed_group(words.group_of(word))
-		or word.global_position.distance_to(home_centre(word)) <= home_radius)
+		or is_at_home(word))
+
+
+func is_at_home(word: Word) -> bool:
+	return word.global_position.distance_to(home_centre(word)) <= home_radius
 
 
 ## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.

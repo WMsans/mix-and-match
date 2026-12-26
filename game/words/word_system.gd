@@ -122,6 +122,12 @@ func is_fixed_group(group: Dictionary) -> bool:
 	return false
 
 
+## Is `tile` part of a sentence that fits its subject?
+func in_live_sentence(tile: Node2D) -> bool:
+	var i := _tiles.find(tile)
+	return rules.sentences.any(func(s: Sentence) -> bool: return s.live and i in s.tiles)
+
+
 func reparse() -> void:
 	var index := {}
 	for i in _tiles.size():

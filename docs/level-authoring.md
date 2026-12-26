@@ -43,7 +43,8 @@ one it left. The camera shows the later room meanwhile.
    report why bedrock was needed.
 2. Where a loose word can be carried in, use a grate, not distance: a word thrown out of reach doesn't go home by
    itself, only when the player stands still and holds restart longer, which sends all the room's loose words home
-   (this room's only; in zero G also the words of the gravity sentence, from any room).
+   (this room's only; in zero G also the words of the gravity sentence, from any room, those carried in and let go
+   there and those in a slot not their own where they make no working sentence).
 3. The later room's main prize or lock is in plain view, with no rock in front of it.
 4. Crossing at a run takes at least 1.5 seconds, about 190 cells of path.
 5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine only if the way back is

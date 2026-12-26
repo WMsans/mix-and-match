@@ -281,8 +281,10 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
 - **With no gravity** (no net `GRAVITY` direction) the same long hold also sends home the loose words of the gravity
   sentence, those whose home is one of its slots, from whatever room they are in: a floating player may have no way back
   to them. One in the hands as the hold begins stays there. One the player carried into the room and let go before the
-  hold goes home as well, though the restart puts it back into their hands. A word in another slot, or snapped to an
-  anchored word, stays.
+  hold goes home as well, though the restart puts it back into their hands. One in a slot that isn't its own is taken out
+  too, unless it is part of a sentence that works there (`DOOR IS DOWN`); in `LIFT GRAVITY LIFT`, or `LIFT IS GRAVITY`,
+  which does nothing, it goes home, and the slot is free again. One only snapped to an anchored word, in no slot,
+  stays.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).
