@@ -23,7 +23,11 @@ wonder how to get there *(director)*.
 - NW, NE and S rooms. Exits to them end in rock.
 - New mechanics only those regions need: crate dispensers, sand you can walk through, rideable words.
 - An ending sequence. The Apex beacon lights and stays lit; nothing else happens yet.
-- Reworking `C-01`–`C-04`, which the director has played and tuned.
+- Reworking `C-01`–`C-04`, which the director has played and tuned. The only changes there are the
+  openings the finished region needs: `C-01`'s west edge (to `C-18`) and drop grate from `CL-5a`,
+  `C-02`'s ceiling grate from `CL-5b`, `C-04`'s east crawlway to `CL-4a`, and the way back in
+  `C-04` (see Open question). Nothing else in them moves.
+- Turning saves back on. `game/main.gd` clears the save at every launch for now, and stays so.
 
 ## Anti-goals
 
@@ -47,7 +51,8 @@ wonder how to get there *(director)*.
 ![The director's drawing: the blue area is the corner](2026-12-25-preview-corner.png)
 
 The path leaves a room, crosses the corner of a room the player can't properly enter yet, and
-comes out in the next one. In the corner, the camera locks to the later room and shows all of it.
+comes out in the next one. Where the grid has no such diagonal, it may cross two later rooms side
+by side, or dip into one and come back to the room it left. In the corner, the camera locks to the later room and shows all of it.
 This needs no camera change.
 
 ### Rules
@@ -63,7 +68,8 @@ This needs no camera change.
 5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine
    only if the way back is also open.
 6. It has its own entrance marker, so dying there puts the player back in the corner.
-7. A gate route proves the attempts to leave it with every word available by then.
+7. The later room's loose words are more than 20 cells from the path: grabbing reaches through grates.
+8. A gate route proves the attempts to leave it with every word available by then.
 
 `BLINK` ignores grates today. It will refuse to cross one, as it does bedrock; otherwise it would
 skip the Core's seals. `01-gdd.md` §3.6 changes to match.
@@ -75,7 +81,9 @@ skip the Core's seals. `01-gdd.md` §3.6 changes to match.
   vault. It shows `GRAVITY IS DOWN` in one room and the three seals in the other. This replaces
   the floor grates of `CL-3a` and `CL-3b`.
 - **`IS`, from `C-06`.** The climb to `C-07` swings west through the east edge of `CL-2b`, which
-  shows the loose `IS`. The player carries `UP*` here for Home Puzzle #1, so rule 2 applies.
+  shows the loose `IS`. The player carries `UP*` here for Home Puzzle #1, so rule 2 applies. The path comes back into
+  `C-06`, which counts as entering it again: check that restarting there still leaves the puzzle
+  solvable.
 
 ### Later regions
 
@@ -84,20 +92,25 @@ rooms have an ordinary path, and the ground where the corner will go holds no wo
 
 | Region | Path | Corner of |
 |---|---|---|
-| S | `C-17` → `C-18` | `S-14` |
-| NW | `C-12` → `C-13` | `WL-3b` or `WL-3a` |
-| NE | `C-08` → `C-09` | `NE-04` or `SL-3a` |
+| S | `C-17` → `C-18` | `S-14`, then `S-15` |
+| NW | `C-15`, out through its west edge and back | `NW-16` |
+| NE | `C-08` → `C-09` | `NE-04`, then `SL-3a` |
+| NE | the top of `CL-4c`'s pillar | `NE-16` (reached by the climb, so rule 5 doesn't apply) |
 
-These replace the cross-region viewing grates of `C-09`, `C-13` and `CL-4c`. `C-08`'s bolted
-pillar stays as climbing practice without its window. `C-11`'s Apex skylight stays as light only.
+NW is not between `C-12` and `C-13`: a jump-free path there would reach the drop into NW without
+`JUMP IS 2`.
+
+These replace the cross-region viewing grates of `C-09`, `C-13` and `CL-4c`. `C-08`'s and
+`C-13`'s bolted pillars stay as climbing practice without their views. `C-11`'s Apex skylight stays as light only.
 NW, NE and S get corners inside their own rings by the same rules.
 
 ## Build order
 
 **0. Groundwork**
-- Two of the 23 routes fail: `C-03/coyote-two` and `C-04/stopper`. Find out why. If the route is
-  out of date, fix the route. If the room no longer keeps its doc's promise, make the smallest
-  change to the room and report it. Never undo the director's edits.
+- Two of the 23 routes fail: `C-03/coyote-two` and `C-04/stopper`. Find out why. `C-04/stopper` fails
+  because the director's fix removed the ledge the stopper landed on; see Open question. For `C-03`,
+  fix the route if it is out of date; if the room no longer keeps its doc's promise, make the
+  smallest change to the room and report it.
 - Put all 29 rooms in the world with their openings agreed with their neighbours, and their
   standing sentences. This replaces the solid stand-ins, and `DOOR` and `LIFT` must still start
   at −1.
@@ -120,15 +133,28 @@ the change and its reason go in the report.
 ## Rooms that need words from elsewhere
 
 Their routes place those words during setup, before play begins: `WEAK`, `WATER`, `HOT` and the
-rest for the Core seals, `SOLID` for `C-07`'s NE ledge, `LEFT` and `RIGHT` for the Apex. After
-setup, only key presses.
+rest for the Core seals and `C-01`'s `ROCK` plug (the way into `CL-5a`), `SOLID` for `C-07`'s NE
+ledge, `LEFT` and `RIGHT` for the Apex. After setup, only key presses.
+
+Two small tools come before group 2, because neither exists:
+- A route setup step that adds a word no room holds yet. Today `put` only moves existing words.
+- A way to run a route's setup in the normal game and then hand over the controls, so the director
+  can play these rooms too.
 
 ## New for the Apex
 
 - The **wordless fluid** is a new liquid material that follows `GRAVITY` and has no word, so no
   sentence about water, springs or anything else affects it.
 - The **beacon** lights when enough fluid rests in either bowl. It uses the existing light
-  object, and the lit state is kept in saves.
+  object, and the lit state is part of the saved state (checked by a test, since
+  saves are off in play).
+
+## Open question (for the director)
+
+`C-04`'s way back to `C-05` is gone. Drop `DOWN*` in `C-05`, push the stopper, fall into `C-04`:
+the piston stays up, `DOWN*` is out of reach, and no jump gets back.
+Proposed: rock steps of at most 44 cells in the return chute. They don't rely on where the stopper
+lands, and the stopper still seals the top until it is pushed, so the piston puzzle can't be skipped.
 
 ## Constraints
 
