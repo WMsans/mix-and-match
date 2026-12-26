@@ -48,6 +48,8 @@ const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 var rules := RuleTable.build([])
 ## Set before adding to the tree.
 @export var world: PixelWorld
+## Set by the ObjectSystem that runs these words: it lists the bodies a word can lie on. Without one, only words count.
+var objects: ObjectSystem
 
 var _tiles: Array[Node2D] = []
 var _slots: Array[WordSlot] = []
@@ -214,8 +216,8 @@ func _rests(t: Node2D) -> bool:
 	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head
 		return false
 	if _pressed_down(t):
-		var on := _bodies_under(t)
-		if on.is_empty() or not on.all(func(b: Object) -> bool: return b is Word and b.flight > 0.0):
+		var on := _bodies_under(t, _bodies())
+		if on.is_empty() or not on.all(func(b: PixelRigidBody) -> bool: return b is Word and b.flight > 0.0):
 			return true
 	var under: Vector2 = _pos(t) + t.gravity_direction * (Word.SIZE.y / 2.0 + 1.0)
 	return world.get_material_at(Vector2i(under.floor())) in [&"water", &"lava"]
@@ -232,40 +234,60 @@ func _pressed_down(w: Word) -> bool:
 
 ## Moves words on that hang beside a wall with nothing under their piece. The engine outlines the rock of each 64x64
 ## chunk by itself, so a straight wall has an edge at every chunk border, and Box2D sets a word down on it. The outline
-## also stands out from rough rock by up to half a cell. A cell further down the wall only pushes it aside.
+## also stands out from rough rock by up to half a cell. A cell further on, the wall is at the word's side and pushes it
+## out. A word that anything holds by less than half a cell falls past it the same way.
 func _free_from_walls() -> void:
+	var bodies: Array[PixelRigidBody] = []
 	for t in _tiles:
 		# one moved in this tick has the contacts of where it was
 		if (t is FixedWord or t.carried or not t.is_inside_tree() or _caught.has(t) or t.is_sleeping()
 				or t.linear_velocity.length() >= thrown_speed or not _pressed_down(t)):
 			continue
+		if bodies.is_empty():
+			bodies = _bodies()
 		var group := group_of(t)
-		if not group.keys().any(_has_under.bind(group)):
+		if not group.keys().any(_has_under.bind(group, bodies)):
 			_shift_group(t, t.gravity_direction, Vector2.ZERO)
 
 
-## A fixed word, or a tile with a cell, a grate or a body not of its own `group` within 2 under it. What overlaps it by
-## less than half a cell at the side doesn't count.
-func _has_under(t: Node2D, group: Dictionary) -> bool:
+## A fixed word or one in a slot, or a tile with a cell, a grate or one of `bodies` not of its own `group` within 2 under
+## it. What overlaps it by less than half a cell at the side doesn't count.
+func _has_under(t: Node2D, group: Dictionary, bodies: Array[PixelRigidBody]) -> bool:
 	if t is FixedWord or t.slot:
 		return true
 	var g: Vector2 = t.gravity_direction
-	var side := g.orthogonal().abs()
-	if world.probe_boxes([_pos(t) + g * 2.0], [Vector2(Word.SIZE) - side], BLOCKING)[0]:
+	if world.probe_boxes([_pos(t) + g * 2.0], [Vector2(Word.SIZE) - g.orthogonal().abs()], BLOCKING)[0]:
 		return true
-	return _bodies_under(t).any(func(b: Object) -> bool: return not group.has(b))
+	if _bodies_under(t, bodies).any(func(b: PixelRigidBody) -> bool: return not group.has(b)):
+		return true
+	for x: float in [-7.5, 0.0, 7.5]:  # the probe doesn't see one-way grates
+		var from: Vector2 = _pos(t) + g.orthogonal() * x
+		if world.raycast(from, from + g * (Word.SIZE.y / 2.0 + 2.0), BLOCKING):
+			return true
+	return false
 
 
-## What is within 2 under the word at its sides and middle: bodies, and null for a cell or a grate.
-func _bodies_under(w: Word) -> Array:
-	var out := []
+func _bodies() -> Array[PixelRigidBody]:
+	if objects:
+		return objects.bodies()
+	var out: Array[PixelRigidBody] = []
+	out.assign(_tiles.filter(func(t: Node2D) -> bool: return t is Word and not t.carried and t.is_inside_tree()))
+	return out
+
+
+## Those of `bodies` within 2 under the word. A landing word is pressed cells deep into what it lands on for a tick, so
+## how deep doesn't matter, only that their centre is further down.
+func _bodies_under(w: Word, bodies: Array[PixelRigidBody]) -> Array[PixelRigidBody]:
+	var at := _pos(w)
 	var g := w.gravity_direction
-	for x: float in [-7.5, 0.0, 7.5]:
-		# a ray doesn't see the body it starts in: this word, so it starts above what is pressed into it
-		var from := _pos(w) + g.orthogonal() * x + g * (Word.SIZE.y / 4.0)
-		var hit := world.raycast(from, from + g * (Word.SIZE.y / 4.0 + 2.0))
-		if hit:
-			out.append(hit.collider)
+	var size := Vector2(Word.SIZE) - g.orthogonal().abs()
+	var box := Rect2(at + g * 2.0 - size / 2.0, size)
+	var out: Array[PixelRigidBody] = []
+	for b in bodies:
+		var c := b.get_body_position()
+		var b_size := Vector2(Word.SIZE if b is Word else b.body_size)
+		if (c - at).dot(g) > 0.0 and box.intersects(Rect2(c - b_size / 2.0, b_size)):
+			out.append(b)
 	return out
 
 

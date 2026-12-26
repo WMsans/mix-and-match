@@ -272,21 +272,25 @@ func test_every_word_becomes_ground() -> bool:
 	return ok
 
 
-## Lying on a word that still flies is no rest: neither is ground before the lower one is.
+## Lying on a word that still flies is no rest, however hard it is pressed into it.
 func test_a_word_on_a_flying_word_is_in_flight() -> bool:
-	await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
-	var lower := Objects.add_word(_c.words, &"ICE", Vector2(200, 150), &"A")
-	var upper := Objects.add_word(_c.words, &"ICE", Vector2(200, 133), &"A")
-	lower.gravity_direction = Vector2.ZERO
-	lower.flight = 2.0
-	upper.flight = 2.0
-	var touching := 0
-	for i in 30:
-		lower.linear_velocity = Vector2(0, -125)
-		await Fixture.frames(tree, 1)
-		touching += int(_c.world.body_contacts([upper])[0] & CharacterSystem.FLOOR != 0)
-	return (_c._expect(touching > 15, true, "it lay on it for %d of 30 ticks" % touching)
-		and _c._expect(upper.flight > 0.0, true, "in flight on a flying word"))
+	var ok := true
+	for speed: float in [125.0, 300.0, 460.0]:
+		await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
+		var lower := Objects.add_word(_c.words, &"ICE", Vector2(200, 200), &"A")
+		var upper := Objects.add_word(_c.words, &"ICE", Vector2(200, 183), &"A")
+		lower.gravity_direction = Vector2.ZERO
+		lower.flight = 2.0
+		upper.flight = 2.0
+		var touching := 0
+		for i in 20:
+			lower.linear_velocity = Vector2(0, -speed)
+			await Fixture.frames(tree, 1)
+			touching += int(_c.world.body_contacts([upper])[0] & CharacterSystem.FLOOR != 0)
+		ok = _c._expect(touching > 10, true, "%d fast: it lay on it for %d of 20 ticks" % [speed, touching]) and ok
+		ok = _c._expect(upper.flight > 0.0, true, "%d fast: in flight on a flying word" % speed) and ok
+		_clear()
+	return ok
 
 
 ## Two words that land one on the other don't keep each other in flight.

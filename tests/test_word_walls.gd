@@ -123,3 +123,76 @@ func test_stays_on_what_carries_it() -> bool:
 				"on a %s: there, still (%.2f, then %s)" % [what, y, w.get_body_position()]) and ok
 		_clear()
 	return ok
+
+
+## Dropped on a word, a crate or a lift from many heights, it comes to rest on top: landing, it is pressed cells deep into
+## a body for a tick. (A crate never sleeps, nor does what lies on it.)
+func test_lands_on_top() -> bool:
+	var ok := true
+	for what: String in ["word", "crate", "lift"]:
+		var off := []
+		for height in range(20, 200, 6):
+			for dx: float in ([0.0] if what == "crate" else [0.0, 3.0]):  # a crate throws one off centre aside
+				_setup([])
+				match what:
+					"word":
+						_word(Vector2(108, FLOOR_Y - 8)).text = &"ICE"
+					"crate":
+						_c._crate(100, FLOOR_Y - 16)
+					"lift":
+						Objects.add_slider(_c.objects, &"LIFT", Rect2i(90, FLOOR_Y - 16, 40, 8), RoomObject.Axis.V, true, Vector2i.ZERO, &"A")
+				await Fixture.frames(tree, 20)
+				var w := _word(Vector2(108 + dx, FLOOR_Y - 24 - height))
+				await Fixture.frames(tree, 150)
+				if absf(w.get_body_position().y - FLOOR_Y + 24) > 0.5 or not (w.is_sleeping() or what == "crate"):
+					off.append([height, dx, w.get_body_position().y, w.is_sleeping()])
+				_clear()
+		ok = _c._expect(off, [], "not at rest on top of a %s" % what) and ok
+	return ok
+
+
+## Dropped or thrown up, it comes to rest on the player's head, standing or ducking, and doesn't push them aside.
+func test_rests_on_the_head() -> bool:
+	var ok := true
+	for duck: bool in [false, true]:
+		for dx: float in [-3.0, 0.0, 3.0]:
+			for v: float in [0.0, -300.0]:
+				_c = Crates.new()
+				_c.tree = tree
+				_c._setup(Callable(), Vector2(200, FLOOR_Y - 8))
+				_c._rules([])
+				if duck:
+					Input.action_press(&"move_down")
+				await Fixture.frames(tree, 10)
+				var x := _c.player.get_body_position().x
+				var w := _word(Vector2(200 + dx, FLOOR_Y - 60), Vector2(0, v))
+				await Fixture.frames(tree, 150)
+				var top := _c.player.get_body_position().y - _c.player.body_size.y / 2.0
+				Input.action_release(&"move_down")
+				ok = _c._expect([absf(w.get_body_position().y + 8 - top) < 0.5, absf(_c.player.get_body_position().x - x) < 0.1],
+						[true, true], "on the head, player still (ducking %s, %.0f off, speed %.0f): word %s, player %s" % [duck, dx, v,
+						w.get_body_position(), _c.player.get_body_position()]) and ok
+				_clear()
+	return ok
+
+
+## Sixteen words dropped on rough ground lie still in the end.
+func test_a_pile_sleeps() -> bool:
+	var ok := true
+	for s in 6:
+		var r := RandomNumberGenerator.new()
+		r.seed = s
+		var rocks: Array[Rect2i] = [Rect2i(30, 0, 20, 256), Rect2i(170, 0, 40, 256)]
+		for i in 14:
+			rocks.append(Rect2i(r.randi_range(50, 165), r.randi_range(160, 230), r.randi_range(1, 12), r.randi_range(1, 20)))
+		_setup(rocks)
+		var pile: Array[Word] = []
+		for i in 16:
+			pile.append(_word(Vector2(r.randf_range(60, 160), 15)))
+			pile[i].text = &"ICE"
+			await Fixture.frames(tree, 30)
+		await Fixture.frames(tree, 400)
+		var awake := pile.filter(func(w: Word) -> bool: return not w.is_sleeping()).size()
+		ok = _c._expect(awake, 0, "awake in pile %d" % s) and ok
+		_clear()
+	return ok

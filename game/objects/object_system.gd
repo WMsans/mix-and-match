@@ -44,6 +44,8 @@ var _mat_ids := {}  # material name -> cell material id, as get_cells stores it
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_tick)
+	if words:
+		words.objects = self
 
 
 ## Takes over an object placed in the tree as part of `room`, at its place in the world. Others (lights) are
