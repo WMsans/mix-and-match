@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3cprg"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_2l8ce"]
+
+[node name="C-11" type="Node2D" unique_id=190176272]
+script = ExtResource("1_3cprg")
+screens = Rect2i(6, 2, 1, 1)
+
+[node name="in" parent="." unique_id=2076359130 instance=ExtResource("2_2l8ce")]
+position = Vector2(240, 216)

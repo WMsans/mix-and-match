@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_v5i6v"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_oworm"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_meyvm"]
+
+[node name="C-14" type="Node2D" unique_id=2092921306]
+script = ExtResource("1_v5i6v")
+screens = Rect2i(4, 3, 1, 1)
+
+[node name="in" parent="." unique_id=1831780566 instance=ExtResource("2_oworm")]
+position = Vector2(240, 216)
+
+[node name="Door" parent="." unique_id=1445059468 instance=ExtResource("3_meyvm")]
+position = Vector2(200, 108)
+text = &"DOOR"
+anchored = true
+
+[node name="Is" parent="." unique_id=233556917 instance=ExtResource("3_meyvm")]
+position = Vector2(216, 108)
+text = &"IS"
+anchored = true
+
+[node name="Door2" parent="." unique_id=295173240 instance=ExtResource("3_meyvm")]
+position = Vector2(232, 108)
+text = &"DOOR"

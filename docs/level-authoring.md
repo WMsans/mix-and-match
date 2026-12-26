@@ -24,6 +24,33 @@ lv() { godot --headless --path . -s res://tools/level.gd -- "$@"; }
 
 A gate route only shows that *those* tries fail. Check that it really gets to the gate: end it with `expect near`.
 
+## Openings between rooms
+
+The Centre doc's table of shared openings (§1.1) has the cells and floor of every edge the player crosses. Build to it; a
+new number goes into the table and into both rooms in one commit. Open both sides at once, never one: a test fails on an
+opening that leads into rock or isn't in the table.
+
+## Preview corners
+
+The path crosses a corner of a room the player can't properly enter yet and comes out in the next room, or back in the
+one it left. The camera shows the later room meanwhile.
+
+1. Keep the player out of the rest of the room with the first of these that holds: distance (a drop, a gap, a height); a
+   grate, which stops the player, `BLINK` and words but can be seen through; bedrock, as thin as will hold. Say in the
+   report why bedrock was needed.
+2. Where a loose word can be carried in, use a grate, not distance: a word thrown out of reach doesn't go home by itself.
+3. The later room's main prize or lock is in plain view, with no rock in front of it.
+4. Crossing at a run takes at least 1.5 seconds, about 190 cells of path.
+5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine only if the way back is
+   open too. The exception is a corner that is part of a climb: a path that leaves and returns through the same edge doubles
+   back over itself, so it needs one step up, at most 44 cells like the rest of the climb.
+6. It has its own entrance marker, so dying there puts the player back in the corner.
+7. The later room's loose words are more than 20 cells from the path: grabbing reaches through grates.
+8. A gate route proves the attempts to leave it with every word available by then.
+
+A corner of a region that isn't built yet is not carved, for the room would show bare rock. Its ground, listed in the region
+doc, holds no words or objects.
+
 ## Words no built room holds
 
 A route's setup can make one: `add <WORD> hands` or `add <WORD> <room>/<slot>`. It is named `<start room>/Added1`
