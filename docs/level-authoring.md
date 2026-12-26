@@ -116,7 +116,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   room with such a slot (`C-09`, `C-12`, `C-16`) must not let a player whose jump is gone walk away from the slot to a place they
   can't walk back from. `C-09` has a step on the way out: too high to walk up, also off two words (40), an easy jump, and a
   ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
-  `C-12` has a pit instead: the slot over its floor, walls of 40 on both sides, the room's only entrance in it.
+  `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
+  on the E side, the room's only entrance in it.
 - A door moves only while the player is in its room. One that may shut as the player comes in stands so far from the edge that it is
   shut before they reach it (`C-11`'s W gate: 48 cells, at twice the usual speed); nearer, it crushes who stops in the doorway.
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.

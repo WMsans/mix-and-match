@@ -1,5 +1,5 @@
 # DOOR turned positive while the player was W of C-11 (by setup: the gate still stands open): walking in from C-12, the gate
-# is shut before the player is there. They stay W of it.
+# is shut before the player is there. They stay W of it and can go back; a restart there puts them E of it.
 start C-12 pit
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -25,3 +25,12 @@ walk right
 expect near 44 218 5
 walk -20
 expect room C-12
+walk 500
+expect room C-11
+walk right
+expect near 44 218 5
+restart
+wait 20
+expect room C-11
+expect object C-11/Gate 48 190
+expect near 74 218

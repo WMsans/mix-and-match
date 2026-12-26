@@ -1,5 +1,6 @@
-# The other hole, x=140..190, drops past the NW ledge on to C-14's floor. A restart there doesn't lead into the chamber
-# either: it puts the player on the stairwell's top ledge.
+# The other hole, x=140..190, drops past the NW ledge on to C-14's floor, with left held all the way: the rock between the
+# holes keeps the player out of the chamber, and nothing in the walls catches them. A restart there doesn't lead
+# into the chamber either: it puts the player on the stairwell's top ledge.
 start C-13 balcony
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -13,10 +14,11 @@ put C-01/One CL-2b/Slot
 add 2 C-01/Slot
 begin
 never area C-14 0 0 118 270
-walk 165
-until room C-14
-until ground
-expect near 165 250 25
+walk 200
+keys left 100
+wait 30
+expect room C-14
+expect near 150 256 14
 restart
 wait 20
 expect near 364 20
