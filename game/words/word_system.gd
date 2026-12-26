@@ -405,12 +405,17 @@ func piece_layout(piece: Array[Word]) -> Dictionary:
 
 ## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits. From the player's `hands` (the
 ## hitbox) it only goes where they could have moved it, around `crates` too; false, nothing let go, when there is
-## no such place. Without `hands` it always lets go.
-func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> bool:
+## no such place. Without `hands` it always lets go. `apart`: it isn't put over the hands, and has no speed where that
+## would throw it at them.
+func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
+		apart := false) -> bool:
 	var layout := piece_layout(piece)
-	var at := free_spot(layout.values(), centre, hands, crates)
+	var at := free_spot(layout.values(), centre, hands, crates, apart)
 	if not at.is_finite():
 		return false
+	if apart and range(1, Word.SIZE.x).any(func(i: int) -> bool:
+			return _inside(hands, layout.values(), at + velocity.normalized() * i)):
+		velocity = Vector2.ZERO
 	for w in piece:
 		w.holder.add_child(w)  # the same place as before, or its welds would not find it
 		w.global_position = at + layout[w]
@@ -424,9 +429,10 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
-## themselves (which can push the player), else Vector2.INF. It costs most where much is free but out of reach, as
-## behind a thin wall: all 3200 shifts are probed.
-func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
+## themselves, else Vector2.INF; they may overlap the hands, which pushes the player, but not with `apart`. It costs
+## most where much is free but out of reach, as behind a thin wall: all 3200 shifts are probed.
+func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
+		apart := false) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
 			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
@@ -436,9 +442,9 @@ func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[
 	var starts := [[centre, FREE_SEARCH]]  # [where, how far around it]
 	if hands.has_area():
 		# in hand by each of its words: a long piece may only fit farther off, and a gap as wide as a word takes
-		# it on whole cells only
+		# it on whole cells only. 2 over a word's width: over the head, off centre in a gap
 		for o: Vector2 in offsets:
-			starts.append([(hands.get_center() - o).round(), Word.SIZE.x])
+			starts.append([(hands.get_center() - o).round(), Word.SIZE.x + 2])
 	for start: Array in starts:
 		var from: Vector2 = start[0]
 		var free := {}
@@ -451,7 +457,8 @@ func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[
 			for s in spots:
 				free[s] = true
 			for s in spots:
-				if not hands.has_area() or _reaches(s, offsets, from, hands, crates, free, seen):
+				if not hands.has_area() or (not (apart and _inside(hands, offsets, from + s))
+						and _reaches(s, offsets, from, hands, crates, free, seen)):
 					return from + s
 	return Vector2.INF if hands.has_area() else centre
 
@@ -522,6 +529,12 @@ func _against(hands: Rect2, offsets: Array, at: Vector2) -> bool:
 		if maxf(d.x, d.y) < E and minf(d.x, d.y) < -E:
 			return true
 	return false
+
+
+## A word of the piece at `at` overlaps `hands`, so the physics would push the two apart.
+func _inside(hands: Rect2, offsets: Array, at: Vector2) -> bool:
+	return offsets.any(func(o: Vector2) -> bool:
+		return hands.intersects(Rect2(at + o - Vector2(Word.SIZE) / 2.0, Word.SIZE).grow(-0.1)))
 
 
 func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struck: Word) -> void:

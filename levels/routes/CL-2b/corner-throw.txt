@@ -10,7 +10,6 @@ grab UP
 walk 396
 throw down-left
 wait 60
-walk 406
 grab UP
 walk 398
 keys jump+left 12

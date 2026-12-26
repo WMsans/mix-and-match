@@ -951,8 +951,8 @@ func _set_down() -> bool:
 
 
 ## Lets go of the carried piece at `at`, or at the nearest place it can be moved to from here; false, still in
-## hand, when there is none.
-func _release(at: Vector2, v: Vector2) -> bool:
+## hand, when there is none. `apart`: only clear of the player, and never thrown at them.
+func _release(at: Vector2, v: Vector2, apart := false) -> bool:
 	if _refused_at == Engine.get_physics_frames():  # down + grab asks twice in one tick
 		return false
 	var crates: Array[Rect2i] = []
@@ -960,7 +960,7 @@ func _release(at: Vector2, v: Vector2) -> bool:
 		for c in objects.crates():
 			if c.body_collision:
 				crates.append(c.rect())
-	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates):
+	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates, apart):
 		_refused_at = Engine.get_physics_frames()
 		return false
 	carried = []
@@ -1190,7 +1190,8 @@ func _grab_or_release() -> void:
 	if aim.y > 0.0:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
-	if _release(at, to_world(aim.normalized()) * throw_speed):
+	# a word that overlaps the player, or is thrown at them, would lift them as it hops off the floor
+	if _release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0):
 		velocity -= recoil
 
 

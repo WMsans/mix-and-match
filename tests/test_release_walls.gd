@@ -19,9 +19,10 @@ const WAYS: Array = [[&"move_down"], [], [&"move_right"], [&"move_down", &"move_
 class Counting extends WordSystem:
 	var searches := 0
 
-	func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
+	func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
+			apart := false) -> Vector2:
 		searches += 1
-		return super(offsets, centre, hands, crates)
+		return super(offsets, centre, hands, crates, apart)
 
 var tree: SceneTree
 var world: PixelWorld
@@ -345,3 +346,54 @@ func test_solid_sand() -> bool:
 	world.set_matter_rules(MatterRules.build(Fixture.table(["SAND IS SOLID"])).materials)
 	world.fill_rect(WALL, &"sand")
 	return (await _through_wall(await _piece([&"UP"]))).is_empty()
+
+
+## How far the player rises above `feet`, where they let go of `piece` while holding `keys`.
+func _lift(piece: Array[Word], feet: Vector2, keys: Array) -> float:
+	await _let_go(piece, feet, keys)
+	var rise := 0.0
+	for i in 40:
+		rise = maxf(rise, feet.y - player.position.y - player.body_size.y / 2.0)
+		await Fixture.frames(tree, 1)
+	return rise
+
+
+## In the air, too near the floor for a word underfoot: thrown down, it goes beside the player and doesn't throw
+## them up as it hops off the floor. (The player falls 3 before the word is let go.)
+func test_throw_down_near_floor_lifts_nobody() -> bool:
+	_setup([WALL])
+	var piece := await _piece([&"UP"])
+	var bad := []
+	for gap: float in [0.0, 1.0, 6.0, 60.0]:
+		for height: float in [5.0, 7.0, 9.0, 12.0, 15.0]:
+			for keys: Array in [[&"move_down"], [&"move_down", &"move_right"], [&"move_down", &"move_left"]]:
+				var rise := await _lift(piece, Vector2(WALL.position.x - 4 - gap, FLOOR_Y - height), keys)
+				if rise > 0.0 or not player.carried.is_empty():
+					bad.append([gap, height, keys, rise])
+	if not bad.is_empty():
+		print("lifted: ", bad)
+	return bad.is_empty()
+
+
+## Standing near a wall, down and towards it: the word goes behind the player, and isn't thrown at them.
+func test_throw_down_at_wall_lifts_nobody() -> bool:
+	_setup([WALL])
+	var piece := await _piece([&"UP"])
+	var bad := []
+	for gap: float in [0.0, 0.5, 1.0, 2.0, 3.0]:
+		var rise := await _lift(piece, Vector2(WALL.position.x - 4 - gap, FLOOR_Y), [&"move_down", &"move_right"])
+		if rise > 1.0 or not player.carried.is_empty():
+			bad.append([gap, rise])
+	if not bad.is_empty():
+		print("lifted at the wall: ", bad)
+	return bad.is_empty()
+
+
+## With room below, a word thrown down still starts right under the feet and flies down.
+func test_throw_down_with_room() -> bool:
+	_setup()
+	var piece := await _piece([&"UP"])
+	await _let_go(piece, Vector2(100, FLOOR_Y - 60), [&"move_down"])
+	var d := piece[0].global_position - player.position
+	await Fixture.frames(tree, 1)
+	return _out(piece[0]) and absf(d.x) < 1.0 and d.y > 14.0 and piece[0].linear_velocity.y > 400.0
