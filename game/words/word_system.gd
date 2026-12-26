@@ -62,6 +62,7 @@ static var _search: Array[Vector2] = []
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_snap_pass)
+	world.bodies_stepped.connect(_free_from_walls)
 
 
 func _notification(what: int) -> void:
@@ -212,12 +213,50 @@ func _rests(t: Node2D) -> bool:
 		return true
 	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head
 		return false
-	var contacts: int = world.body_contacts([t])[0]
-	for side: int in CharacterSystem.SIDE_DIRS:
-		if contacts & side and Vector2(CharacterSystem.SIDE_DIRS[side]).dot(t.gravity_direction) > 0.5:
-			return true
+	if _pressed_down(t):
+		return true
 	var under: Vector2 = _pos(t) + t.gravity_direction * (Word.SIZE.y / 2.0 + 1.0)
 	return world.get_material_at(Vector2i(under.floor())) in [&"water", &"lava"]
+
+
+## It touches something on its own gravity side.
+func _pressed_down(w: Word) -> bool:
+	var contacts: int = world.body_contacts([w])[0]
+	for side: int in CharacterSystem.SIDE_DIRS:
+		if contacts & side and Vector2(CharacterSystem.SIDE_DIRS[side]).dot(w.gravity_direction) > 0.5:
+			return true
+	return false
+
+
+## Moves words on that hang beside a wall with nothing under their piece. The engine outlines the rock of each 64x64
+## chunk by itself, so a straight wall has an edge at every chunk border, and Box2D sets a word down on it. The outline
+## also stands out from rough rock by up to half a cell. A cell further down the wall only pushes it aside.
+func _free_from_walls() -> void:
+	for t in _tiles:
+		# one moved in this tick has the contacts of where it was
+		if (t is FixedWord or t.carried or not t.is_inside_tree() or _caught.has(t) or t.is_sleeping()
+				or t.linear_velocity.length() >= thrown_speed or not _pressed_down(t)):
+			continue
+		var group := group_of(t)
+		if not group.keys().any(_has_under.bind(group)):
+			_shift_group(t, t.gravity_direction, Vector2.ZERO)
+
+
+## A fixed word, or a tile with a cell, a grate or a body not of its own `group` within 2 under it. What overlaps it by
+## less than half a cell at the side doesn't count.
+func _has_under(t: Node2D, group: Dictionary) -> bool:
+	if t is FixedWord or t.slot:
+		return true
+	var g: Vector2 = t.gravity_direction
+	var side := g.orthogonal().abs()
+	if world.probe_boxes([_pos(t) + g * 2.0], [Vector2(Word.SIZE) - side], BLOCKING)[0]:
+		return true
+	for x: float in [-7.5, 0.0, 7.5]:  # a ray doesn't see the body it starts in
+		var from: Vector2 = _pos(t) + side * x + g * (Word.SIZE.y / 2.0 - 0.5)
+		var hit := world.raycast(from, from + g * 2.5)
+		if hit and not group.has(hit.collider):
+			return true
+	return false
 
 
 ## One tick of a thrown word's flight (see throw_float). A weightless one just coasts.
