@@ -82,6 +82,10 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 ## Sizes that matter
 
 - A word is a 16×16 tile; words in a sentence sit 16 cells apart, across or down.
+- A door or lift moves only while the player is in its room, so one that was switched elsewhere starts as they walk in. Don't stand
+  it in the doorway, where they stop and are crushed: a Bottom-open gate `28c` tall goes 28 in from the edge (from 26 on it is a step
+  too high to walk onto in time; `C-05`). `C-11`'s W gate must be shut before they reach it: 48 in, at twice the usual speed.
+  Keep the entrance marker clear of the gate.
 - Grab reaches 20 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
   at most 20 cells above the floor, and needs 17 so the player fits under it. Ducking lowers the player out of that reach.
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
@@ -118,8 +122,6 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
   `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
   on the E side, the room's only entrance in it.
-- A door moves only while the player is in its room. One that may shut as the player comes in stands so far from the edge that it is
-  shut before they reach it (`C-11`'s W gate: 48 cells, at twice the usual speed); nearer, it crushes who stops in the doorway.
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile

@@ -4,7 +4,7 @@ start CL-2a landing
 put CORE-2/Down CL-2a/Slot
 put CORE-2/Gravity CL-2b/Slot
 put C-02/Down C-08/Slot
-set C-05/Gate 6 106
+set C-05/Gate 28 106
 begin
 expect gone GRAVITY IS DOWN
 wait 90
@@ -26,7 +26,7 @@ jump 372
 expect near 372 134
 walk right
 expect room C-05   # against the shut gate
-expect near 2 134
+expect near 24 134
 walk -70
 jump 428
 expect near 428 90

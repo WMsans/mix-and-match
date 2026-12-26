@@ -6,7 +6,7 @@ put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 464 46
-set C-05/Gate 6 106
+set C-05/Gate 28 106
 set C-11/Gate 48 190
 begin
 walk 500
