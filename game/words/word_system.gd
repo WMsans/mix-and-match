@@ -207,14 +207,16 @@ func _snap_pass() -> void:
 				t.flight = 0.0
 
 
-## The tile is slow, lies on something (also one that moves, as a lift) or is afloat.
+## The tile is slow, lies on something (also one that moves, as a lift, but not only on words in flight) or is afloat.
 func _rests(t: Node2D) -> bool:
 	if t is FixedWord or t.linear_velocity.length() < thrown_speed:
 		return true
 	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head
 		return false
 	if _pressed_down(t):
-		return true
+		var on := _bodies_under(t)
+		if on.is_empty() or not on.all(func(b: Object) -> bool: return b is Word and b.flight > 0.0):
+			return true
 	var under: Vector2 = _pos(t) + t.gravity_direction * (Word.SIZE.y / 2.0 + 1.0)
 	return world.get_material_at(Vector2i(under.floor())) in [&"water", &"lava"]
 
@@ -251,12 +253,20 @@ func _has_under(t: Node2D, group: Dictionary) -> bool:
 	var side := g.orthogonal().abs()
 	if world.probe_boxes([_pos(t) + g * 2.0], [Vector2(Word.SIZE) - side], BLOCKING)[0]:
 		return true
-	for x: float in [-7.5, 0.0, 7.5]:  # a ray doesn't see the body it starts in
-		var from: Vector2 = _pos(t) + side * x + g * (Word.SIZE.y / 2.0 - 0.5)
-		var hit := world.raycast(from, from + g * 2.5)
-		if hit and not group.has(hit.collider):
-			return true
-	return false
+	return _bodies_under(t).any(func(b: Object) -> bool: return not group.has(b))
+
+
+## What is within 2 under the word at its sides and middle: bodies, and null for a cell or a grate.
+func _bodies_under(w: Word) -> Array:
+	var out := []
+	var g := w.gravity_direction
+	for x: float in [-7.5, 0.0, 7.5]:
+		# a ray doesn't see the body it starts in: this word, so it starts above what is pressed into it
+		var from := _pos(w) + g.orthogonal() * x + g * (Word.SIZE.y / 4.0)
+		var hit := world.raycast(from, from + g * (Word.SIZE.y / 4.0 + 2.0))
+		if hit:
+			out.append(hit.collider)
+	return out
 
 
 ## One tick of a thrown word's flight (see throw_float). A weightless one just coasts.

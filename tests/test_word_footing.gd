@@ -25,9 +25,10 @@ func _setup(lines: Array[String], words := 1, drop := 0) -> Array[Word]:
 	_player = _c.player
 	_player.words = _c.words
 	for i in words:
-		Objects.add_word(_c.words, &"DOOR", Vector2(240 + 16 * i, 20), &"A")
+		Objects.add_word(_c.words, [&"DOOR", &"IS"][i % 2], Vector2(240 + 16 * i, 20), &"A")
 	await Fixture.frames(tree, 2)
 	_player.carried = _c.words.grab(_words()[0], true)
+	assert(_player.carried.size() == words, "the piece is linked")
 	_player.respawn(Vector2(84 if drop > 0 else X, FLOOR_Y - drop))  # it lays the piece out over the head as well
 	await Fixture.frames(tree, 5)
 	var out: Array[Word] = []
@@ -269,6 +270,35 @@ func test_every_word_becomes_ground() -> bool:
 		ok = _c._expect(word.flight, 0.0, where + ": in flight after 2 s") and ok
 		_clear()
 	return ok
+
+
+## Lying on a word that still flies is no rest: neither is ground before the lower one is.
+func test_a_word_on_a_flying_word_is_in_flight() -> bool:
+	await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
+	var lower := Objects.add_word(_c.words, &"ICE", Vector2(200, 150), &"A")
+	var upper := Objects.add_word(_c.words, &"ICE", Vector2(200, 133), &"A")
+	lower.gravity_direction = Vector2.ZERO
+	lower.flight = 2.0
+	upper.flight = 2.0
+	var touching := 0
+	for i in 30:
+		lower.linear_velocity = Vector2(0, -125)
+		await Fixture.frames(tree, 1)
+		touching += int(_c.world.body_contacts([upper])[0] & CharacterSystem.FLOOR != 0)
+	return (_c._expect(touching > 15, true, "it lay on it for %d of 30 ticks" % touching)
+		and _c._expect(upper.flight > 0.0, true, "in flight on a flying word"))
+
+
+## Two words that land one on the other don't keep each other in flight.
+func test_a_landed_pile_is_ground() -> bool:
+	await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
+	var pile: Array[Word] = []
+	for i in 2:
+		pile.append(Objects.add_word(_c.words, &"ICE", Vector2(200 + 3 * i, FLOOR_Y - 40 - 17 * i), &"A"))
+		pile[i].flight = 2.0
+	await Fixture.frames(tree, 40)
+	return (_c._expect(pile[0].global_position.y - pile[1].global_position.y > 15.0, true, "one on the other")
+		and _c._expect(pile.map(func(w: Word) -> float: return w.flight), [0.0, 0.0], "in flight after 40 ticks"))
 
 
 ## On the floor, a crate or a word at rest, another word in flight takes nothing away.

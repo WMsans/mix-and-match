@@ -85,8 +85,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - A word let go where it doesn't fit starts in the nearest free spot, up to 32 cells off, that the player could have moved it
   to: never past a wall, floor, grate (one-way ones from below), door, lift or crate, however thin. With no such spot, as in a
   chimney narrower than a word, it stays in hand. Thrown down with less than a word's height under the feet, it goes beside
-  the player and doesn't lift them. Thrown straight down it doesn't hop, and until it rests nobody can jump or dash off it, so
-  a word in hand adds its 16 cells to a jump, no more. Grabbing still reaches through grates.
+  the player and doesn't lift them. Thrown straight down it doesn't hop, and until it rests, or after 2 s,
+  nobody can jump or dash off it, so a word in hand adds its 16 cells to a jump, no more. Grabbing still reaches through grates.
 - Give a sand spring `rate=60.0`: slower ones have stopped for good after a few seconds, a grain hanging in the source.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
 - A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
