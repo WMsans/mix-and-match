@@ -1,0 +1,55 @@
+# The window loop from C-10 to C-11: down through CL-3a, over the catwalk in the Core's top corners, up through CL-3b.
+start C-10 e
+begin
+walk 310
+until ground
+walk 392
+until room CL-3a
+until ground
+expect near 392 36 20
+walk 120
+until ground
+walk 100
+until ground
+shot shaft
+walk 165
+until ground
+expect room CL-3a
+walk 176
+until ground
+walk 100
+until room CORE-2
+until ground
+expect near 90 28 20
+shot catwalk
+walk 40
+expect near 40 28 6
+walk -40
+until ground
+expect room CORE-1
+expect near 440 28 6
+shot catwalk-w
+walk 360
+until room CL-3b
+walk 286
+until ground
+expect near 286 207 6
+shot corner
+walk 297
+keys jump 18
+keys jump+left 14
+until ground
+walk 260
+jump 234
+walk 222
+jump 194
+walk 176
+jump 146
+expect near 146 36 10
+shot landing
+walk 122
+keys jump 18
+keys jump+right 14
+until ground
+expect room C-11
+expect near 140 262 12

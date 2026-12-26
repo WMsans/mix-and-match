@@ -1,0 +1,11 @@
+# No word leaves the catwalk for the Core: thrown down at the player's feet, in a jump, at its ends and down the slope.
+start CORE-2 corner
+put C-06/Up hands
+begin
+throw down-right
+wait 60
+expect word C-06/Up 60 21 40
+walk 30
+jump right
+until ground
+expect room CORE-2

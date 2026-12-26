@@ -1,0 +1,19 @@
+# LIFT from its ledge into LIFT IS _ and out again: LIFT IS LIFT, beside C-15's. No lift changes.
+start CL-3a corner
+begin
+walk 386
+keys jump 16
+keys jump+right 12
+until ground
+expect near 402 183 10
+grab LIFT
+walk 380
+until ground
+walk 290
+throw up
+wait 20
+expect slot CL-3a/LiftWord CL-3a/Slot
+expect live LIFT IS LIFT
+shot solved
+grab LIFT
+expect hands LIFT

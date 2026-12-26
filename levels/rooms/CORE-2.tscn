@@ -2,26 +2,55 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_4jl6r"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_au4bf"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="2_uo1k6"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_5yxku"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_6fu6p"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="5_6c0fr"]
 
 [node name="CORE-2" type="Node2D" unique_id=251663908]
 script = ExtResource("1_4jl6r")
 screens = Rect2i(7, 4, 1, 1)
 
-[node name="in" parent="." unique_id=1160404481 instance=ExtResource("2_au4bf")]
-position = Vector2(240, 216)
+[node name="Catwalk" parent="." unique_id=1836661234 instance=ExtResource("2_uo1k6")]
+position = Vector2(8, 29)
+size = Vector2i(90, 4)
 
-[node name="Gravity" parent="." unique_id=2049042335 instance=ExtResource("3_5yxku")]
-position = Vector2(200, 108)
+[node name="BridgeW" parent="." unique_id=1980144531 instance=ExtResource("2_uo1k6")]
+position = Vector2(62, 202)
+size = Vector2i(128, 4)
+
+[node name="BridgeE" parent="." unique_id=57146706 instance=ExtResource("2_uo1k6")]
+position = Vector2(290, 202)
+size = Vector2i(106, 4)
+
+[node name="Gravity" parent="." unique_id=816480794 instance=ExtResource("3_5yxku")]
+position = Vector2(216, 167)
 text = &"GRAVITY"
-anchored = true
 
-[node name="Is" parent="." unique_id=589600394 instance=ExtResource("3_5yxku")]
-position = Vector2(216, 108)
+[node name="Is" parent="." unique_id=472259707 instance=ExtResource("3_5yxku")]
+position = Vector2(232, 167)
 text = &"IS"
 anchored = true
 
-[node name="Down" parent="." unique_id=509697993 instance=ExtResource("3_5yxku")]
-position = Vector2(232, 108)
+[node name="Down" parent="." unique_id=574271430 instance=ExtResource("3_5yxku")]
+position = Vector2(248, 167)
 text = &"DOWN"
-anchored = true
+
+[node name="SlotW" parent="." unique_id=393528812 instance=ExtResource("4_6fu6p")]
+position = Vector2(216, 167)
+
+[node name="SlotE" parent="." unique_id=383531551 instance=ExtResource("4_6fu6p")]
+position = Vector2(248, 167)
+
+[node name="Stopper" parent="." unique_id=1122891209 instance=ExtResource("5_6c0fr")]
+position = Vector2(456, 181)
+size = Vector2i(20, 20)
+
+[node name="corner" parent="." unique_id=118040068 instance=ExtResource("2_au4bf")]
+position = Vector2(40, 28)
+
+[node name="w" parent="." unique_id=482133822 instance=ExtResource("2_au4bf")]
+position = Vector2(16, 201)
+
+[node name="heart" parent="." unique_id=376661720 instance=ExtResource("2_au4bf")]
+position = Vector2(228, 201)

@@ -1,5 +1,5 @@
 # With DOWN in a JUMP IS _ (C-09's here; C-12's gives the same), so no jump:
-# into the cave under the slab, out of it again, and on to C-11.
+# into the cave under the slab as far as the way down to CL-3a, out of it again, and on to C-11.
 start C-10 e
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -13,8 +13,8 @@ begin
 expect live JUMP IS DOWN
 walk 310
 until ground
-walk 420
-expect near 420 262
+walk 355
+expect near 355 262 6
 shot stairs
 walk 20
 walk -20
