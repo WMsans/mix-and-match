@@ -1,0 +1,24 @@
+# GRAVITY pulled at a run: the player drifts on E along the floor, through the corridor and far into
+# CL-2b, and pushes off the pillar there. On the way back they throw the word up into its slot
+# in passing.
+start CORE-2 w
+set CORE-2/Stopper 516 216
+begin
+walk 150
+wait 20
+keys right 34
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+until room CL-2b
+wait 100
+expect near 176 201 6
+shot far
+keys jump 3
+wait 97
+throw up
+wait 30
+expect live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+expect room CORE-2
+shot back

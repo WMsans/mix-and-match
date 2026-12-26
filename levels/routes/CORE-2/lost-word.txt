@@ -1,0 +1,33 @@
+# GRAVITY let go in CL-2b, and the player drifts off W without it, as far as CORE-1's third seal. A push
+# off the rock there takes them back to CL-2b, where the long restart sends the word home.
+start CORE-2 w
+set CORE-2/Stopper 516 216
+begin
+walk 150
+wait 20
+keys right 34
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+until room CL-2b
+wait 100
+expect near 176 201 6
+throw left
+wait 60
+expect hands empty
+keys jump 3
+until room CORE-1
+wait 60
+expect near 331 201 4
+expect gone GRAVITY IS DOWN
+shot adrift
+keys jump 3
+until room CL-2b
+wait 100
+restart long
+until home CORE-2/Gravity
+until live GRAVITY IS DOWN
+expect live GRAVITY IS DOWN
+expect room CL-2b
+until ground
+expect near 176 228 8

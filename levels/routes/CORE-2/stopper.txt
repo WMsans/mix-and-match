@@ -1,0 +1,14 @@
+# The stopper pushed E into CL-2b drops into the bowl in the shelf there, flush with it: from then on
+# the way is open both ways.
+start CORE-2 heart
+begin
+walk 520
+until ground
+walk 56
+expect room CL-2b
+expect near 56 216 5
+expect object CORE-2/Stopper 516 216
+shot open
+walk -40
+expect room CORE-2
+expect near 440 201 5
