@@ -11,7 +11,7 @@ script = ExtResource("1_cxebe")
 screens = Rect2i(8, 4, 1, 1)
 
 [node name="floor" parent="." unique_id=1147638761 instance=ExtResource("2_7kobd")]
-position = Vector2(180, 228)
+position = Vector2(206, 228)
 
 [node name="low" parent="." unique_id=578586641 instance=ExtResource("2_7kobd")]
 position = Vector2(462, 138)

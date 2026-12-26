@@ -9,8 +9,13 @@ add BLINK hands
 begin
 expect live JUMP IS JUMP
 until live JUMP IS BLINK
-throw right
+walk 250
+throw up-right
 wait 60
+walk 160
+keys jump 12
+keys left 14
+until ground
 walk 132
 keys left+jump 14
 keys left 30

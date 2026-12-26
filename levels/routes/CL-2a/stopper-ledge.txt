@@ -1,0 +1,16 @@
+# The stopper let go in CL-2a over the ledge under the neck shuts the ledge: JUMP IS 2 goes up past it.
+start CL-2a landing
+set CORE-2/Stopper 526 287
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 76
+keys jump 20
+wait 4
+keys jump 20
+wait 2
+keys jump+right 24
+expect room CL-2b
+until ground
+expect near 124 272 8

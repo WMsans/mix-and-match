@@ -1,0 +1,35 @@
+# The first pull, the stopper still in its corridor: carried over the lane twice and let go in CORE-1. The stopper then
+# floats in the lane and slows or stops the player, who can't count on getting back to CORE-1. The long restart, held
+# where they are, fetches GRAVITY home from there.
+start CORE-2 w
+begin
+walk 130
+keys right 41
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+wait 300
+expect room CL-2b
+keys jump 3
+wait 154
+expect room CORE-1
+keys jump 3
+wait 363
+expect room CL-2b
+keys jump 3
+wait 178
+expect room CORE-1
+throw up
+wait 60
+expect hands empty
+keys jump 3
+wait 700
+expect room CORE-2
+keys jump 3
+wait 300
+expect gone GRAVITY IS DOWN
+shot stuck
+restart long
+until live GRAVITY IS DOWN
+expect live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW

@@ -1,0 +1,21 @@
+# The first pull, the stopper still in its corridor: GRAVITY let go in CORE-2 on the way, and the player drifts on into
+# CL-2b without it. The long restart there fetches it home.
+start CORE-2 w
+begin
+walk 130
+keys right 41
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+wait 90
+throw up-left
+wait 10
+expect hands empty
+wait 400
+expect room CL-2b
+expect gone GRAVITY IS DOWN
+restart long
+until live GRAVITY IS DOWN
+expect room CL-2b
+expect live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW

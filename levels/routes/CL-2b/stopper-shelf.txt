@@ -1,0 +1,22 @@
+# The stopper let go over the W shelf lies on it, W of its bowl: IS still gets W to CORE-2 with a hop over it. Pushed W instead it goes back
+# where it stood at first, and only the Core side can open the way again.
+start CL-2b floor
+set CORE-2/Stopper 500 196
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 288
+grab IS
+expect hands IS
+walk 212
+walk 160
+keys jump 12
+keys left 14
+until ground
+leap 134 62
+keys right 2
+keys left+jump 8
+keys left 40
+until room CORE-2
+expect hands IS

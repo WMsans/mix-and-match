@@ -21,10 +21,19 @@ expect room CL-2b
 leap 108 140
 until ground
 expect near 140 228 14
+walk right   # against the step under LIFT _ LIFT
+keys right+jump 8
+keys right 14
+until ground
+expect near 210 228 14
 walk 288
 grab IS
 expect hands IS
 shot is
+walk 160
+keys jump 12
+keys left 14
+until ground
 walk 80
 until room CL-2a
 until ground

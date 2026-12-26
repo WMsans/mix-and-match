@@ -1,0 +1,32 @@
+# IS from its mound to CORE-2 with the stopper left where a weightless first pull drops it, on the low step. LEFT
+# lies beside it, in place of the finale's own direction word: the two are laid down under the heart, and GRAVITY,
+# pulled and thrown onto them, makes GRAVITY IS LEFT.
+start CL-2b floor
+set CORE-2/Stopper 640 230
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+add LEFT CL-2a/Slot
+put CL-2b/Added2 320 192
+begin
+expect live JUMP IS 2
+walk 288
+grab IS
+expect hands IS LEFT
+walk 212
+leap 134 58
+expect room CL-2b
+walk -30
+until room CORE-2
+expect hands IS LEFT
+walk 234
+keys right 2
+setdown
+wait 40
+walk 226
+wait 10
+grab GRAVITY
+expect gone GRAVITY IS DOWN
+wait 20
+throw down-right
+until live GRAVITY IS LEFT
+expect room CORE-2
