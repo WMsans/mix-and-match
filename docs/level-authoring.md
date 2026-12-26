@@ -84,8 +84,13 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - A word is a 16×16 tile; words in a sentence sit 16 cells apart, across or down.
 - A door or lift moves only while the player is in its room, so one that was switched elsewhere starts as they walk in. Don't stand
   it in the doorway, where they stop and are crushed: a Bottom-open gate `28c` tall goes 28 in from the edge (from 26 on it is a step
-  too high to walk onto in time; `C-05`). `C-11`'s W gate must be shut before they reach it: 48 in, at twice the usual speed.
-  Keep the entrance marker clear of the gate.
+  too high to walk onto in time; `C-05`, and `C-11` at 48).
+- All doors run at the same speed: never set `top_speed` or `accel` on one. To shut a doorway sooner, make it lower. A Top-open gate
+  stops a walker once it is lower than the player (16), so its own height counts: in a doorway `17c` high, 12 in from the edge, that is
+  after `0.2 s`, just before they get there (`C-02`); in one `18c` high it is a tick too late, and in one `52c` high they are crushed.
+  Hang rock from the roof down to the doorway and put the gate's pocket in it. A player who dashes in, or ducks under it while it
+  shuts, can still be crushed. A word in hand takes no room.
+- Keep the entrance marker clear of a gate.
 - Grab reaches 20 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
   at most 20 cells above the floor, and needs 17 so the player fits under it. Ducking lowers the player out of that reach.
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
