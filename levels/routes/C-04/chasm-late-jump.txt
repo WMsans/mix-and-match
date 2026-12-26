@@ -1,0 +1,44 @@
+# Nor by a jump late in the air-walk: the grace lets it go off, but the low roof stops it at once.
+start C-04 crawl
+begin
+never area C-04 422 60 58 30
+walk 340
+expect near 340 84 6
+keys right 14
+keys right+jump 30
+keys right 40
+until ground
+expect near 400 144 24
+walk 310
+leap 310 345
+until ground
+walk 340
+expect near 340 84 6
+keys right 17
+keys right+jump 30
+keys right 40
+until ground
+expect near 400 144 24
+walk 310
+leap 310 345
+until ground
+walk 340
+expect near 340 84 6
+keys right 20
+keys right+jump 30
+keys right 40
+until ground
+expect near 400 144 24
+walk 310
+leap 310 345
+until ground
+walk 340
+expect near 340 84 6
+keys right 23
+keys right+jump 30
+keys right 40
+until ground
+expect near 400 144 24
+walk 310
+leap 310 345
+until ground
