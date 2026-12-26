@@ -37,6 +37,8 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 @export var knock_clear := 4.0
 ## Farthest a released piece is moved to find free space.
 const FREE_SEARCH := 32
+## Shifts free_spot probes at a time.
+const PROBE_BLOCK := 128
 const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 
 var rules := RuleTable.build([])
@@ -422,8 +424,8 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
-## themselves, else Vector2.INF.
-## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
+## themselves, else Vector2.INF. A piece of several words tries the hands before shifts farther than a word: probing
+## all of those costs most for a long piece at a thin wall.
 func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
@@ -431,49 +433,67 @@ func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[
 				if x * x + y * y <= FREE_SEARCH * FREE_SEARCH:
 					_search.append(Vector2(x, y))
 		_search.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
-	if not hands.has_area():
-		for s in _search:
-			if _fits(offsets, centre + s):
-				return centre + s
-		return centre
-	var starts := [[centre, FREE_SEARCH]]
-	# then in hand by each of its words: a long piece may only fit farther off, and a gap as wide as a word takes
-	# it on whole cells only
-	for o: Vector2 in offsets:
-		starts.append([(hands.get_center() - o).round(), Word.SIZE.x])
+	var starts := [[centre, FREE_SEARCH]]  # [where, how far around it]
+	if hands.has_area():
+		# in hand by each of its words: a long piece may only fit farther off, and a gap as wide as a word takes
+		# it on whole cells only
+		for o: Vector2 in offsets:
+			starts.append([(hands.get_center() - o).round(), Word.SIZE.x])
+		if offsets.size() > 1:
+			starts.append(starts[0])
+			starts[0] = [centre, Word.SIZE.x]
 	for start: Array in starts:
+		var from: Vector2 = start[0]
+		var free := {}
 		var seen := {}
-		for s in _search:
-			if s.length() > start[1]:
-				break
-			if _reaches(s, offsets, start[0], hands, crates, seen):
-				return start[0] + s
-	return Vector2.INF
+		var i := 0
+		while i < _search.size() and _search[i].length() <= start[1]:
+			var block := _search.slice(i, i + (PROBE_BLOCK if i else 1))  # the first alone: it is mostly free
+			i += block.size()
+			var spots := _free_of(offsets, from, block)
+			for s in spots:
+				free[s] = true
+			for s in spots:
+				if not hands.has_area() or _reaches(s, offsets, from, hands, crates, free, seen):
+					return from + s
+	return Vector2.INF if hands.has_area() else centre
 
 
-## Every offset's word rect is free of terrain and grates with the piece at `at`.
-func _fits(offsets: Array, at: Vector2) -> bool:
-	var centres := PackedVector2Array()
-	var sizes := PackedVector2Array()
+## The `shifts` of the piece from `from` that are free of terrain and grates, and of powder if `mask` has it. Word
+## by word, so what stops one isn't probed for the next: the engine looks at every cell of a free box.
+func _free_of(offsets: Array, from: Vector2, shifts: Array[Vector2], mask := BLOCKING) -> Array[Vector2]:
 	for o: Vector2 in offsets:
-		centres.append(at + o)
-		sizes.append(Vector2(Word.SIZE))
-	return not world.probe_boxes(centres, sizes, BLOCKING).has(1)
+		var centres := PackedVector2Array()
+		for s in shifts:
+			centres.append(from + s + o)
+		var sizes := PackedVector2Array()
+		sizes.resize(centres.size())
+		sizes.fill(Vector2(Word.SIZE))
+		var blocked := world.probe_boxes(centres, sizes, mask)
+		var left: Array[Vector2] = []
+		for i in shifts.size():
+			if blocked[i] == 0:
+				left.append(shifts[i])
+		shifts = left
+	return shifts
 
 
-## The piece fits at `from` + `s`, and so it does on some way there from a place against `hands`, cell by cell and
-## never turning back. `seen`: the shifts already answered.
-func _reaches(s: Vector2, offsets: Array, from: Vector2, hands: Rect2, crates: Array[Rect2i], seen: Dictionary) -> bool:
+## The piece can get to `from` + `s` from a place against `hands`, cell by cell and never turning back. Loose
+## powder doesn't stop it on the way. `free`: shifts known to fit; `seen`: those already answered.
+func _reaches(s: Vector2, offsets: Array, from: Vector2, hands: Rect2, crates: Array[Rect2i], free: Dictionary,
+		seen: Dictionary) -> bool:
 	if seen.has(s):
 		return seen[s]
-	var at := from + s
 	seen[s] = false
-	if not _fits(offsets, at) or not _clear_of(offsets, at, hands, crates):
+	if not free.has(s) and _free_of(offsets, from, [s], PixelWorld.RAY_SOLID).is_empty():
 		return false
+	var at := from + s
 	var d := hands.get_center() - at
-	seen[s] = (offsets.any(func(o: Vector2) -> bool: return _against(hands, at + o))
-			or (absf(d.x) >= 1.0 and _reaches(s + Vector2(signf(d.x), 0), offsets, from, hands, crates, seen))
-			or (absf(d.y) >= 1.0 and _reaches(s + Vector2(0, signf(d.y)), offsets, from, hands, crates, seen)))
+	# _clear_of comes last: it costs the most, and few spots get that far
+	seen[s] = ((_against(hands, offsets, at)
+			or (absf(d.x) >= 1.0 and _reaches(s + Vector2(signf(d.x), 0), offsets, from, hands, crates, free, seen))
+			or (absf(d.y) >= 1.0 and _reaches(s + Vector2(0, signf(d.y)), offsets, from, hands, crates, free, seen)))
+			and _clear_of(offsets, at, hands, crates))
 	return seen[s]
 
 
@@ -490,14 +510,21 @@ func _clear_of(offsets: Array, at: Vector2, hands: Rect2, crates: Array[Rect2i])
 			# no material: a grate; no normal: the hands are inside it, on their way down
 			if hit and hit.material == &"" and hit.normal != Vector2i.ZERO:
 				return false
+			# rock hides a grate behind it; the word is clear of rock, so what its lower half meets is a grate
+			if hit and hit.material != &"" and world.raycast(c + Vector2(0, Word.SIZE.y / 2.0 - 0.1), c, PixelWorld.RAY_SOLID):
+				return false
 	return true
 
 
-## A word at `c` overlaps `hands` or shares part of a side with them; a shared corner is not enough.
-func _against(hands: Rect2, c: Vector2) -> bool:
+## A word of the piece at `at` overlaps `hands` or shares part of a side with them; a shared corner is not enough.
+func _against(hands: Rect2, offsets: Array, at: Vector2) -> bool:
 	const E := 0.1
-	var box := Rect2(c - Vector2(Word.SIZE) / 2.0, Word.SIZE)
-	return hands.grow_individual(E, -E, E, -E).intersects(box) or hands.grow_individual(-E, E, -E, E).intersects(box)
+	var gap := (hands.size + Vector2(Word.SIZE)) / 2.0  # between the centres, edge on edge
+	for o: Vector2 in offsets:
+		var d := (at + o - hands.get_center()).abs() - gap
+		if maxf(d.x, d.y) < E and minf(d.x, d.y) < -E:
+			return true
+	return false
 
 
 func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struck: Word) -> void:

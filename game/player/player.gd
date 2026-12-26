@@ -228,6 +228,8 @@ var _duck_blocked := false
 ## Seconds a grab press is still swallowed after a duck set the carried word down (down + grab sets down,
 ## it doesn't pick the word straight back up).
 var _drop_swallow := 0.0
+## The physics frame of the last release that found no room.
+var _refused_at := -1
 var _prev_velocity := Vector2.ZERO
 ## The fall cap fast fall moves between max_fall and fast_max_fall.
 var _max_fall := max_fall
@@ -932,12 +934,15 @@ func _set_down() -> bool:
 ## Lets go of the carried piece at `at`, or at the nearest place it can be moved to from here; false, still in
 ## hand, when there is none.
 func _release(at: Vector2, v: Vector2) -> bool:
+	if _refused_at == Engine.get_physics_frames():  # down + grab asks twice in one tick
+		return false
 	var crates: Array[Rect2i] = []
 	if objects:
 		for c in objects.crates():
 			if c.body_collision:
 				crates.append(c.rect())
 	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates):
+		_refused_at = Engine.get_physics_frames()
 		return false
 	carried = []
 	_held.queue_redraw()

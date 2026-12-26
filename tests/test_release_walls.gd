@@ -15,6 +15,14 @@ const GAPS: Array[float] = [0.0, 0.4, 3.0, 6.0, 10.0]
 const WAYS: Array = [[&"move_down"], [], [&"move_right"], [&"move_down", &"move_right"], [&"move_up", &"move_right"],
 		[&"move_up"], [&"move_down", &"move_left"]]
 
+## Counts the searches for a spot.
+class Counting extends WordSystem:
+	var searches := 0
+
+	func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
+		searches += 1
+		return super(offsets, centre, hands, crates)
+
 var tree: SceneTree
 var world: PixelWorld
 var ws: WordSystem
@@ -31,7 +39,7 @@ func _setup(rocks: Array[Rect2i] = []) -> void:
 	player.position = Vector2(100, FLOOR_Y - 8)
 	world = Fixture.make(tree, img, player)
 	player.rules = Fixture.table(["GRAVITY IS DOWN"])
-	ws = WordSystem.new()
+	ws = Counting.new()
 	ws.world = world
 	tree.root.add_child(ws)
 	player.words = ws
@@ -160,7 +168,30 @@ func test_one_way_grate() -> bool:
 				await Fixture.frames(tree, 1)
 	await _let_go(piece, Vector2(100, SHELF.position.y - 4), [&"move_down"])
 	await Fixture.frames(tree, 30)
-	return _out(piece[0]) and piece[0].global_position.y > SHELF.end.y
+	if not _out(piece[0]) or piece[0].global_position.y < SHELF.end.y:
+		return false
+	return await _one_way_beside_rock()
+
+
+## The same with rock beside the player's head and the grate right above it: a step, and a shelf 1 thick.
+func _one_way_beside_rock() -> bool:
+	var bad := []
+	for top: int in [84, 86, 90]:
+		for height: int in [FLOOR_Y - top, 1]:
+			for keys: Array in [[], [&"move_right"], [&"move_up"], [&"move_up", &"move_right"]]:
+				_clear()
+				_setup([Rect2i(104, top, 100, height)])
+				world.add_static_box(Rect2i(0, 80, 256, 4), Vector2i(0, 1))
+				var piece := await _piece([&"UP"])
+				await _let_go(piece, Vector2(100, FLOOR_Y), keys)
+				for i in 15:
+					if _out(piece[0]) and piece[0].global_position.y < 82.0:
+						bad.append([top, height, keys])
+						break
+					await Fixture.frames(tree, 1)
+	if not bad.is_empty():
+		print("up beside rock: ", bad)
+	return bad.is_empty()
 
 
 ## A crate flush with the player is as good as a wall, unless words don't meet it.
@@ -237,6 +268,54 @@ func test_no_room_keeps_it() -> bool:
 		if player.carried != piece or player._layout.size() != 2:
 			print("let go: ", keys)
 			return false
+	# down and grab seen on the same tick ask to set it down twice, and search once
+	player.respawn(Vector2(108, FLOOR_Y))
+	await Fixture.frames(tree, 5)
+	ws.set(&"searches", 0)
+	Input.action_press(&"grab")  # "just pressed" from the next tick
+	await Fixture.frames(tree, 1)
+	Input.action_press(&"move_down")
+	await Fixture.frames(tree, 2)
+	Input.action_release(&"grab")
+	Input.action_release(&"move_down")
+	if ws.get(&"searches") != 1:
+		print("searches: ", ws.get(&"searches"))
+		return false
 	var held := player.carried
 	player.carried = []
 	return ws.release(held, player.position, Vector2.ZERO) and _out(piece[0]) and _out(piece[1])
+
+
+## Sand is no wall: under a thin layer of it and in a falling column of it a word is let go.
+func test_sand() -> bool:
+	var ok := true
+	for keys: Array in [[&"move_down"], [], [&"move_up"], [&"move_down", &"move_right"]]:
+		for sand: Array in [[6, 0], [0, 12], [0, 30]]:  # a layer over the head, the width of a falling column
+			for wait: int in ([1] if sand[0] else [25, 40, 55]):
+				_setup()
+				if sand[1]:
+					world.fill_rect(Rect2i(100 - sand[1] / 2, 0, sand[1], 60), &"sand")
+				var piece := await _piece([&"UP"])
+				player.carried = ws.grab(piece[0], true)
+				player.respawn(Vector2(100, FLOOR_Y))
+				await Fixture.frames(tree, wait)
+				if sand[0]:
+					world.fill_rect(Rect2i(80, 84 - sand[0], 40, sand[0]), &"sand")
+				for k: StringName in keys + [&"grab"]:
+					Input.action_press(k)
+				await Fixture.frames(tree, 2)
+				for k: StringName in keys + [&"grab"]:
+					Input.action_release(k)
+				if not _out(piece[0]):
+					print("kept in sand: ", [sand, wait, keys])
+					ok = false
+				_clear()
+	return ok
+
+
+## Sand held SOLID by a rule is a wall again, as it is for the player.
+func test_solid_sand() -> bool:
+	_setup()
+	world.set_matter_rules(MatterRules.build(Fixture.table(["SAND IS SOLID"])).materials)
+	world.fill_rect(WALL, &"sand")
+	return (await _through_wall(await _piece([&"UP"]))).is_empty()
