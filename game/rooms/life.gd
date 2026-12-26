@@ -1,9 +1,12 @@
 class_name Life
 extends Node
-## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room.
+## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
+## and holding it longer sends the room's loose words home.
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
 @export var restart_hold := 0.5
+## Seconds to go on holding after the restart until the loose words go home.
+@export var home_hold := 1.0
 @export var fade_time := 0.3
 
 ## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
@@ -20,12 +23,12 @@ var snapshot: RoomSnapshot
 ## Deaths since the game started (playtests count them).
 var deaths := 0
 
-var _hold := 0.0  # seconds `reload` has been held; -1 once this hold restarted
+var _hold := 0.0  # seconds `reload` has been held; INF once the player left the room it restarted
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 @onready var _fade: ColorRect = $Layer/Fade
 var _grace := 0.0
-var _pending: Tween  # the fade; its end takes the new entry snapshot
+var _pending: Tween  # the fade
 
 
 func _ready() -> void:
@@ -36,13 +39,15 @@ func _ready() -> void:
 ## The respawn point is the room's entrance nearest the crossing.
 func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 	_crossing = crossing
+	if _hold >= restart_hold:
+		_hold = INF
 	var feet := crossing + Vector2(0, 8)
 	var best := INF
 	for e in map.entrances(id):
 		if e.distance_to(crossing) < best:
 			best = e.distance_to(crossing)
 			feet = e
-	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet)
+	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet, homing)
 
 
 ## Counts of the words, crates built and doors and lifts: a save fits only a world with the same ones.
@@ -52,10 +57,10 @@ func shape() -> Array:
 
 ## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
 ## as `restart` would find it. Items of this room are as at entry (so is the piece in hand); the rest are
-## live. Words mid-homing are at home. Each item is stored once. Words by index in `words.tiles()`, crates
+## live. Words mid-homing are "home". Each item is stored once. Words by index in `words.tiles()`, crates
 ## by `Crate.id`, sliders by index in `objects.sliders()`.
 func state() -> Dictionary:
-	var out_words := {}  # index -> centre, or "carried": in hand and not from the entry (it goes home)
+	var out_words := {}  # index -> centre, or "home" (also what is in hand and not from the entry)
 	var tiles := words.tiles()
 	var carried_in := []
 	for i in tiles.size():
@@ -65,13 +70,13 @@ func state() -> Dictionary:
 		# the entry value only where `restore` would bring the word back: held, or inside the room
 		var here := w.carried or snapshot.rect.has_point(Vector2i(w.global_position.floor()))
 		if homing.is_homing(w):
-			out_words[i] = Homing.home_centre(w)
+			out_words[i] = "home"
 		elif here and w in snapshot.carried:
 			carried_in.append(i)
 		elif here and snapshot.words.has(w):
-			out_words[i] = snapshot.words[w]
+			out_words[i] = "home" if snapshot.words[w] == null else snapshot.words[w]
 		else:
-			out_words[i] = "carried" if w.carried else w.global_position
+			out_words[i] = "home" if w.carried else w.global_position
 	var layout := {}
 	for w in snapshot.layout:
 		layout[tiles.find(w)] = snapshot.layout[w]
@@ -96,12 +101,18 @@ func state() -> Dictionary:
 func apply_state(state: Dictionary) -> void:
 	world.active_cells = map.rect(state.room)  # the other rooms stay as loaded until the tracker's first tick
 	var tiles := words.tiles()
+	var homed: Array[Word] = []
 	for i: int in state.words:
 		var w := tiles[i] as Word if i < tiles.size() else null
 		if w == null:
 			continue
 		var at: Variant = state.words[i]
-		RoomSnapshot.put(words, w, Homing.home_centre(w) if at is String else at)
+		if at is String:
+			homed.append(w)
+		else:
+			RoomSnapshot.put(words, w, at)
+	for w in homed:  # last: they push aside whatever lies in their place
+		homing.place(w)
 	for id: int in state.crates:
 		if id >= objects.all_crates().size():
 			continue
@@ -130,12 +141,20 @@ func apply_state(state: Dictionary) -> void:
 		entry.layout[w] = state.layout[i]
 	entry.restore(world, words, objects, player, homing)
 	_crossing = player.position
-	snapshot = RoomSnapshot.capture(world, map, entry.room, words, objects, player.carried, entry.respawn)
+	snapshot = RoomSnapshot.capture(world, map, entry.room, words, objects, player.carried, entry.respawn, homing)
 
 
 func restart() -> void:
 	if snapshot:
 		snapshot.restore(world, words, objects, player, homing)
+
+
+## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
+func send_words_home() -> void:
+	for t in words.tiles():
+		if t is Word and t.is_inside_tree() and not homing.is_safe(t) and snapshot.rect.has_point(Vector2i(t.global_position.floor())):
+			homing.send_home(t)
+			snapshot.set_home(t)
 
 
 ## The entrance of `room` nearest `near` where the player's box would stand clear of terrain, lava and
@@ -193,10 +212,8 @@ func die() -> void:
 	_fade.modulate.a = 1.0
 	_pending = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_pending.tween_property(_fade, "modulate:a", 0.0, fade_time)
-	# once the homing words are placed, so the snapshot has them home and not where they were dropped
-	_pending.tween_callback(func() -> void:
-		if tracker.current == room:
-			snapshot = RoomSnapshot.capture(world, map, room, words, objects, player.carried, point))
+	# taken now, before the player can change anything: it has the homing words at home
+	snapshot = RoomSnapshot.capture(world, map, room, words, objects, player.carried, point, homing)
 
 
 func _physics_process(delta: float) -> void:
@@ -207,11 +224,13 @@ func _physics_process(delta: float) -> void:
 		die()
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0
-	elif _hold >= 0.0:
-		_hold += delta
-		if _hold >= restart_hold:
-			_hold = -1.0
-			restart()
+		return
+	var before := _hold
+	_hold += delta
+	if before < restart_hold and _hold >= restart_hold:
+		restart()
+	elif before < restart_hold + home_hold and _hold >= restart_hold + home_hold:
+		send_words_home()
 
 
 func _in_crusher() -> bool:

@@ -248,3 +248,290 @@ func test_respawn_is_new_entry() -> bool:
 		and _expect(main.player.position.distance_to(ENTRANCE) < 2.0, true, "at the respawn point")
 	main.free()
 	return ok
+
+
+# --- the longer restart ---------------------------------------------------------------------
+
+## Where UP lies as the player enters: on a ledge in A, away from its home after LIFT IS.
+const LEDGE := Vector2(110, 36)
+const SHORT := 33  # ticks: past restart_hold
+const LONG := 95  # ticks: past restart_hold and home_hold
+const FADE := 20  # ticks: past the homing fade
+
+
+## A main with UP's home after the anchored LIFT IS. UP lies on the ledge and the player has just entered A.
+func _on_ledge(dir: String, edit_a := Callable()) -> Node:
+	var main := _start(dir, func(room: Room) -> void:
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 26), true)
+		S._add_words(room, [&"UP"], Vector2(72, 26), false)
+		if edit_a.is_valid():
+			edit_a.call(room))
+	await _frames(5)
+	main.world.fill_rect(Rect2i(100, 44, 20, 4), &"rock")
+	_move(main, _up(main), LEDGE)
+	await _enter_again(main)
+	return main
+
+
+func _enter_again(main: Node) -> void:
+	await _frames(3)
+	main.tracker.current = &""  # the next tick enters the room, and takes its snapshot
+	await _frames(2)
+
+
+func _up(main: Node) -> Word:
+	return S._word(main, &"UP", &"A")
+
+
+func _move(main: Node, w: Word, to: Vector2) -> void:
+	RoomSnapshot.put(main.tracker.words, w, to)
+
+
+## Into the hands from anywhere.
+func _take(main: Node, w: Word) -> void:
+	main.player.carried = main.tracker.words.grab(w, true)
+	main.player.respawn(main.player.position + Vector2(0, 8))  # drawn in hand
+
+
+func _at(w: Word, p: Vector2) -> bool:
+	return w.is_inside_tree() and w.global_position.distance_to(p) < 3.0
+
+
+func _is_home(w: Word) -> bool:
+	return _at(w, Homing.home_centre(w))
+
+
+func _restarted(main: Node) -> void:
+	main.life.restart()
+	await _frames(10)
+
+
+func test_long_hold_sends_loose_words_home() -> bool:
+	var main := await _on_ledge("user://lv/life_long")
+	var up := _up(main)
+	var other := S._word(main, &"UP", &"B")  # loose in the next room, away from its home
+	var other_at := Vector2(170, FLOOR - 8)
+	_move(main, other, other_at)
+	await _hold([&"reload"], SHORT, tree)
+	await _frames(FADE)
+	var ok := _expect(_at(up, LEDGE), true, "an early release leaves it: %s" % up.global_position)
+	Input.action_press("reload")
+	await _frames(LONG + FADE)
+	ok = _expect(_is_home(up), true, "home: %s" % up.global_position) and _expect(S._has(main, "LIFT IS UP"), true, "its rule") and ok
+	_move(main, up, LEDGE)
+	await _frames(LONG + FADE)
+	Input.action_release("reload")
+	ok = _expect(_at(up, LEDGE), true, "once per hold: %s" % up.global_position) and ok
+	await _restarted(main)
+	ok = _expect(_is_home(up), true, "home after another restart: %s" % up.global_position) and ok
+	ok = _expect(_at(other, other_at), true, "the next room's word: %s" % other.global_position) and ok
+	main.player.teleport(Vector2(184, FLOOR - 8))
+	await _frames(10)
+	main.player.teleport(Vector2(100, FLOOR - 8))
+	await _frames(10)
+	await _restarted(main)
+	ok = _expect(_is_home(up), true, "home after leaving and returning: %s" % up.global_position) and ok
+	main.free()
+	return ok
+
+
+## In a slot, snapped to an anchored word, or in the hands: these stay.
+func test_long_hold_leaves_safe_words() -> bool:
+	var main := await _on_ledge("user://lv/life_long_safe", func(room: Room) -> void:
+		var slot: RoomSlot = Objects.make("slot")
+		slot.name = "Slot"
+		slot.position = Vector2(40, 4)
+		room.add_child(slot)
+		S._add_words(room, [&"ROCK", &"IS"], Vector2(20, FLOOR - 16), false))
+	var up := _up(main)
+	var rock := S._word(main, &"ROCK", &"A")
+	var is_word := S._word(main, &"IS", &"A")
+	_move(main, rock, Vector2(48, 12))
+	_move(main, is_word, Vector2(88, 28))  # under the anchored GRAVITY
+	_take(main, up)
+	await _enter_again(main)
+	var set_up: bool = rock.slot != null and is_word.links[Word.UP] is FixedWord
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE)
+	var ok := (_expect(set_up, true, "one in the slot, one on an anchored word")
+		and _expect(main.player.carried, [up] as Array[Word], "in hand")
+		and _expect(rock.slot != null, true, "in the slot")
+		and _expect(_at(is_word, Vector2(88, 28)), true, "on the anchored word: %s" % is_word.global_position))
+	main.free()
+	return ok
+
+
+## The rest of the entry state stays the entry state, whatever happened between the restart and the fade.
+func test_long_hold_changes_only_the_words_sent() -> bool:
+	var main := await _on_ledge("user://lv/life_long_only", S._add_crate)
+	var crate: Crate = main.tracker.objects.crates()[0]
+	Input.action_press("reload")
+	await _frames(SHORT)
+	main.world.fill_rect(Rect2i(30, FLOOR - 8, 8, 8), &"rock")
+	crate.teleport(Vector2(90, FLOOR - 8))
+	await _frames(LONG - SHORT + FADE)
+	Input.action_release("reload")
+	await _restarted(main)
+	var ok := (_expect(_is_home(_up(main)), true, "UP home")
+		and _expect(main.world.get_material_at(Vector2i(34, FLOOR - 4)), &"air", "the later rock is gone")
+		and _expect(crate.rect(), S.CRATE, "the crate is back"))
+	main.free()
+	return ok
+
+
+## The same after a death: what the player does while it fades is not part of the new entry.
+func test_death_fade_is_not_part_of_the_entry() -> bool:
+	var main := await _on_ledge("user://lv/life_fade_entry")
+	main.life.die()
+	await _frames(5)
+	main.world.fill_rect(Rect2i(30, FLOOR - 8, 8, 8), &"rock")
+	_take(main, _up(main))
+	await _frames(30)
+	await _restarted(main)
+	var ok := (_expect(main.world.get_material_at(Vector2i(34, FLOOR - 4)), &"air", "the later rock is gone")
+		and _expect(main.player.carried.is_empty() and _at(_up(main), LEDGE), true, "the word is back where it lay"))
+	main.free()
+	return ok
+
+
+func test_word_taken_during_the_fade() -> bool:
+	var main := await _on_ledge("user://lv/life_long_taken")
+	var up := _up(main)
+	await _hold([&"reload"], SHORT, tree)
+	main.life.send_words_home()
+	await _frames(3)
+	_take(main, up)
+	await _frames(FADE)
+	var ok := _expect(main.player.carried == [up] and up.modulate.a == 1.0, true, "stays in hand")
+	await _restarted(main)
+	ok = _expect(_is_home(up), true, "home after a restart: %s" % up.global_position) and ok
+	main.free()
+	return ok
+
+
+## The player leaves during the fade and is back before it ends, or after.
+func test_leaving_during_the_fade() -> bool:
+	var ok := true
+	for away: int in [3, 30]:
+		var main := await _on_ledge("user://lv/life_long_left")
+		main.life.send_words_home()
+		await _frames(3)
+		main.player.teleport(Vector2(170, FLOOR - 8))
+		await _frames(away)
+		main.player.teleport(Vector2(60, FLOOR - 8))
+		await _frames(FADE)
+		ok = _expect(_is_home(_up(main)), true, "%d ticks away: home" % away) and ok
+		await _restarted(main)
+		ok = _expect(_is_home(_up(main)), true, "%d ticks away: home after a restart" % away) and ok
+		main.free()
+	return ok
+
+
+## The hold belongs to the room that restarted.
+func test_leaving_during_the_hold() -> bool:
+	var main := await _on_ledge("user://lv/life_long_out")
+	var other := S._word(main, &"UP", &"B")
+	var other_at := Vector2(150, FLOOR - 8)
+	_move(main, other, other_at)
+	Input.action_press("reload")
+	await _frames(SHORT)
+	main.player.teleport(Vector2(184, FLOOR - 8))
+	await _frames(LONG + FADE)
+	Input.action_release("reload")
+	var ok := (_expect(main.tracker.current, &"B", "in B") and _expect(_at(_up(main), LEDGE), true, "A's word stays")
+		and _expect(_at(other, other_at), true, "B's word stays: %s" % other.global_position))
+	main.free()
+	return ok
+
+
+func test_death_around_the_long_hold() -> bool:
+	var ok := true
+	for wait: int in [SHORT, 80, 93]:  # early in the hold, just before the words go, during their fade
+		var main := await _on_ledge("user://lv/life_long_death")
+		Input.action_press("reload")
+		await _frames(wait)
+		main.life.die()
+		await _frames(LONG - wait + 40)
+		Input.action_release("reload")
+		ok = _expect(_is_home(_up(main)), true, "death at tick %d: home" % wait) and ok
+		await _restarted(main)
+		ok = _expect(_is_home(_up(main)), true, "death at tick %d: home after a restart" % wait) and ok
+		main.free()
+	return ok
+
+
+## ROCK sits in UP's place and is safe there: UP pushes it aside, and so does every restart and a resume.
+## Saved while UP fades and after.
+func test_occupied_home_and_saves() -> bool:
+	var ok := true
+	for wait: int in [3, 30]:
+		var main := await _on_ledge("user://lv/life_long_save", func(room: Room) -> void:
+			S._add_words(room, [&"ROCK"], Vector2(20, FLOOR - 16), false))
+		_move(main, S._word(main, &"ROCK", &"A"), Homing.home_centre(_up(main)))
+		await _enter_again(main)
+		ok = _expect(S._has(main, "LIFT IS UP") or _is_home(_up(main)), false, "UP is away") and ok
+		main.life.send_words_home()
+		await _frames(wait)
+		var state: Dictionary = bytes_to_var(var_to_bytes(main.life.state()))
+		await _frames(FADE)
+		ok = _apart(main, "%d ticks: placed" % wait) and ok
+		main.life.restart()
+		ok = _apart(main, "%d ticks: restarted, at once" % wait) and ok
+		await _frames(10)
+		ok = _apart(main, "%d ticks: restarted" % wait) and ok
+		main.free()
+		var loaded := MAIN.instantiate()
+		loaded.levels_dir = "user://lv/life_long_save"
+		tree.root.add_child(loaded)
+		loaded.life.apply_state(state)
+		ok = _apart(loaded, "%d ticks: resumed, at once" % wait) and ok
+		await _frames(10)
+		ok = _apart(loaded, "%d ticks: resumed" % wait) and ok
+		await _restarted(loaded)
+		ok = _apart(loaded, "%d ticks: resumed and restarted" % wait) and ok
+		loaded.free()
+	return ok
+
+
+func _apart(main: Node, what: String) -> bool:
+	var up := _up(main)
+	var rock := S._word(main, &"ROCK", &"A")
+	return (_expect(_is_home(up), true, "%s: UP home, is %s" % [what, up.global_position])
+		and _expect(S._has(main, "LIFT IS UP"), true, what + ": its rule")
+		and _expect(rock.global_position.distance_to(up.global_position) >= 15.0, true, "%s: ROCK aside, is %s" % [what, rock.global_position]))
+
+
+## Two loose words snapped together, their homes side by side: each goes to its own.
+func test_long_hold_splits_a_piece() -> bool:
+	var main := await _on_ledge("user://lv/life_long_piece", func(room: Room) -> void:
+		S._add_words(room, [&"ROCK", &"IS"], Vector2(14, FLOOR - 16), false))
+	var piece := [S._word(main, &"ROCK", &"A"), S._word(main, &"IS", &"A")]
+	_move(main, piece[0], Vector2(74, FLOOR - 8))
+	_move(main, piece[1], Vector2(90, FLOOR - 8))
+	await _enter_again(main)
+	var linked: bool = piece[0].links[Word.RIGHT] == piece[1]
+	main.life.send_words_home()
+	await _frames(FADE)
+	var ok := _expect(linked, true, "ROCK IS snapped") and _expect(piece.all(_is_home), true, "each at home")
+	await _restarted(main)
+	ok = _expect(piece.all(_is_home), true, "each at home after a restart") and ok
+	main.free()
+	return ok
+
+
+## Brought in by hand and set down before the words go: it goes home too, so a restart doesn't hand it back.
+func test_carried_in_and_set_down_goes_home() -> bool:
+	var main := await _on_ledge("user://lv/life_long_down")
+	var up := _up(main)
+	_take(main, up)
+	await _enter_again(main)
+	var piece: Array[Word] = main.player.carried
+	main.player.carried = [] as Array[Word]
+	main.tracker.words.release(piece, LEDGE, Vector2.ZERO)
+	await _frames(3)
+	main.life.send_words_home()
+	await _frames(FADE)
+	await _restarted(main)
+	var ok := _expect(main.player.carried.is_empty(), true, "hands empty") and _expect(_is_home(up), true, "home: %s" % up.global_position)
+	main.free()
+	return ok

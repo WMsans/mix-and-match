@@ -26,7 +26,7 @@ Gameplay design only (no worldbuilding, story, names, or tone). Faithfully follo
    - `NOT` wins over a matching positive sentence (`01-gdd.md §3.4`).
 5. **Homing & Restart:**
    - Lost words (in lava, buried, or sunk under `≥48c` of water—`32` cells above the `16c` word top—for several seconds) fade and reappear at their **home** slot/pedestal; carried words go home at once on death (`01-gdd.md §3.1`). Word homing and global rule updates are always instant and global even while off-screen rooms pause simulation (`01-gdd.md §5`).
-   - **Restart** rewinds the current room's matter, room words, and room sentences to how they were on entry; changes in other rooms persist (`01-gdd.md §6`).
+   - **Restart** rewinds the current room's matter, room words, and room sentences to how they were on entry; changes in other rooms persist (`01-gdd.md §6`). Held on, it also sends the room's loose words home, so a word thrown onto a ledge out of reach (`CL-2a`'s landing) isn't stuck.
 6. **Core Seal Exclusivity (`CORE-1`):** The three Core seals are bedrock-banded plugs that yield only to their designated global processes (`02-world.md §2.15`): `ROCK` (`ROCK IS WEAK` + impact, or `ROCK IS SAND`), `ICE` (`ICE IS WATER`), and `WOOD` (`WOOD IS HOT`).
 7. **Movement & Geometry Constants (synced with `game/player/player.gd`):**
    - Hitbox `8×16` standing (`8×9` ducking); word `16×16` (upright); comfortable throw `~140c`; run speed `125c/s`; gravity `1800c/s²`. 45° ramps are walkable; inside a `16c` crawlway a head-bonk immediately ends the jump hold (zero rise).

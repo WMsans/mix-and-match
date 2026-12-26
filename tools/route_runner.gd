@@ -352,7 +352,7 @@ func _play(step: Dictionary) -> void:
 				_failed = "the word is still in hand"
 		"restart":
 			_hold(&"reload")
-			await _wait(36)
+			await _wait(36 + (roundi(_main.life.home_hold * 60) if first == "long" else 0))
 		"keys":
 			for key in first.split("+"):
 				_hold(Route.KEYS[key])

@@ -102,14 +102,14 @@ func _step_fades(delta: float) -> void:
 		var t := before + delta
 		_fades[w] = t
 		if before < fade_time and t >= fade_time:
-			_place(w)
+			place(w)
 		w.modulate.a = (1.0 - t / fade_time) if t < fade_time else minf((t - fade_time) / fade_time, 1.0)
 		if t >= 2.0 * fade_time:
 			_fades.erase(w)
 
 
-## Puts the word at home: whoever stands there is moved aside, powder and liquid are cleared.
-func _place(w: Word) -> void:
+## Puts the word at home at once: whoever stands there is moved aside, powder and liquid are cleared.
+func place(w: Word) -> void:
 	var centre := home_centre(w)
 	for tile in words.tiles():
 		if is_instance_valid(tile) and tile is Word and tile != w and not tile.carried and tile.is_inside_tree() \

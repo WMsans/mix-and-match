@@ -17,7 +17,8 @@ Moves:
   jump [left|right] [short]            (until landing)
   jump <x>    leap <from x> <to x>     (steer to x; leap: run up and jump at from x)
   dash <dir>    duck <ticks>    climb <dir> <ticks>    look <dir> <ticks>
-  grab [WORD] [alone]    throw <dir>    setdown    restart
+  grab [WORD] [alone]    throw <dir>    setdown
+  restart [long]                       (long: held on until the room's loose words go home)
   keys <key+key> <ticks>               (left right up down jump dash grab look restart)
 Waits (each step fails after 10 seconds):
   wait <ticks>    until ground    until live|gone <SENTENCE>    until room <room>
@@ -55,7 +56,7 @@ const FORMS := {
 	"grab": ["", "alone", "<WORD>", "<WORD> alone"],
 	"throw": ["<dir>"],
 	"setdown": [""],
-	"restart": [""],
+	"restart": ["", "long"],
 	"keys": ["<key+key> <ticks>"],
 	"wait": ["<ticks>"],
 	"until": ["ground", "live <SENTENCE>", "gone <SENTENCE>", "room <room>", "home <path>", "still <path>"],
