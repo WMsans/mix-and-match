@@ -132,3 +132,84 @@ func test_landing_on_it_refills() -> bool:
 func test_no_need_still_flies() -> bool:
 	var player := await _stand("word", ["JUMP IS 1"])
 	return _within(await _rise(player, 5, 6), 90.0, 300.0, "five presses without a NEED")
+
+
+## A jump straight up and back down, then right held from the landing: how far it walks in 7 frames.
+func _walk_after_landing(player: Player) -> float:
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 3)
+	Input.action_release(&"jump")
+	var left := false
+	for i in 90:
+		await Fixture.frames(tree, 1)
+		left = left or not player.is_on_floor()
+		if left and player.is_on_floor():
+			break
+	var from := player.position
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 7)
+	Input.action_release(&"move_right")
+	return player.position.x - from.x if left else 0.0
+
+
+## A body underfoot pushes the player back up a little: that is no launch, so a directed jump is over.
+func test_walks_after_a_directed_landing() -> bool:
+	var ok := true
+	for lines: Array[String] in [["JUMP IS 1", "JUMP IS UP"] as Array[String],
+			["JUMP IS 1", "JUMP IS UP", "JUMP NEED GROUND"] as Array[String]]:
+		for on: String in ["rock", "word", "crate"]:
+			var player := await _stand(on, lines)
+			ok = _within(await _walk_after_landing(player), 5.0, 14.0, "walked on a %s, %s" % [on, lines]) and ok
+			ok = _c._expect(player._directed, false, "still in a directed jump on a " + on) and ok
+			_clear()
+	return ok
+
+
+## The launch itself has no steering, off a body as off rock: right held from the press moves nothing before the apex.
+func test_directed_launch_is_not_steered() -> bool:
+	var ok := true
+	for on: String in ["rock", "word", "crate"]:
+		var player := await _stand(on, ["JUMP IS 1", "JUMP IS UP", "JUMP NEED GROUND"])
+		var from := player.position
+		Input.action_press(&"jump")
+		Input.action_press(&"move_right")
+		var ticks := 0
+		for i in 40:
+			await Fixture.frames(tree, 1)
+			if i > 1 and player.velocity.y >= 0.0:
+				break
+			ticks += 1
+		Input.action_release(&"jump")
+		Input.action_release(&"move_right")
+		ok = _within(player.position.x - from.x, -0.5, 3.0, "steered off a " + on) and ok
+		ok = _c._expect(ticks > 15, true, "%d ticks to the apex off a %s" % [ticks, on]) and ok
+		_clear()
+	return ok
+
+
+## A jump and a grab on the same tick: the rise waits out the pickup on the body, and is still a launch after it.
+func test_jump_with_a_pickup_keeps_its_rise() -> bool:
+	var rises := {}
+	for on: String in ["rock", "crate"]:
+		var player := await _stand(on, ["JUMP IS 1", "JUMP IS UP", "JUMP NEED GROUND"])
+		player.words = _c.words
+		Objects.add_word(_c.words, &"DOOR", Vector2(X - 8, TOP - 34), &"A")  # just over the head
+		await Fixture.frames(tree, 2)
+		Input.action_press(&"grab")
+		rises[on] = await _rise(player, 1, 40)
+		Input.action_release(&"grab")
+		if not _c._expect(player.carried.size(), 1, "words picked up on " + on):
+			return false
+		_clear()
+	return _within(rises.rock, 95.0, 106.0, "rise off rock") and _within(rises.crate, 95.0, 106.0, "rise off a crate")
+
+
+## A jump pressed in a dash along the floor starts when the dash ends, on the floor: a launch, with its full rise.
+func test_jump_out_of_a_dash_keeps_its_rise() -> bool:
+	var player := await _stand("rock", ["DASH IS 1", "DASH IS LEFT", "JUMP IS 1", "JUMP IS UP"])
+	player.teleport(Vector2(200, Crates.FLOOR_Y - 8))
+	await Fixture.frames(tree, 5)
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 6)
+	Input.action_release(&"dash")
+	return _within(await _rise(player, 1, 40), 95.0, 106.0, "rise out of a dash")
