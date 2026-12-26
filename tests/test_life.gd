@@ -585,3 +585,192 @@ func test_carried_in_and_set_down_goes_home() -> bool:
 	var ok := _expect(main.player.carried.is_empty(), true, "hands empty") and _expect(_is_home(up), true, "home: %s" % up.global_position)
 	main.free()
 	return ok
+
+
+# --- arriving in a room ---------------------------------------------------------------------
+
+const UPPER := Vector2(56, FLOOR - 8)  # the player's centre at the upper room's entrance
+
+
+## B lies over A's left half, with a hole x 20..43 between them and its entrance on the floor beside it.
+## Returns the main and the centres at which `reload` restarted the player.
+func _stacked(dir: String) -> Array:
+	Fixture.write_valid(dir, 3, H)
+	var data: WorldData = load(dir + "/world.tres")
+	data.grid_size = Vector2i(2, 2)
+	ResourceSaver.save(data, dir + "/world.tres")
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.screens = Rect2i(0, 1, 2, 1)
+		room.get_node("Word").anchored = true
+		room.get_node("Word").position = Vector2(100, 30)  # not under the hole
+		S._add_words(room, [&"GRAVITY", &"IS", &"DOWN"], Vector2(80, 4), true))
+	Fixture.edit_room(dir, "B", func(room: Room) -> void:
+		room.screens = Rect2i(0, 0, 1, 1)
+		room.get_node("Word").anchored = true)
+	var png := Fixture.room_png(dir, "B")
+	var img := Image.load_from_file(png)
+	img.fill_rect(Rect2i(20, FLOOR, 24, 4), Color(0, 0, 0, 0))
+	img.save_png(png)
+	var main := MAIN.instantiate()
+	main.levels_dir = dir
+	tree.root.add_child(main)
+	await _frames(10)
+	var at := []
+	main.player.respawned.connect(func() -> void: at.append(main.player.position))
+	return [main, at]
+
+
+## A jump out of A shows the player to B for a moment. Wherever the hold ends in it, the restart is A's.
+func test_peeking_over_an_edge_is_not_arriving() -> bool:
+	var ok := true
+	var peeks := 0
+	for before: int in range(8, 32, 2):  # ticks `reload` is held before the jump
+		var s := await _stacked("user://lv/life_peek")
+		var main: Node = s[0]
+		var seen := {}
+		main.player.teleport(Vector2(32, H + FLOOR - 8))
+		await _frames(5)
+		Input.action_press("reload")
+		await _frames(before)
+		main.player.velocity = Vector2(0, -520)
+		for i in 60:
+			await tree.physics_frame
+			seen[main.tracker.current] = true
+			peeks += 1 if i + before in [30, 31] and main.tracker.current == &"B" else 0
+		Input.action_release("reload")
+		var at: Array = s[1]
+		ok = _expect([at.size(), main.tracker.current], [1, &"A"], "held %d ticks before: restarts, room" % before) and ok
+		ok = _expect(at.all(func(p: Vector2) -> bool: return p.y > H), true, "held %d ticks before: restarted at %s" % [before, at]) and ok
+		main.free()
+	return _expect(peeks > 0, true, "some holds end in B") and ok
+
+
+## Falling in, the hold waits for the ground and goes on without a new press.
+func test_hold_waits_for_the_ground() -> bool:
+	var s := await _stacked("user://lv/life_ground")
+	var main: Node = s[0]
+	Input.action_press("reload")
+	await _frames(20)
+	for i in 30:
+		main.player.teleport(Vector2(46, 40))  # in the air
+		main.player.velocity = Vector2.ZERO
+		await tree.physics_frame
+	var early: Array = s[1].duplicate()
+	main.player.teleport(Vector2(56, FLOOR - 12))
+	await _frames(20)
+	Input.action_release("reload")
+	var ok := (_expect(early, [], "nothing in the air") and _expect(s[1].size(), 1, "one restart after landing")
+		and _expect(main.player.position.distance_to(UPPER) < 2.0, true, "in B: %s" % main.player.position))
+	main.free()
+	return ok
+
+
+## With nothing to stand on, being there for `arrive_time` is arriving: weightless, or falling without end.
+func test_floating_arrives_after_a_while() -> bool:
+	var s := await _stacked("user://lv/life_float")
+	var main: Node = s[0]
+	Input.action_press("reload")
+	var ticks := 0
+	while s[1].is_empty() and ticks < 200:
+		main.player.teleport(Vector2(46, 40))
+		main.player.velocity = Vector2.ZERO
+		await tree.physics_frame
+		ticks += 1
+	Input.action_release("reload")
+	var ok := _expect(ticks > 90 and ticks <= 125, true, "1.5 s and the hold: %d ticks" % ticks)
+	main.free()
+	return ok
+
+
+func test_swimming_is_arriving() -> bool:
+	var s := await _stacked("user://lv/life_swim")
+	var main: Node = s[0]
+	main.world.fill_rect(Rect2i(1, 10, 62, 50), &"water")
+	main.world.fill_rect(Rect2i(20, 60, 24, 4), &"rock")
+	main.player.teleport(Vector2(32, 35))
+	Input.action_press("reload")
+	await _frames(36)
+	Input.action_release("reload")
+	var ok := _expect(s[1].size(), 1, "restarted")
+	main.free()
+	return ok
+
+
+## A blink takes the player off the ground of one room into the air of the next.
+func test_the_last_rooms_ground_does_not_count() -> bool:
+	var s := await _stacked("user://lv/life_blink")
+	var main: Node = s[0]
+	main.player.teleport(Vector2(32, H + FLOOR - 8))
+	await _frames(5)
+	Input.action_press("reload")
+	await _frames(29)
+	main.player.teleport(Vector2(32, 30))
+	await _frames(6)
+	Input.action_release("reload")
+	var ok := _expect(main.tracker.current, &"B", "in B's air") and _expect(s[1], [], "no restart")
+	main.free()
+	return ok
+
+
+## Carried up through the hole on a lift: the hold goes on over the edge as if there were none.
+func test_a_lift_over_the_edge_counts_at_once() -> bool:
+	var s := await _stacked("user://lv/life_ride")
+	var main: Node = s[0]
+	var lift := Objects.add_slider(main.tracker.objects, &"LIFT", Rect2i(22, 110, 20, 4), RoomObject.Axis.V, false, Vector2i(-76, 0), &"A")
+	main.player.teleport(Vector2(32, 102))
+	await _frames(10)
+	main.tracker.objects.apply(preload("res://tests/world_fixture.gd").table(["GRAVITY IS DOWN", "LIFT IS UP"]))
+	var ticks := 0
+	while main.player.position.y > 92.0 and ticks < 200:
+		await tree.physics_frame
+		ticks += 1
+	Input.action_press("reload")
+	var before := main.tracker.current as StringName
+	await _frames(33)
+	Input.action_release("reload")
+	var ok := (_expect(before, &"A", "pressed in A, the lift at %s" % lift.rect) and _expect(s[1].size(), 1, "restarted in the usual time")
+		and _expect(s[1].size() == 1 and s[1][0].y < H, true, "in B: %s" % [s[1]]))
+	main.free()
+	return ok
+
+
+func test_walking_over_an_edge_does_not_delay_the_restart() -> bool:
+	var main := _start("user://lv/life_walk")
+	await _frames(5)
+	main.player.teleport(Vector2(110, FLOOR - 8))
+	await _frames(5)
+	var at := []
+	main.player.respawned.connect(func() -> void: at.append(main.player.position))
+	Input.action_press("move_right")
+	await _hold([&"reload"], 32, tree)
+	Input.action_release("move_right")
+	var ok := _expect(at.size() == 1 and at[0].x > A.end.x, true, "restarted in B after 0.5 s: %s" % [at])
+	main.free()
+	return ok
+
+
+## The first room, and the one a save resumes in, count at once, also in the air.
+func test_starting_in_a_room_is_arriving() -> bool:
+	var ok := true
+	for resume: bool in [false, true]:
+		var main := _start("user://lv/life_start")
+		var at := []
+		if resume:
+			await _frames(5)
+			main.player.teleport(Vector2(184, FLOOR - 8))
+			await _frames(5)
+			var state: Dictionary = main.life.state()
+			main.free()
+			main = MAIN.instantiate()
+			main.levels_dir = "user://lv/life_start"
+			tree.root.add_child(main)
+			main.life.apply_state(state)
+		main.player.respawned.connect(func() -> void: at.append(main.player.position))
+		Input.action_press("reload")
+		for i in 33:
+			main.player.teleport(Vector2(170 if resume else 60, 30))
+			await tree.physics_frame
+		Input.action_release("reload")
+		ok = _expect(at.size(), 1, "resumed" if resume else "started") and ok
+		main.free()
+	return ok

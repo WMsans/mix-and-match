@@ -343,6 +343,11 @@ func can_look() -> bool:
 	return _state == State.NORMAL and &"GROUND" in touching()
 
 
+## Standing on something, swimming or climbing: held by what is here, not only passing in the air.
+func has_hold() -> bool:
+	return is_on_floor() or _state == State.CLIMB or get_submerged_fraction() >= swim_depth
+
+
 ## The walking keys along _walk_axis.
 func _walk_input() -> float:
 	if gravity_frame.x == 0.0:

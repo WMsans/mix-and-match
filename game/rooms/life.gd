@@ -10,6 +10,9 @@ const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"mov
 @export var restart_hold := 0.5
 ## Seconds to go on holding after the restart until the loose words go home.
 @export var home_hold := 1.0
+## A room is arrived in once the player has stood, swum or climbed there, or been in it this long: before that the
+## restart hold waits, or a jump that peeks over an edge could restart beyond it.
+@export var arrive_time := 1.5
 @export var fade_time := 0.3
 
 ## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
@@ -27,6 +30,7 @@ var snapshot: RoomSnapshot
 var deaths := 0
 
 var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player moved or left the room
+var _here := INF  # seconds in the current room without arriving; INF once arrived, as after every respawn
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 @onready var _fade: ColorRect = $Layer/Fade
@@ -36,6 +40,7 @@ var _pending: Tween  # the fade
 
 func _ready() -> void:
 	tracker.room_entered.connect(_on_room_entered)
+	player.respawned.connect(func() -> void: _here = INF)
 	objects.player_crushed.connect(func() -> void: _crushed = true)
 
 
@@ -44,6 +49,8 @@ func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 	_crossing = crossing
 	if _hold >= restart_hold:
 		_hold = INF
+	if snapshot and snapshot.room != id:  # not the start of the game, nor the room a save resumes in
+		_here = 0.0
 	var feet := crossing + Vector2(0, 8)
 	var best := INF
 	for e in map.entrances(id):
@@ -225,8 +232,13 @@ func _physics_process(delta: float) -> void:
 	_grace = maxf(_grace - delta, 0.0)
 	if _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
 		die()
+	_here += delta
+	if _here >= arrive_time or player.has_hold():
+		_here = INF
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0
+		return
+	if _here < INF:
 		return
 	if _hold >= restart_hold and MOVES.any(func(a: StringName) -> bool: return Input.is_action_pressed(a)):
 		_hold = INF
