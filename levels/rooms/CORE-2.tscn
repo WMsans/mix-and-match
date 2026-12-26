@@ -11,46 +11,49 @@
 script = ExtResource("1_4jl6r")
 screens = Rect2i(7, 4, 1, 1)
 
-[node name="Catwalk" parent="." unique_id=1836661234 instance=ExtResource("2_uo1k6")]
+[node name="Catwalk" parent="." unique_id=204788639 instance=ExtResource("2_uo1k6")]
 position = Vector2(8, 29)
 size = Vector2i(90, 4)
 
-[node name="BridgeW" parent="." unique_id=1980144531 instance=ExtResource("2_uo1k6")]
+[node name="BridgeW" parent="." unique_id=2011068928 instance=ExtResource("2_uo1k6")]
 position = Vector2(62, 202)
 size = Vector2i(128, 4)
 
-[node name="BridgeE" parent="." unique_id=57146706 instance=ExtResource("2_uo1k6")]
+[node name="BridgeE" parent="." unique_id=2115833197 instance=ExtResource("2_uo1k6")]
 position = Vector2(290, 202)
 size = Vector2i(106, 4)
 
-[node name="Gravity" parent="." unique_id=816480794 instance=ExtResource("3_5yxku")]
+[node name="Gravity" parent="." unique_id=225419643 instance=ExtResource("3_5yxku")]
 position = Vector2(216, 167)
 text = &"GRAVITY"
 
-[node name="Is" parent="." unique_id=472259707 instance=ExtResource("3_5yxku")]
+[node name="Is" parent="." unique_id=1713524015 instance=ExtResource("3_5yxku")]
 position = Vector2(232, 167)
 text = &"IS"
 anchored = true
 
-[node name="Down" parent="." unique_id=574271430 instance=ExtResource("3_5yxku")]
+[node name="Down" parent="." unique_id=1185314875 instance=ExtResource("3_5yxku")]
 position = Vector2(248, 167)
 text = &"DOWN"
 
-[node name="SlotW" parent="." unique_id=393528812 instance=ExtResource("4_6fu6p")]
+[node name="SlotW" parent="." unique_id=777470632 instance=ExtResource("4_6fu6p")]
 position = Vector2(216, 167)
 
-[node name="SlotE" parent="." unique_id=383531551 instance=ExtResource("4_6fu6p")]
+[node name="SlotE" parent="." unique_id=242738590 instance=ExtResource("4_6fu6p")]
 position = Vector2(248, 167)
 
-[node name="Stopper" parent="." unique_id=1122891209 instance=ExtResource("5_6c0fr")]
+[node name="Stopper" parent="." unique_id=971444917 instance=ExtResource("5_6c0fr")]
 position = Vector2(456, 181)
 size = Vector2i(20, 20)
 
-[node name="corner" parent="." unique_id=118040068 instance=ExtResource("2_au4bf")]
+[node name="corner" parent="." unique_id=1110230113 instance=ExtResource("2_au4bf")]
 position = Vector2(40, 28)
 
-[node name="w" parent="." unique_id=482133822 instance=ExtResource("2_au4bf")]
-position = Vector2(16, 201)
+[node name="w" parent="." unique_id=129343511 instance=ExtResource("2_au4bf")]
+position = Vector2(16, 199)
 
-[node name="heart" parent="." unique_id=376661720 instance=ExtResource("2_au4bf")]
+[node name="e" parent="." unique_id=1954143229 instance=ExtResource("2_au4bf")]
+position = Vector2(444, 198)
+
+[node name="heart" parent="." unique_id=688216636 instance=ExtResource("2_au4bf")]
 position = Vector2(228, 201)

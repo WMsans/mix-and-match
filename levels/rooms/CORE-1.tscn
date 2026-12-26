@@ -12,50 +12,50 @@
 script = ExtResource("1_qmswr")
 screens = Rect2i(6, 4, 1, 1)
 
-[node name="SandGrate" parent="." unique_id=1847549228 instance=ExtResource("2_l1ps8")]
+[node name="SandGrate" parent="." unique_id=150592732 instance=ExtResource("2_l1ps8")]
 position = Vector2(104, 205)
 size = Vector2i(36, 4)
 
-[node name="Drain" parent="." unique_id=360009410 instance=ExtResource("2_l1ps8")]
+[node name="Drain" parent="." unique_id=262807450 instance=ExtResource("2_l1ps8")]
 position = Vector2(180, 205)
 size = Vector2i(36, 4)
 
-[node name="Catwalk" parent="." unique_id=1940373695 instance=ExtResource("2_l1ps8")]
+[node name="Catwalk" parent="." unique_id=764692357 instance=ExtResource("2_l1ps8")]
 position = Vector2(380, 29)
 size = Vector2i(92, 4)
 
-[node name="Step" parent="." unique_id=1032327485 instance=ExtResource("3_h6es2")]
+[node name="Step" parent="." unique_id=520611955 instance=ExtResource("3_h6es2")]
 position = Vector2(44, 52)
 size = Vector2i(8, 118)
 bolted = true
 
-[node name="Jump" parent="." unique_id=971725512 instance=ExtResource("4_nph6v")]
+[node name="Jump" parent="." unique_id=1324548246 instance=ExtResource("4_nph6v")]
 position = Vector2(20, 170)
 text = &"JUMP"
 anchored = true
 
-[node name="Need" parent="." unique_id=286350652 instance=ExtResource("4_nph6v")]
+[node name="Need" parent="." unique_id=1979279844 instance=ExtResource("4_nph6v")]
 position = Vector2(36, 170)
 text = &"NEED"
 anchored = true
 
-[node name="Slot" parent="." unique_id=1531053253 instance=ExtResource("5_bveh3")]
+[node name="Slot" parent="." unique_id=1806073542 instance=ExtResource("5_bveh3")]
 position = Vector2(52, 170)
 
-[node name="Door" parent="." unique_id=1496749473 instance=ExtResource("4_nph6v")]
+[node name="Door" parent="." unique_id=566136494 instance=ExtResource("4_nph6v")]
 position = Vector2(88, 144)
 text = &"DOOR"
 
-[node name="corner" parent="." unique_id=1789582491 instance=ExtResource("2_gj4rn")]
+[node name="corner" parent="." unique_id=354928968 instance=ExtResource("2_gj4rn")]
 position = Vector2(440, 28)
 
-[node name="w" parent="." unique_id=2016936891 instance=ExtResource("2_gj4rn")]
+[node name="w" parent="." unique_id=152309593 instance=ExtResource("2_gj4rn")]
 position = Vector2(12, 204)
 
-[node name="e" parent="." unique_id=1946317194 instance=ExtResource("2_gj4rn")]
-position = Vector2(331, 200)
+[node name="e" parent="." unique_id=1908325077 instance=ExtResource("2_gj4rn")]
+position = Vector2(331, 201)
 
-[node name="Skylight" parent="." unique_id=1440595526 instance=ExtResource("7_aquvm")]
+[node name="Skylight" parent="." unique_id=1432472056 instance=ExtResource("7_aquvm")]
 position = Vector2(240, 14)
 color = Color(0.2, 0.24, 0.3, 1)
 radius = 200.0
