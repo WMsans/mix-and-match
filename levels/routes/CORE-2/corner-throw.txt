@@ -1,11 +1,121 @@
-# No word leaves the catwalk for the Core: thrown down at the player's feet, in a jump, at its ends and down the slope.
+# No word leaves CORE-2's half of the catwalk for the Core: UP thrown down at the player's feet and to both sides, standing
+# and in a jump, at the grate's W end, in its middle and at its E end, and down the slope. Each time it is picked up again.
 start CORE-2 corner
 put C-06/Up hands
 begin
-throw down-right
-wait 60
-expect word C-06/Up 60 21 40
-walk 30
-jump right
+never area CORE-2 0 34 480 236
+never area CORE-1 0 34 480 236
+never area CORE-2 126 0 354 270
+never area CORE-1 0 0 354 270
+walk 40
+throw down
+wait 90
+expect word C-06/Up 52 21 16
 until ground
+grab UP
+expect hands UP
+walk 40
+throw down-left
+wait 90
+expect word C-06/Up 21 21 16
+until ground
+walk 34
+grab UP
+expect hands UP
+walk 40
+throw down-right
+wait 90
+expect word C-06/Up 59 21 16
+until ground
+walk 46
+grab UP
+expect hands UP
+walk 40
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 28 21 16
+until ground
+grab UP
+expect hands UP
+walk 40
+keys jump 10
+throw down-left
+wait 90
+expect word C-06/Up 20 21 16
+until ground
+walk 33
+grab UP
+expect hands UP
+walk 10
+throw down
+wait 90
+expect word C-06/Up -3 20 16
+until ground
+grab UP
+expect hands UP
+walk 10
+throw down-right
+wait 90
+expect word C-06/Up 30 21 16
+until ground
+walk 17
+grab UP
+expect hands UP
+walk 10
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 22 21 16
+until ground
+grab UP
+expect hands UP
+walk 94
+throw down-left
+wait 90
+expect word C-06/Up 74 21 16
+until ground
+walk 87
+grab UP
+expect hands UP
+walk 94
+throw down-right
+wait 90
+expect word C-06/Up 83 21 16
+until ground
+grab UP
+expect hands UP
+walk 94
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 89 19 16
+until ground
+grab UP
+expect hands UP
+walk 106
+throw down-left
+wait 90
+expect word C-06/Up 83 21 16
+until ground
+walk 96
+grab UP
+expect hands UP
+walk 106
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 88 19 16
+until ground
+walk 101
+grab UP
+expect hands UP
+walk 106
+throw down-right
+wait 90
+expect word C-06/Up 89 19 16
+until ground
+walk 102
+grab UP
+expect hands UP
 expect room CORE-2

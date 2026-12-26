@@ -1,4 +1,4 @@
-# LIFT from its ledge into LIFT IS _ and out again: LIFT IS LIFT, beside C-15's. No lift changes.
+# LIFT from its ledge into LIFT IS _ and out again: LIFT IS LIFT, beside C-15's.
 start CL-3a corner
 begin
 walk 386

@@ -1,0 +1,85 @@
+# With JUMP IS BLINK the player can't leave CORE-1's half of the catwalk into the Core: at the grate's E end, in its
+# middle, at its W end and on the slope up to CL-3b (from x=370 on the player's centre is in CL-3b, on the way out).
+start CORE-1 corner
+add BLINK C-09/Slot
+begin
+expect live JUMP IS BLINK
+never area CORE-2 0 34 480 236
+never area CORE-1 0 34 480 236
+never area CORE-2 126 0 354 270
+never area CORE-1 0 0 354 270
+walk 470
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 470
+keys down+left+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 440
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 440
+keys down+left+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 440
+keys down+right+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 384
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 384
+keys down+left+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 384
+keys down+right+jump 4
+wait 24
+until ground
+expect room CORE-1
+walk 384
+keys left+jump 4
+wait 24
+until ground
+walk 376
+keys down+jump 4
+wait 24
+until ground
+walk 376
+keys down+left+jump 4
+wait 24
+until ground
+walk 376
+keys left+jump 4
+wait 24
+until ground
+walk 360
+keys down+jump 4
+wait 24
+until ground
+walk 360
+keys down+left+jump 4
+wait 24
+until ground
+walk 360
+keys down+right+jump 4
+wait 24
+until ground
+walk 360
+keys left+jump 4
+wait 24
+until ground
+walk 440
+expect room CORE-1
+expect near 440 28 4

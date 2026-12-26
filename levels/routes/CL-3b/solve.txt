@@ -1,4 +1,4 @@
-# DOOR from its ledge into DOOR IS _ and out again: DOOR IS DOOR, beside C-14's. No door changes.
+# DOOR from its ledge into DOOR IS _ and out again: DOOR IS DOOR, beside C-14's.
 start CL-3b corner
 begin
 walk 112
