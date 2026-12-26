@@ -15,6 +15,8 @@ keys left 14
 keys left+jump 1
 keys jump 2
 keys jump+right 16
+walk 68
+wait 40
 walk 98
 throw right
 walk 68
