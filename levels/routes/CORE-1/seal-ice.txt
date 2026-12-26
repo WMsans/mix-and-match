@@ -1,0 +1,15 @@
+# ICE IS WATER opens the second seal alone: the water drains through the grate under it.
+start CORE-1 e
+add ICE hands
+add IS hands
+add WATER hands
+begin
+until live ICE IS WATER
+wait 240
+expect cell 198 190 air
+expect cell 198 202 air
+expect cell 122 190 rock
+expect cell 306 190 wood
+shot open
+walk left
+expect near 326 204 6

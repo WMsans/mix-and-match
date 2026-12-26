@@ -1,0 +1,79 @@
+# ROCK IS WEAK and the player's dashes break the first seal; the ice behind it stays whole.
+start CORE-1 w
+add DASH C-09/Slot
+add ROCK hands
+add IS hands
+add WEAK hands
+begin
+until live ROCK IS WEAK
+expect live JUMP IS DASH
+walk 90
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+walk 160
+expect near 160 204 6
+shot open
+expect cell 198 190 ice
+expect cell 306 190 wood
