@@ -1,0 +1,157 @@
+# Centre region: 29 rooms and preview corners (design)
+
+Builds the rest of [the Centre doc](../../design-docs/03-region-centre.md) with the tools from
+[natural terrain and playtesting](2026-12-24-terrain-playtest-design.md). Marks: *(director)* =
+decided by the director; everything else is a designer call, open to change.
+
+## Intent
+
+The whole world should be playable, so the puzzles can be judged by playing them. It is built
+region by region, and the director plays each region before the next starts *(director)*. Centre
+is first. The player should also catch sight of places they will only reach much later, and
+wonder how to get there *(director)*.
+
+## Goals
+
+- `C-05`–`C-18`, `CL-1a`–`CL-5b`, `CORE-1`–`2` and `APEX-1`–`2` built, looking like `C-01`–`C-04`.
+- The Centre doc's critical path (§5, steps 1–8) is playable from a new game, up to the NW ledge.
+- Preview corners as described below.
+- Every room has passing routes: through, solve, gate and back out, where they apply.
+
+## Non-goals
+
+- NW, NE and S rooms. Exits to them end in rock.
+- New mechanics only those regions need: crate dispensers, sand you can walk through, rideable words.
+- An ending sequence. The Apex beacon lights and stays lit; nothing else happens yet.
+- Reworking `C-01`–`C-04`, which the director has played and tuned.
+
+## Anti-goals
+
+- **A preview that reads as a wall.** Too much solid bedrock kills the eureka *(director)*. It
+  must look like a place you could almost step into.
+- **A preview that is a shortcut**, or that swallows a word the player needs.
+- **Boxes with rough edges**, and the other anti-goals of the terrain design.
+- **Moving a puzzle's sizes without checking its gate.**
+
+## Approaches
+
+| Choice | Options | Picked |
+|---|---|---|
+| When to stop | After each region · all 104 rooms at once · smaller batches | **After each region** *(director)* |
+| Order in Centre | By puzzle group: linked rooms are proved together; a late group may change an early one · whole region rough, then finished: finds region-wide faults first, but works on every room twice · several agents at once: fastest, but they collide on shared doors, lifts, edges and docs | **By puzzle group, in walking order** *(director)* |
+| Previews | Viewing grates between rooms, as in the docs: the camera locks to one room, so they show nothing · the path crosses a corner of the later room | **Corners** *(director)* |
+| Sealing a corner | Solid bedrock: safest, looks closed · distance and grates: open, needs gate routes | **Minimal bedrock** *(director)* |
+
+## Preview corners
+
+![The director's drawing: the blue area is the corner](2026-12-25-preview-corner.png)
+
+The path leaves a room, crosses the corner of a room the player can't properly enter yet, and
+comes out in the next one. In the corner, the camera locks to the later room and shows all of it.
+This needs no camera change.
+
+### Rules
+
+1. **Open first.** Keep the player out of the rest of the room with the first of these that holds:
+   1. distance: a drop, a gap or a height;
+   2. a grate, which stops the player and words but can be seen through;
+   3. bedrock, as thin as will hold, only where the first two fail. Say why in the report.
+2. **Use a grate, not distance, where a loose word can be carried in.** A word thrown out of reach
+   doesn't go home by itself, so it could end the game.
+3. The later room's main prize or lock is in plain view, with no rock in front of it.
+4. Crossing at a run takes at least 1.5 seconds (about 190 cells of path).
+5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine
+   only if the way back is also open.
+6. It has its own entrance marker, so dying there puts the player back in the corner.
+7. A gate route proves the attempts to leave it with every word available by then.
+
+`BLINK` ignores grates today. It will refuse to cross one, as it does bedrock; otherwise it would
+skip the Core's seals. `01-gdd.md` §3.6 changes to match.
+
+### In Centre
+
+- **The Core, from the window loop.** The way between `CL-3a` and `CL-3b` dips through the top
+  corners of `CORE-2` and `CORE-1` where the two rooms meet, as a grated catwalk hung over the
+  vault. It shows `GRAVITY IS DOWN` in one room and the three seals in the other. This replaces
+  the floor grates of `CL-3a` and `CL-3b`.
+- **`IS`, from `C-06`.** The climb to `C-07` swings west through the east edge of `CL-2b`, which
+  shows the loose `IS`. The player carries `UP*` here for Home Puzzle #1, so rule 2 applies.
+
+### Later regions
+
+Carved when the region is built, because an unbuilt room shows bare rock. Until then the Centre
+rooms have an ordinary path, and the ground where the corner will go holds no words or objects.
+
+| Region | Path | Corner of |
+|---|---|---|
+| S | `C-17` → `C-18` | `S-14` |
+| NW | `C-12` → `C-13` | `WL-3b` or `WL-3a` |
+| NE | `C-08` → `C-09` | `NE-04` or `SL-3a` |
+
+These replace the cross-region viewing grates of `C-09`, `C-13` and `CL-4c`. `C-08`'s bolted
+pillar stays as climbing practice without its window. `C-11`'s Apex skylight stays as light only.
+NW, NE and S get corners inside their own rings by the same rules.
+
+## Build order
+
+**0. Groundwork**
+- Two of the 23 routes fail: `C-03/coyote-two` and `C-04/stopper`. Find out why. If the route is
+  out of date, fix the route. If the room no longer keeps its doc's promise, make the smallest
+  change to the room and report it. Never undo the director's edits.
+- Put all 29 rooms in the world with their openings agreed with their neighbours, and their
+  standing sentences. This replaces the solid stand-ins, and `DOOR` and `LIFT` must still start
+  at −1.
+
+**Then, each group finished before the next:**
+
+| Group | Rooms | Proved by |
+|---|---|---|
+| 1 | `C-05`–`C-08`, `CL-2a`, `CL-2b` | Home Puzzle #1; `IS` reached with `JUMP IS 2`; the `CL-2b` corner |
+| 2 | `C-09`–`C-11`, `CL-3a`, `CL-3b`, `CORE-1`, `CORE-2` | The `DOOR` flip; the Core corner; seals; weightless walk to `CL-2b` |
+| 3 | `C-12`–`C-17` | The drop from `C-13` onto `C-14`'s NW ledge; the chimney |
+| 4 | `C-18`, `CL-1a`, `CL-1b` | Home Puzzle #2; the circuit closed into `C-01` with `2` |
+| 5 | `CL-4a`–`CL-4c` | The `COYOTE` trial, up to `COYOTE 5` |
+| 6 | `CL-5a`, `CL-5b` | `NOT` taken at `DOOR` 0, then used in `C-01` |
+| 7 | `APEX-1`, `APEX-2` | The beacon lit from the NW side and from the NE side |
+
+After each group, every earlier route runs again. If a group forces a change in an earlier room,
+the change and its reason go in the report.
+
+## Rooms that need words from elsewhere
+
+Their routes place those words during setup, before play begins: `WEAK`, `WATER`, `HOT` and the
+rest for the Core seals, `SOLID` for `C-07`'s NE ledge, `LEFT` and `RIGHT` for the Apex. After
+setup, only key presses.
+
+## New for the Apex
+
+- The **wordless fluid** is a new liquid material that follows `GRAVITY` and has no word, so no
+  sentence about water, springs or anything else affects it.
+- The **beacon** lights when enough fluid rests in either bowl. It uses the existing light
+  object, and the lit state is kept in saves.
+
+## Constraints
+
+- `03-region-centre.md` says what each room must do. Its sizes are targets: when a room needs
+  another size, the doc changes in the same commit. The preview corners, the dropped grates and
+  the grid map are changed there too.
+- Falling sand blocks the player for now, so `C-06`'s sand chute stands beside the path, never across it.
+- `C-06`, `C-07` and `CL-1b` have linked lifts and water across room edges, and only the player's
+  room runs. Test those crossings before shaping the rock around them.
+- Use the working loop in `docs/level-authoring.md`. Add the preview-corner rules to it.
+
+## Done when
+
+- A route plays a new game from `C-01` through the critical path to the NW ledge.
+- All rooms have their routes, `play all` passes, and the test suite passes.
+- No `roughen` issue is left, or each one left is named and explained.
+- The report is ready: a picture of each room, route results, every change from the doc, every
+  use of bedrock in a corner, and anything that felt doubtful. Reports say "these attempts failed",
+  never "no shortcut exists".
+
+Then stop for the director to play.
+
+## Left to the builder
+
+Cave shapes, exact corner positions, which wall or floor each grate replaces, the fluid's look,
+how full a bowl must be, and room and route names.
