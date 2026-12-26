@@ -7,6 +7,9 @@ extends RefCounted
 const HELP := """Setup, before `begin`:
   start <room> <entrance>
   put <room>/<word> <room>/<slot>      put <room>/<word> hands
+  add <WORD> <room>/<slot>             add <WORD> hands
+      (a loose word no room holds; later steps name it <start room>/Added1, Added2, ...; its home is the
+      free spot nearest the start entrance)
   set <room>/<door, lift or crate> <x> <y>
   begin [deaths=N]                     (from here on, only key presses; N deaths are allowed)
 Moves:
@@ -37,6 +40,7 @@ const KEYS := {"left": &"move_left", "right": &"move_right", "up": &"move_up", "
 const SETUP_FORMS := {
 	"start": ["<room> <entrance>"],
 	"put": ["<path> hands", "<path> <path>"],
+	"add": ["<WORD> hands", "<WORD> <path>"],
 	"set": ["<path> <x> <y>"],
 }
 ## In a form, <...> takes a value by its name and anything else is itself. The first form that fits wins.

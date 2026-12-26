@@ -35,6 +35,7 @@ extends SceneTree
 ## Playtest:
 ##   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
 ##   play help   (the steps of a route)
+##   (to play a route's setup yourself, windowed: -s res://tools/playtest.gd -- <route file>)
 
 const MATERIAL_SET := "res://game/materials/material_set.tres"
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -76,6 +77,7 @@ Batch:
 Playtest:
   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
   play help   (the steps of a route)
+  (to play a route's setup yourself, windowed: -s res://tools/playtest.gd -- <route file>)
 """
 
 

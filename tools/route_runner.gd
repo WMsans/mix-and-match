@@ -5,6 +5,7 @@ extends RefCounted
 
 const STEP_LIMIT := 600  # ticks a step may take: 10 game seconds
 const NEAR := 8  # default distance for `expect near`
+const WORD_SCENE := preload("res://game/words/word/word.tscn")
 
 ## `shot x` saves the picture <prefix>x.png; "" = pictures are skipped.
 var shots_prefix := ""
@@ -17,6 +18,7 @@ var _words: WordSystem
 var _objects: ObjectSystem
 var _rooms := {}  # id -> Room
 var _failed := ""
+var _added := 0  # words `add` has made
 var _tick := 0
 var _path := PackedVector2Array()  # the player's feet, world cells, one per tick
 var _nevers: Array[Dictionary] = []  # {line, room, area: Rect2i in world cells or no area}
@@ -37,7 +39,10 @@ func run(main: Node, route: Route) -> Dictionary:
 			_rooms[child.room_id()] = child
 	var line := 0
 	_failed = "\n".join(route.errors)
-	for step: Dictionary in route.setup + route.steps:
+	# `start`, then `add`: an added word lives at the start, and every other step may name it
+	var order := ["start", "add"].map(func(verb: String) -> Array: return route.setup.filter(func(s: Dictionary) -> bool: return s.verb == verb))
+	var rest := route.setup.filter(func(s: Dictionary) -> bool: return not s.verb in ["start", "add"])
+	for step: Dictionary in order[0] + order[1] + rest + route.steps:
 		if _failed == "":
 			line = step.line
 			_check_names(step)
@@ -74,6 +79,11 @@ func _check_names(step: Dictionary) -> void:
 		"put":
 			if _word(a[0]) != null and a[1] != "hands":
 				_slot(a[1])
+		"add":
+			if not StringName(a[0]) in LevelLoader.VOCABULARY:
+				_failed = "no word '%s' in the game" % a[0]
+			elif a[1] == "hands" or _slot(a[1]) != null:
+				step.word = _add_word(a[0])
 		"set":
 			_object(a[0])
 		"until", "expect", "never":
@@ -92,6 +102,22 @@ func _check_names(step: Dictionary) -> void:
 				"slot":
 					if _word(a[1]) != null:
 						_slot(a[2])
+
+
+## A loose word at the free spot nearest the start entrance, which is its home from here on.
+func _add_word(text: String) -> Word:
+	var start: PackedStringArray = _route.setup.filter(func(s: Dictionary) -> bool: return s.verb == "start")[-1].args
+	var room: Room = _rooms[StringName(start[0])]
+	var feet := room.position + room.entrance(StringName(start[1])).position
+	var node: RoomWord = WORD_SCENE.instantiate()
+	_added += 1
+	node.name = "Added%d" % _added
+	node.text = StringName(text)
+	node.position = _words.free_spot([Vector2.ZERO], feet - Vector2(0, Word.SIZE.y / 2.0)) - Vector2(Word.SIZE) / 2.0 - room.position
+	room.add_child(node)
+	var word := _words.adopt_word(node, room.room_id()) as Word
+	_main.matter.apply(_words.rules)  # a new word has no gravity until the rules are applied again
+	return word
 
 
 func _has_room(id: String) -> bool:
@@ -115,7 +141,7 @@ func _word(path: String) -> Word:
 	var node := _node(path, "word", func(n: Node) -> bool: return n is RoomWord and not n.anchored)
 	if node:
 		for t in _words.tiles():
-			if t is Word and t.home_pos == Vector2i(node.global_position):
+			if t is Word and t.holder == node:  # not by home: added words share one
 				return t
 	return null
 
@@ -163,8 +189,8 @@ func _place() -> void:
 			"start":
 				var room: Room = _rooms[StringName(a[0])]
 				feet = room.position + room.entrance(StringName(a[1])).position
-			"put":
-				var w := _word(a[0])
+			"put", "add":
+				var w: Word = step.word if step.verb == "add" else _word(a[0])
 				_words.unlink_all(w)
 				if a[1] == "hands":
 					hands.append(w)

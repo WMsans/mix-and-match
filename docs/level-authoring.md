@@ -24,6 +24,21 @@ lv() { godot --headless --path . -s res://tools/level.gd -- "$@"; }
 
 A gate route only shows that *those* tries fail. Check that it really gets to the gate: end it with `expect near`.
 
+## Words no built room holds
+
+A route's setup can make one: `add <WORD> hands` or `add <WORD> <room>/<slot>`. It is named `<start room>/Added1`
+(`Added2`, …) for later steps. Lost, or in hand when the player dies, it goes home to the free spot nearest the
+start entrance.
+
+To play such a room yourself, start the normal game from a route. Its setup is done, its steps are not played, and
+the controls are yours. Your save is neither read nor written.
+
+```
+godot --path . -s res://tools/playtest.gd -- levels/routes/C-04/coyote-three.txt
+```
+
+A route made only for this needs no steps after `begin` but one check, such as `expect room C-04`.
+
 ## Objects
 
 Every object is a scene: `game/objects/<kind>/<kind>.tscn`, `game/words/word/word.tscn`, `game/words/slot/slot.tscn`. Drag one

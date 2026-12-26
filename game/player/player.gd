@@ -1053,7 +1053,8 @@ func _beside_surface() -> bool:
 
 
 ## Teleports blink_len along world `d` unless the centre line crosses any bedrock or more than blink_through
-## non-air cells, or the landing box is blocked; false (charge kept) when refused.
+## non-air cells, a grate (one-way ones too) is anywhere across the box's path, or the landing box is blocked;
+## false (charge kept) when refused.
 func _blink(d: Vector2) -> bool:
 	var world := get_world_node()
 	var through := 0
@@ -1064,6 +1065,11 @@ func _blink(d: Vector2) -> bool:
 		if m != &"air":
 			through += 1
 	var target := global_position + d * blink_len
+	# grates are bodies' walls, not cells; `d` is one of the four directions, so the box sweeps a rectangle
+	var box := Rect2(global_position - Vector2(body_size) / 2.0, body_size)
+	var swept := box.merge(Rect2(box.position + d * blink_len, box.size)).grow(-0.5)  # it rests a hair into a floor
+	if objects and objects.grates().any(func(g: Rect2i) -> bool: return swept.intersects(Rect2(g))):
+		return false
 	if through > blink_through or world.probe_boxes([target], [Vector2(body_size)], BLOCKS)[0] == 1:
 		return false
 	teleport(target)
