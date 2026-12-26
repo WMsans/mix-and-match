@@ -81,19 +81,24 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the
   exact cell.
 - Loose words never slide: any slope holds them. Where a word must sink or fall, give it a clear drop.
-- A word goes home from water once 32 cells of water stand above it for 2 seconds.
+- A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
+  are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.
 - A bank the player walks out of the water on must be 45° or flatter, from about 10 cells below the surface.
 - A player who falls into deep water at a run bobs up about 45 cells above it, without a jump.
 - `COYOTE IS n` crosses a level gap of about `20n + 8` cells between sheer edges; a sloped far side catches the player sooner.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
 - A sideways throw carries a word about 125 cells.
-- Words are 16-cell steps: solid, and the player can carry in any number. One cell on an edge holds a word, so it can hang 15
-  cells over it, and a stack can lean out 15 more per word. A height gate must hold for any number of words: list every place
-  near the gap where a word can rest (launch floor, its edge, banks, ramps, shallow water) and see that no stack there helps.
-  Don't count how many fit. What works: water at least 48 deep right up to a sheer edge, no bank (words sink and go home); a
-  chimney 14 wide (the player fits, a word doesn't); a one-way `drop` grate across the gap or over a pit; and on the launch side a
-  neck, 22 high and reaching 16 out past the edge (the player fits, but not on or over a word). Put the way out of the water
-  far from the ledge. The Centre doc's §0.7 has the sizes of the step-gap pool.
+- Words are 16-cell steps: solid, and the player can carry them in from other rooms. One cell on an edge holds a word, so it can
+  hang 15 cells over it, and a stack can lean out 15 more per word. A height gate must hold for up to 8 words, at every place near
+  the gap where a word can rest (launch floor, its edge, banks, ramps, the pool). Getting past it with 9 or more is an accepted
+  sequence break, as long as it can't trap the player.
+- What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile
+  and doesn't prevent one); a chimney 14 wide (the player fits, a word doesn't); a one-way `drop` grate across the gap or over a
+  pit (words fall through and pile up under it, so for 8 words to stay below it, it must be more than 128 above the floor); and on
+  the launch side a neck, 22 high and reaching 16 out past the edge (the player fits, but not on or over a word). Put the way out
+  of the water far from the ledge. The Centre doc's §0.7 has the sizes of the step-gap pool.
+- Play a gate with 8 words, also thrown in as fast as you can. Give mock-up words a home somewhere else: a word at its home is
+  never lost.
 - In a gate route, also press jump twice and jump late, in the fall past the edge: a jump not used on the edge still works in the
   air.
 - A pool's bank must go at least 16 cells down before it may turn sheer, or a swimmer can't walk out.
