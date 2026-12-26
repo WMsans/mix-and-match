@@ -9,7 +9,7 @@ keys left 54
 keys left+jump 10
 throw up-left
 wait 120
-expect word C-06/Up 138 76 4
+expect word C-06/Up 142 76 4
 shot thrown
 walk 354
 jump 326
@@ -24,7 +24,7 @@ walk -20
 expect room CL-2a
 restart
 wait 20
-expect word C-06/Up 138 76 4
+expect word C-06/Up 142 76 4
 expect gone LIFT IS UP
 restart long
 until home C-06/Up

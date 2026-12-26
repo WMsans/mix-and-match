@@ -128,4 +128,5 @@ static func put(p_words: WordSystem, w: Word, centre: Vector2) -> void:
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO
 	w.thrown = false
+	w.flight = 0.0
 	w.knocked_at = null

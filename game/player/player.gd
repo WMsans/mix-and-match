@@ -62,6 +62,8 @@ const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &
 @export var throw_speed := 460.0
 ## A word underfoot faster than this is in flight, and nothing to stand on for good (see has_hold).
 @export var flying_speed := 10.0
+## A body underfoot that the player rises from faster than this is no ground any more (see _has_footing).
+@export var leaving_speed := 60.0
 @export var throw_side := Vector2(1, -0.4)
 ## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
 @export var throw_recoil := 111.0
@@ -357,6 +359,28 @@ func _on_flying_word() -> bool:
 			and feet.intersects(Rect2(t.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE))))
 
 
+## On the floor, and not only on a word still in flight since the player let go of it, nor only brushing a body on the way
+## up. The contact is a tick old and doesn't say with what, so in both cases only what is under the feet now counts.
+func _has_footing() -> bool:
+	if not is_on_floor() or words == null:
+		return is_on_floor()
+	var bodies: Array[PixelRigidBody] = []
+	for t in words.tiles():
+		if t is Word and not t.carried and t.is_inside_tree():
+			bodies.append(t)
+	if _fall_speed() > -leaving_speed and not bodies.any(func(w: Word) -> bool: return w.flight > 0.0):
+		return true
+	bodies = bodies.filter(func(w: Word) -> bool: return w.flight == 0.0)
+	if objects:
+		bodies.append_array(objects.crates())
+	var size := Vector2(body_size)
+	var down: Dictionary = get_world_node().sweep_boxes([global_position], [global_position + gravity_frame * 2.0], [size], BLOCKS)
+	var feet := Rect2(position - size / 2.0 + gravity_frame * 3.0, size)
+	return (down.stopped[0] != 0  # knows a one-way grate
+		or bodies.any(func(b: PixelRigidBody) -> bool:  # one that rises along, as under WORD IS UP, still carries
+			return feet.intersects(b.rect()) and (b.linear_velocity - velocity).dot(gravity_frame) < leaving_speed))
+
+
 ## The walking keys along _walk_axis.
 func _walk_input() -> float:
 	if gravity_frame.x == 0.0:
@@ -375,7 +399,7 @@ func touching() -> Array[StringName]:
 	var out: Array[StringName] = []
 	var world := get_world_node()
 	# Ruling 17: zero G has no floor, so any surface touched is GROUND
-	if is_on_floor() or (world and gravity == Vector2i.ZERO and _touched_side() != Vector2.ZERO):
+	if _has_footing() or (world and gravity == Vector2i.ZERO and _touched_side() != Vector2.ZERO):
 		out.append(&"GROUND")
 	var p := global_position
 	var half := Vector2(body_size) / 2.0
@@ -1184,9 +1208,10 @@ func _grab_or_release() -> void:
 			recoil = to_world(Vector2(aim.x, 0)) * throw_recoil
 	elif aim.y < 0.0 and aim.x != 0.0:
 		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
+	# the word joins the world a tick later: without the player's rise till then it would overlap them and push them up
+	var at := position + _carry_offset() + gravity_frame * minf(_fall_speed(), 0.0) * get_physics_process_delta_time()
 	# a word thrown down from above the head would hit the player, so it starts below the feet (and
 	# beside them on the floor, where release moves it out of the ground)
-	var at := position + _carry_offset()
 	if aim.y > 0.0:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)

@@ -33,6 +33,10 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 @export var bounce_speed := 310.0
 @export var floor_bounce := 0.6
 @export var wall_bounce := 0.4
+## A word let go of is in flight, and nothing to jump off, until it has rested this many ticks: at the top of a hop it is
+## slower than thrown_speed for up to 3. It counts as at rest after flight_max seconds however it moves.
+@export var rest_ticks := 5
+@export var flight_max := 2.0
 ## A knocked word can't snap until its centre is farther than this from where it was knocked.
 @export var knock_clear := 4.0
 ## Farthest a released piece is moved to find free space.
@@ -195,6 +199,25 @@ func _snap_pass() -> void:
 				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 			else:
 				_fly(t, get_physics_process_delta_time())
+		if t is Word and t.flight > 0.0:
+			t.flight = maxf(t.flight - get_physics_process_delta_time(), 0.0)
+			t.rested = t.rested + 1 if group_of(t).keys().any(_rests) else 0
+			if t.rested >= rest_ticks:
+				t.flight = 0.0
+
+
+## The tile is slow, lies on something (also one that moves, as a lift) or is afloat.
+func _rests(t: Node2D) -> bool:
+	if t is FixedWord or t.linear_velocity.length() < thrown_speed:
+		return true
+	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head
+		return false
+	var contacts: int = world.body_contacts([t])[0]
+	for side: int in CharacterSystem.SIDE_DIRS:
+		if contacts & side and Vector2(CharacterSystem.SIDE_DIRS[side]).dot(t.gravity_direction) > 0.5:
+			return true
+	var under: Vector2 = _pos(t) + t.gravity_direction * (Word.SIZE.y / 2.0 + 1.0)
+	return world.get_material_at(Vector2i(under.floor())) in [&"water", &"lava"]
 
 
 ## One tick of a thrown word's flight (see throw_float). A weightless one just coasts.
@@ -423,6 +446,9 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 		w.thrown = velocity != Vector2.ZERO
 		# a body joins on its next physics frame; velocity set before that is lost
 		w.float_time = throw_float
+		w.flight = flight_max
+		w.rested = 0
+		w.dropped = velocity.normalized().dot(w.gravity_direction) > 0.99
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
 	return true
 
@@ -551,7 +577,7 @@ func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struc
 func _bounce(w: Word, normal: Vector2, speed: float) -> void:
 	var down := normal.dot(w.gravity_direction)
 	var keep := 0.0
-	if down > 0.7 and speed > bounce_speed:
+	if down > 0.7 and speed > bounce_speed and not w.dropped:
 		keep = floor_bounce
 	elif absf(down) < 0.3:
 		keep = wall_bounce

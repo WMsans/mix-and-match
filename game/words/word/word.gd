@@ -54,9 +54,19 @@ var thrown := false:
 		thrown = value
 ## Seconds of a throw's weightless start left.
 var float_time := 0.0
+## Seconds left at most of its flight since the player let go of it: no footing until it rests (Player._has_footing).
+var flight := 0.0
+## Ticks in a row it has rested during that flight.
+var rested := 0
+## Thrown straight down: it doesn't hop, or it would carry the thrower up.
+var dropped := false
 var carried := false
 ## Where a knock left it (null = free to snap). It snaps again once it has moved away.
 var knocked_at: Variant = null
+
+
+func rect() -> Rect2:
+	return Rect2(global_position - Vector2(SIZE) / 2.0, SIZE)
 
 
 func _draw() -> void:

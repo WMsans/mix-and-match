@@ -183,7 +183,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 **Buttons and rebinding (decided: rebind rules; proposal: semantics)**
 | Sentence | Effect |
 |---|---|
-| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air) |
+| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air). A word the player let go of is ground once it has come to rest, not in flight; a word or crate only brushed on the way up isn't ground either |
 | `JUMP NEEDS X` | charges refill only while touching X |
 | `JUMP IS action` | **rebind**: the jump button performs that action instead (`JUMP IS DIG`, `JUMP IS DASH`). Counts, needs and direction still apply |
 | `JUMP IS JUMP` + `JUMP IS DIG` | the button does both (Baba's X IS X keeps the original) |
