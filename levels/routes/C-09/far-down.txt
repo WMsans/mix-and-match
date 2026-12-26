@@ -1,0 +1,31 @@
+# C-12's DOWN stands in its JUMP IS _ and cancels UP here. UP taken out takes the jump away: the player is still by this room's
+# sentence, E of the step, and gets the jump back by putting UP in again.
+start C-09 w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-09/Up C-09/Slot
+put C-12/Down C-12/Slot
+begin
+never room C-10
+never room C-08
+expect live JUMP IS UP
+expect live JUMP IS DOWN
+walk 88
+grab UP
+until gone JUMP IS UP
+expect live JUMP IS DOWN
+jump left
+walk left
+expect near 52 218 4
+walk 104
+throw left
+until live JUMP IS UP
+walk 74
+jump 40
+expect near 40 178 14

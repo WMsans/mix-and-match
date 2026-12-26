@@ -1,0 +1,26 @@
+# The lower way, as the player arrives: from C-12 down the stairwell to C-14's floor, and all the way back up.
+start C-13 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk 436
+until ground
+expect near 436 246
+walk 410
+until room C-14
+until ground
+walk 390
+expect near 390 196
+walk 358
+until ground
+shot floor
+expect near 358 240
+leap 354 290
+walk 230
+expect near 230 240

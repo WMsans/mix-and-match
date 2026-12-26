@@ -1,0 +1,28 @@
+# DOOR* comes out of DOOR IS _ in the nook E of the block, and goes back in.
+start C-14 main
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+leap 294 356
+expect near 356 240 8
+jump 380
+expect near 380 196 8
+walk 428
+until ground
+expect near 428 240
+walk 454
+grab DOOR
+until gone DOOR IS DOOR
+walk 446
+throw right
+until live DOOR IS DOOR
+expect home C-14/Door2
+walk 422
+jump 396
+expect near 396 196 10

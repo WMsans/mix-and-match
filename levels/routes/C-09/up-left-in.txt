@@ -6,7 +6,7 @@ set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 464 46
 set C-05/Gate 6 106
-set C-11/Gate 24 190
+set C-11/Gate 48 190
 begin
 walk 306
 until ground
@@ -40,8 +40,8 @@ keys jump+left 24
 keys left 12
 until ground
 expect near 160 218 16
-walk 56
-expect near 56 218
+walk 74
+expect near 74 218
 walk 215
 keys jump 12
 keys jump+right 32

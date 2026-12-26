@@ -6,15 +6,15 @@ set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 464 46
 set C-05/Gate 6 106
-set C-11/Gate 24 190
+set C-11/Gate 48 190
 begin
-never area C-11 0 180 24 90
+never area C-11 0 180 48 90
 walk 258
 until ground
 grab DOWN
 leap 208 164
 walk left
-expect near 36 218
+expect near 60 218
 jump left
 dash left
 dash up-left
@@ -23,5 +23,5 @@ climb up 60
 dash down-left
 keys left+down 60
 walk left
-expect near 36 218
-expect object C-11/Gate 24 190
+expect near 60 218
+expect object C-11/Gate 48 190

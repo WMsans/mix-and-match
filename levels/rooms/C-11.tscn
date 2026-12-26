@@ -39,17 +39,23 @@ position = Vector2(232, 236)
 text = &"DOWN"
 
 [node name="Gate" parent="." unique_id=1634548829 instance=ExtResource("4_bywh7")]
-position = Vector2(24, 218)
+position = Vector2(48, 218)
 size = Vector2i(8, 28)
 track = Vector2i(-28, 0)
+
+[node name="Slider" parent="Gate" index="1"]
+top_speed = 270.0
+accel = 1080.0
 
 [node name="e" parent="." unique_id=2070552642 instance=ExtResource("2_2l8ce")]
 position = Vector2(460, 218)
 
 [node name="w" parent="." unique_id=665027629 instance=ExtResource("2_2l8ce")]
-position = Vector2(56, 218)
+position = Vector2(74, 218)
 
 [node name="Skylight" parent="." unique_id=978986171 instance=ExtResource("6_ixhd8")]
 position = Vector2(240, 16)
 color = Color(0.2, 0.24, 0.3, 1)
 radius = 200.0
+
+[editable path="Gate"]

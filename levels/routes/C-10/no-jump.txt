@@ -7,7 +7,7 @@ set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 464 46
 set C-05/Gate 6 106
-set C-11/Gate 24 190
+set C-11/Gate 48 190
 add DOWN C-09/Slot
 begin
 expect live JUMP IS DOWN

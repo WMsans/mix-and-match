@@ -7,17 +7,17 @@ set C-07/Lift 56 -40
 set C-05/Stopper 277 84
 set C-05/Gate 6 134
 set C-02/Gate 464 98
-set C-11/Gate 24 218
+set C-11/Gate 48 218
 begin
 walk -20
 expect room C-11
 expect live DOOR IS DOWN
 until still C-11/Gate
-expect object C-11/Gate 24 218
+expect object C-11/Gate 48 218
 walk 270
 jump 226
 leap 208 164
-walk left
+walk 8
 expect near 8 218
 walk 164
 walk 226
@@ -30,15 +30,15 @@ expect hands empty
 wait 30
 expect slot C-11/Down C-11/Slot
 until still C-11/Gate
-expect object C-11/Gate 24 218
-walk left
+expect object C-11/Gate 48 218
+walk 8
 expect near 8 218
 walk 128
 grab DOWN
 until still C-11/Gate
-expect object C-11/Gate 24 218
+expect object C-11/Gate 48 218
 expect live DOOR IS DOWN
-walk left
+walk 8
 expect near 8 218
 walk 500
 expect room C-10

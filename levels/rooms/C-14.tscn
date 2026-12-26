@@ -3,24 +3,51 @@
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_v5i6v"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_oworm"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_meyvm"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="3_tksl1"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="4_ksugi"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="5_2thy1"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="7_ksugi"]
 
 [node name="C-14" type="Node2D" unique_id=2092921306]
 script = ExtResource("1_v5i6v")
 screens = Rect2i(4, 3, 1, 1)
 
-[node name="in" parent="." unique_id=1831780566 instance=ExtResource("2_oworm")]
-position = Vector2(240, 216)
-
 [node name="Door" parent="." unique_id=1445059468 instance=ExtResource("3_meyvm")]
-position = Vector2(200, 108)
+position = Vector2(448, 174)
 text = &"DOOR"
 anchored = true
 
 [node name="Is" parent="." unique_id=233556917 instance=ExtResource("3_meyvm")]
-position = Vector2(216, 108)
+position = Vector2(448, 190)
 text = &"IS"
 anchored = true
 
 [node name="Door2" parent="." unique_id=295173240 instance=ExtResource("3_meyvm")]
-position = Vector2(232, 108)
+position = Vector2(448, 206)
 text = &"DOOR"
+
+[node name="Window" parent="." unique_id=1713324440 instance=ExtResource("3_tksl1")]
+position = Vector2(118, 100)
+size = Vector2i(22, 44)
+
+[node name="Stopper" parent="." unique_id=2067316121 instance=ExtResource("4_ksugi")]
+position = Vector2(120, 192)
+size = Vector2i(20, 20)
+matter = &"rock"
+
+[node name="Slot" parent="." unique_id=956410316 instance=ExtResource("5_2thy1")]
+position = Vector2(448, 206)
+
+[node name="chamber" parent="." unique_id=2140461867 instance=ExtResource("2_oworm")]
+position = Vector2(30, 212)
+
+[node name="stairs" parent="." unique_id=1384612635 instance=ExtResource("2_oworm")]
+position = Vector2(364, 20)
+
+[node name="main" parent="." unique_id=1127937526 instance=ExtResource("2_oworm")]
+position = Vector2(230, 240)
+
+[node name="HoleLight" parent="." unique_id=1983369046 instance=ExtResource("7_ksugi")]
+position = Vector2(64, 46)
+color = Color(0.22, 0.3, 0.36, 1)
+radius = 130.0

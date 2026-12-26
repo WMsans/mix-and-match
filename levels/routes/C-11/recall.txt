@@ -8,16 +8,16 @@ put C-02/Down C-08/Slot
 begin
 expect live DOOR IS DOWN
 expect gone GRAVITY IS DOWN
-expect object C-11/Gate 24 218
+expect object C-11/Gate 48 218
 wait 90
 restart long
 until live GRAVITY IS DOWN
 expect slot CORE-2/Down CORE-2/SlotE
 until still C-11/Gate
-expect object C-11/Gate 24 190
-expect near 56 218
+expect object C-11/Gate 48 190
+expect near 74 218
 walk left
-expect near 36 218
+expect near 60 218
 leap 176 262
 walk 500
 expect room C-10
