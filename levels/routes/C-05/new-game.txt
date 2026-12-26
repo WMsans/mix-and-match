@@ -1,7 +1,7 @@
 # A new game, played from the start to the C-05 landing: C-01, C-02 (pull DOWN), C-03, C-04 (ride up).
 start C-01 start
 begin
-walk 480
+walk 486
 until room C-02
 walk 120
 grab DOWN

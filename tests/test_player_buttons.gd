@@ -412,3 +412,81 @@ func test_air_walk_lands_on_the_far_ledge() -> bool:
 		world.free()
 		player.free()
 	return ok
+
+
+## A world whose floor height at each column is `heights.call(x)`, the player standing at column `px`.
+func _setup_terrain(heights: Callable, px: float, lines: Array[String]) -> Player:
+	var img := Fixture.image(512, 512)
+	for x in 512:
+		var top: int = heights.call(x)
+		img.fill_rect(Rect2i(x, top, 1, 512 - top), Fixture.ROCK)
+	var player: Player = Fixture.player()
+	var top := 512
+	for x in range(floori(px - 4.0), ceili(px + 4.0)):
+		top = mini(top, heights.call(x))
+	player.position = Vector2(px, top - 8)
+	Fixture.make(tree, img, player)
+	var rules: Array[String] = ["GRAVITY IS DOWN"]
+	rules.append_array(lines)
+	player.rules = Fixture.table(rules)
+	await Fixture.frames(tree, 10)
+	return player
+
+
+## Walking down any slope the player could walk back up (step_height per column at most) keeps it on the
+## floor every tick, wherever its steps fall on the columns, in both directions: COYOTE never starts.
+func test_walking_down_a_slope_never_air_walks() -> bool:
+	var ok := true
+	for drop: int in [1, 2, 3]:
+		for side: int in [1, -1]:
+			for shift: float in [0.0, 0.3, 0.6, 0.9]:
+				var heights := func(x: int) -> int:
+					return 100 + drop * clampi((x - 256) * side, 0, 80)
+				var player := await _setup_terrain(heights, 256.0 - side * (40.0 + shift), ["COYOTE IS 3"])
+				Input.action_press(&"move_right" if side > 0 else &"move_left")
+				var off := 0
+				for i in 55:
+					await Fixture.frames(tree, 1)
+					off += int(not player.is_on_floor())
+				Input.action_release(&"move_right" if side > 0 else &"move_left")
+				if off > 0 or (player.position.x - 256.0) * side < 40.0:
+					printerr("drop %d side %d shift %.1f: %d ticks off the floor, ended at %s" % [drop, side, shift, off, player.position])
+					ok = false
+				for child in tree.root.get_children():
+					child.free()
+	return ok
+
+
+## A slope that ends in a sheer drop: the player follows it to the lip, then air-walks level from there.
+func test_a_slope_ending_in_a_ledge_still_air_walks() -> bool:
+	var heights := func(x: int) -> int:
+		return 100 + 2 * clampi(x - 200, 0, 40) if x < 240 else 400
+	var player := await _setup_terrain(heights, 170.0, ["COYOTE IS 3"])
+	Input.action_press(&"move_right")
+	var walked := 0
+	var level := NAN
+	var ok := true
+	for i in 70:
+		await Fixture.frames(tree, 1)
+		if player.air_walking:
+			walked += 1
+			if is_nan(level):
+				level = player.position.y
+			ok = ok and absf(player.position.y - level) <= 1.0
+	Input.action_release(&"move_right")
+	if not ok or walked < 25 or absf(level + 8.0 - 178.0) > 4.0:
+		printerr("air-walked %d ticks at feet %s" % [walked, level + 8.0])
+		return false
+	return true
+
+
+## A dash flies straight off a slope, as over an edge: only walking follows the ground.
+func test_a_dash_does_not_follow_a_slope() -> bool:
+	var heights := func(x: int) -> int:
+		return 100 + 2 * clampi(x - 200, 0, 80)
+	var player := await _setup_terrain(heights, 190.0, ["DASH IS 1", "COYOTE IS 1"])
+	Input.action_press(&"move_right")
+	await _tap(&"dash")
+	await Fixture.frames(tree, 8)
+	Input.action_release(&"move_right")
+	return not player.is_on_floor() and player.position.x > 215.0 and absf(player.position.y - 92.0) <= 3.0

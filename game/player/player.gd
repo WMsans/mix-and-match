@@ -5,7 +5,7 @@ extends PixelCharacter
 ## and throws are screen directions; rule directions (DASH IS UP) are in the gravity frame.
 
 @export_group("Run")
-## Walking: Celeste's run (MaxRun 90, RunAccel 1000, RunReduce 400, AirMult .65) scaled by 200/90.
+## Walking: run_speed tuned to 125; accel/reduce keep Celeste's 200/90-scaled values (RunAccel 1000, RunReduce 400, AirMult .65).
 @export var run_speed := 125.0
 @export var run_accel := 2200.0
 ## Slowing from above run_speed (a dash's carry) while still pushing that way.
@@ -13,7 +13,7 @@ extends PixelCharacter
 @export var air_mult := 0.65
 @export_group("Jump")
 ## With the world's body gravity (World in main.tscn) and the var-jump hold, a held jump rises about 53 cells
-## and clears about 127 at run speed.
+## and clears about 79 at run speed.
 @export var jump_speed := 255.0
 ## A held jump keeps its launch speed this long (Celeste's VarJumpTime, but shorter than its .2: at our size
 ## that long at one speed feels like a lift); letting go cuts it to a hop.
@@ -33,8 +33,8 @@ extends PixelCharacter
 ## Box2D's cap on a body's total speed (physics.cpp maximumLinearSpeed); fast fall gives way to it.
 const MAX_SPEED := 960.0
 @export_group("Buttons")
-## Seconds of air-walk per COYOTE count: 20 cells at run speed.
-@export var coyote_step := 0.1
+## Seconds of air-walk per COYOTE count: 20 cells at run speed (125 * 0.16).
+@export var coyote_step := 0.16
 ## A press without charges waits this long for one.
 @export var buffer_time := 0.1
 @export_group("Air")
@@ -61,8 +61,8 @@ const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &
 ## WordSystem.THROW_FLOAT): about 140 cells.
 @export var throw_speed := 460.0
 @export var throw_side := Vector2(1, -0.4)
-## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 200/90).
-@export var throw_recoil := 178.0
+## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
+@export var throw_recoil := 111.0
 ## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
 @export var lift_time := 0.16
 ## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
@@ -451,6 +451,7 @@ func _physics_process(delta: float) -> void:
 			g = _update_dash(delta)
 		State.CLIMB:
 			g = _update_climb(delta)
+	follow_slopes = _state == State.NORMAL  # a dash flies straight off a slope; COYOTE is for ledges only
 	_corner_correction(delta)
 	_floor_snap()
 	_ultra()

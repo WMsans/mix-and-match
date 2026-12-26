@@ -46,6 +46,9 @@ var _submerged := 0.0
 var _liquid: StringName = &""
 ## Set by game code while the character walks on air: it stays exactly level with the floor it left.
 var air_walking := false
+## While true the floor snap follows any slope it could walk back up, however fast it walks; false snaps at
+## most step_height a tick, so a fast move flies off a slope.
+var follow_slopes := true
 var _was_on_floor := false
 
 var _system: CharacterSystem
