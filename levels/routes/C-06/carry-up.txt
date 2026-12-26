@@ -1,7 +1,9 @@
-# Home Puzzle #1's first half: LIFT is +1; UP pulled from the crossing makes it -1. Carry it up through the corner,
-# and restart after coming back: it is still in hand and the way on is open.
+# Home Puzzle #1's first half. As the player arrives, C-04's DOWN pulled (here it lies in a slot where it makes no rule):
+# LIFT is +1, and pulling UP makes it -1 (see flip). Carry UP up through the corner, and restart after coming back: it is
+# still in hand and the way on is open.
 start C-06 floor
-put C-04/Down C-04/Slot
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
 begin
 walk 338
 grab UP

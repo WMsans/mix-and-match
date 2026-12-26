@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="3_ngaq6"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="4_oym5b"]
 [ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="5_80fky"]
-[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="6_vw7f3"]
 
 [node name="CL-2a" type="Node2D" unique_id=1125679941]
 script = ExtResource("1_yw5bq")
@@ -37,8 +36,3 @@ position = Vector2(428, 171)
 [node name="Down" parent="." unique_id=791448230 instance=ExtResource("4_oym5b")]
 position = Vector2(452, 190)
 text = &"DOWN"
-
-[node name="Stopper" parent="." unique_id=271241279 instance=ExtResource("6_vw7f3")]
-position = Vector2(447, 74)
-size = Vector2i(26, 16)
-matter = &"rock"

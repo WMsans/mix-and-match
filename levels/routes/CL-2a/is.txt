@@ -40,6 +40,7 @@ leap 320 376
 expect near 376 134
 walk 500
 expect room C-05
-walk 110
-expect near 110 134
+walk 124
+wait 20
+expect near 124 134
 expect hands IS

@@ -21,10 +21,14 @@ expect near 2 134
 walk -70
 jump 428
 expect near 428 90
-walk 526
-expect room C-05
+walk 470
+keys right 40
 wait 60
+expect room C-05
 shot pushed
-expect object CL-2a/Stopper 527 135
-walk 100
-expect near 100 134
+keys right+jump 14
+keys right 8
+until ground
+walk 124
+wait 20
+expect near 124 134

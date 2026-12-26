@@ -86,6 +86,9 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   chimney narrower than a word, it stays in hand. Grabbing still reaches through grates.
 - Give a sand spring `rate=60.0`: slower ones have stopped for good after a few seconds, a grain hanging in the source.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
+- A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
+  the very lip it falls from, and let it fall into the open, where lying on a word shuts nothing. A seat or a pit it must fit
+  jams.
 - Under an anchored word hung 19 above the floor, draw the floor `smooth`: a bump closes the way.
 - A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
   are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.

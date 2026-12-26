@@ -1,15 +1,23 @@
-# From C-05 a jump off the ledge gets up into the shut hatch, but the stopper can't be pushed W: it stands behind a sill.
+# From C-05 the hatch stays shut: jumped at from the bowl and from the crest, the stopper isn't pushed W. A 3-cell sill
+# stands behind it, and there is no floor in front of it.
 start C-05 gate
 begin
-walk 96
-keys jump+left 12
-keys left 8
+never area C-05 0 62 15 28
+jump 108
+until ground
+walk 64
+until ground
+keys jump 12
 keys jump+left 14
-keys left 60
-expect room CL-2a
-expect near 478 90 6
-keys left 200
-keys left+jump 8
-keys left 60
-expect near 478 90 6
-expect object CL-2a/Stopper 447 74
+keys left 6
+until ground
+walk 109
+keys jump+left 17
+keys left 6
+until ground
+walk 100
+keys jump+left 14
+keys left 6
+until ground
+expect room C-05
+expect object C-05/Hatch 15 74

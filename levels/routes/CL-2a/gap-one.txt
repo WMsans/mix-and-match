@@ -10,6 +10,7 @@ keys left+jump 14
 keys left 6
 keys left+jump 14
 keys left 40
+expect near 140 232 28   # under the landing, in the pool
 walk 354
 jump 326
 walk 300
@@ -18,6 +19,7 @@ keys left+jump 14
 keys left 12
 keys left+jump 14
 keys left 40
+expect near 140 232 28   # under the landing, in the pool
 walk 354
 jump 326
 walk 300
