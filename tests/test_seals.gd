@@ -153,6 +153,21 @@ func test_blocked_sentences_stay_blocked() -> bool:
 	return ok
 
 
+## Two sentences about one seal: another sentence beside it neither stops its own nor adds a way in. NOT takes WEAK back.
+func test_two_sentences_at_once() -> bool:
+	var ok := true
+	for c: Array in [[&"ice_seal", ["ICE IS WATER", "ICE IS SAND"], true], [&"rock_seal", ["ROCK IS WEAK", "ROCK IS NOT WEAK"], false],
+			[&"rock_seal", ["ROCK IS SAND", "ROCK IS NOT WEAK"], true], [&"wood_seal", ["WOOD IS HOT", "WOOD IS WOOD"], true],
+			[&"ice_seal", ["ICE IS SAND", "ICE IS HOT"], false], [&"wood_seal", ["WOOD IS WEAK", "WOOD IS WATER"], false]]:
+		var lines: Array[String] = []
+		lines.assign(c[1])
+		var world := _world(c[0], lines)
+		_abuse(world, 600)
+		ok = _expect(_count(world, c[0]), 0 if c[2] else BLOCK.get_area(), "%s under %s" % [c[0], c[1]]) and ok
+		_free_world()
+	return ok
+
+
 ## Lava, fire, water, sand and burning wood beside and on it.
 func test_neighbours_take_nothing() -> bool:
 	var ok := true
