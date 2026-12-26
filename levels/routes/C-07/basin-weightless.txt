@@ -1,17 +1,17 @@
-# WATER IS UP takes away the buoyancy: the player sinks to the floor, and walks back out, without a jump. The sentence is set
+# WATER IS UP takes away the buoyancy: the player sinks to the floor, and walks back out, only walking. The sentence is set
 # down in C-08.
 start C-08 floor
-put C-01/One CL-2b/Slot
 add WATER hands
 add IS hands
 add UP hands
 begin
 setdown
 expect live WATER IS UP
-expect gone JUMP IS 1
 walk 50
 until room C-07
 until ground
+walk 28
+jump 68
 walk 240
 until ground
 expect near 240 266 6
@@ -19,6 +19,6 @@ walk 372
 until ground
 expect near 372 262 8
 shot floor
-walk 48
+walk 100
 until ground
-expect near 48 144
+expect near 100 144

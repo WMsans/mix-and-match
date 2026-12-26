@@ -16,8 +16,10 @@ expect live COYOTE IS 2
 walk 50
 until room C-07
 until ground
-walk 60
-keys right 36
+walk 28
+jump 68
+walk 95
+keys right 19
 keys jump+right 6
 keys right 2
 keys jump+right 18

@@ -1,5 +1,5 @@
-# The lift is at the top, UP in hand: restarting in C-07 and running for its seat as fast as the keys allow. The lift is down
-# before the player can get under it.
+# The lift is at the top, UP in hand: restarting in C-07 and running for the landing as fast as the keys allow, under the lift
+# as it comes down. Below it is the shelf, with room to stand.
 start C-07 low
 put C-06/Up hands
 put C-04/Down CL-2b/Slot
@@ -10,17 +10,18 @@ wait 10
 restart
 expect hands UP
 expect near 94 232
-keys left+jump 12
-keys left 14
-keys left+jump 1
-keys jump 2
-keys jump+right 16
-walk 68
-wait 40
+keys left+jump 8
+keys left 10
+keys left+jump 2
+keys jump 7
+keys jump+right 15
+keys right 8
+expect near 100 144 16
+until still C-07/Lift
 walk 98
 throw right
 walk 68
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 until home C-06/Up
 until room C-08
 until still C-07/Lift

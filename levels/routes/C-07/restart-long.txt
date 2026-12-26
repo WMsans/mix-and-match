@@ -7,7 +7,7 @@ set C-04/Piston 214 -4
 begin
 leap 91 52
 walk 28
-jump 52
+jump 68
 walk 90
 setdown
 expect hands empty
@@ -24,7 +24,7 @@ expect room C-07
 restart
 wait 20
 wait 30
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 restart long
 until home C-06/Up
 wait 5

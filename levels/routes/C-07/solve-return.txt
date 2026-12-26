@@ -1,5 +1,5 @@
-# Home Puzzle #1 after an earlier visit: the lift is already at the top and comes down while the player walks in with UP. It is
-# down in 50 ticks, long before an ordinary walk gets to it (hurry-c06 and hurry-restart: before the fastest one, too).
+# Home Puzzle #1 after an earlier visit: the lift is already at the top and comes down while the player walks in with UP. It
+# can't crush anyone: it stops 38 cells above the shelf (hurry-c06, hurry-restart, under-lift).
 start C-06 floor
 put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
@@ -28,13 +28,13 @@ leap 48 100
 walk 92
 leap 91 52
 walk 28
-jump 52
+jump 68
 walk 98
 expect hands UP
 throw right
 expect hands empty
 walk 68
-expect near 68 141
+expect near 68 144
 until home C-06/Up
 wait 5
 expect slot C-06/Up C-06/Slot

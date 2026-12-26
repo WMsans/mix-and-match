@@ -8,7 +8,7 @@ begin
 never room C-08
 walk 68
 wait 240
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 keys jump 16
 wait 3
 keys jump 16
@@ -17,9 +17,9 @@ walk 98
 setdown
 walk 68
 wait 240
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 keys jump 16
 wait 3
 keys jump 16
 wait 60
-expect near 68 141
+expect near 68 144

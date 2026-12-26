@@ -8,14 +8,15 @@ never room C-08
 walk 92
 leap 91 52
 expect near 52 188
-walk 28
-jump 52
 until still C-07/Lift
 expect object C-07/Lift 56 -40
 walk 50
 jump 50
 until ground
-walk 68
-jump 68
+expect near 50 188
+walk 40
+leap 58 100      # over the open hole to the landing
+expect near 100 144
+leap 100 60
 until ground
-expect near 68 144
+expect room C-07

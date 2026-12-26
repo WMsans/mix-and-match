@@ -1,4 +1,5 @@
-# Fall in and swim to the far side under both teeth, then walk out onto the landing, without a jump (1 in hand).
+# Fall in and swim to the far side under both teeth, then walk out onto the landing, over the lift and on down to C-06,
+# without a jump (1 in hand).
 start C-07 landing
 put C-01/One hands
 begin
@@ -8,7 +9,13 @@ wait 60
 walk 372
 wait 60
 expect near 372 152 10
-walk 48
+walk 100
 until ground
-expect near 48 144
+expect near 100 144
+walk 28
+until ground
+expect near 28 188
+walk 75
+until room C-06
+until ground
 expect hands 1

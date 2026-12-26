@@ -13,6 +13,8 @@ expect live JUMP IS UP
 walk 50
 until room C-07
 until ground
+walk 28
+jump 68
 walk 170
 wait 60
 keys right 200

@@ -91,6 +91,9 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   Hang rock from the roof down to the doorway and put the gate's pocket in it. A player who dashes in, or ducks under it while it
   shuts, can still be crushed. A word in hand takes no room.
 - Keep the entrance marker clear of a gate.
+- All lifts run alike: never set `top_speed` or `accel` on one. If a lift comes down on a player too soon, change the room. Let it stop
+  in the air, `17c` or more over the floor below it, and start the ledge beside it `7c` away: the player walks over the gap, and
+  standing on the edge isn't under the lift. Nothing to stand on in between, not even a bump of rock (`C-07`).
 - Grab reaches 20 cells from the player's centre to the word's. To take a word from below while standing, its bottom edge may be
   at most 20 cells above the floor, and needs 17 so the player fits under it. Ducking lowers the player out of that reach.
 - Leave rock away from one side of a slot (best the side the player throws from): boxed in, a word snaps back only from the

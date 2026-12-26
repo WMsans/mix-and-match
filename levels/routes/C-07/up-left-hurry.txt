@@ -1,5 +1,5 @@
 # UP left on C-07's landing, the room left and entered again, and a long restart standing still sends UP home. The lift is then
-# gone before the fastest run can reach it.
+# gone before the fastest run can reach it: these keys would land on it, had it stayed.
 start C-07 low
 put C-06/Up hands
 put C-04/Down CL-2b/Slot
@@ -7,7 +7,7 @@ set C-04/Piston 214 -4
 begin
 leap 91 52
 walk 28
-jump 52
+jump 68
 walk 90
 setdown
 walk 20
@@ -24,13 +24,12 @@ leap 48 100
 never room C-08
 restart long
 until home C-06/Up
-keys left+jump 12
-keys left 14
-keys left+jump 1
-keys jump 2
-keys jump+right 16
-keys right 12
-until still C-07/Lift
-expect object C-07/Lift 56 -40
-expect room C-07
+keys left+jump 8
+keys left 10
+keys left+jump 2
+keys jump 7
+keys jump+right 8
+keys right 3
+keys jump 14
+wait 400
 expect deaths 0

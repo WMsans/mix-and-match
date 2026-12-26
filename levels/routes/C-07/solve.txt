@@ -33,16 +33,16 @@ walk 92
 leap 91 52
 expect near 52 188
 walk 28
-jump 52
-expect near 52 144 10
-expect object C-07/Lift 56 141
+jump 68
+expect near 68 144 10
+expect object C-07/Lift 56 144
 walk 98
 expect hands UP
 shot landing
 throw right
 expect hands empty
 walk 68
-expect near 68 141
+expect near 68 144
 shot waiting
 until home C-06/Up
 wait 5

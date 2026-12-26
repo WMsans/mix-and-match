@@ -15,17 +15,9 @@ screens = Rect2i(9, 3, 1, 1)
 position = Vector2(290, 150)
 
 [node name="Lift" parent="." unique_id=1679566930 instance=ExtResource("3_2kgk7")]
-position = Vector2(56, 141)
+position = Vector2(56, 144)
 size = Vector2i(24, 6)
-track = Vector2i(-181, 0)
-
-[node name="Box" parent="Lift" index="0"]
-offset_right = 24.0
-offset_bottom = 6.0
-
-[node name="Slider" parent="Lift" index="1"]
-top_speed = 270.0
-accel = 1080.0
+track = Vector2i(-184, 0)
 
 [node name="JumpNeeds" parent="." unique_id=1357295235 instance=ExtResource("4_il4lo")]
 position = Vector2(100, 197)
@@ -48,9 +40,7 @@ text = &"LIFT"
 position = Vector2(94, 232)
 
 [node name="landing" parent="." unique_id=63618141 instance=ExtResource("2_kbewj")]
-position = Vector2(49, 144)
+position = Vector2(100, 144)
 
 [node name="ledge" parent="." unique_id=1633367111 instance=ExtResource("2_kbewj")]
 position = Vector2(430, 62)
-
-[editable path="Lift"]

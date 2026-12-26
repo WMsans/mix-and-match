@@ -1,0 +1,13 @@
+# Stepping back off the landing's edge under the lift as it comes down: 7 cells of gap keep whoever stands on the landing clear of
+# it, and whoever steps further falls into the cave. Neither is crushed.
+start C-07 landing
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+walk 84
+expect near 84 144 3
+keys left 7
+wait 60
+expect deaths 0

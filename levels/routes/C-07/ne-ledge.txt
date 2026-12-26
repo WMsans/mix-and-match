@@ -11,6 +11,8 @@ expect live WATER IS SOLID
 walk 50
 until room C-07
 until ground
+walk 28
+jump 68
 walk 374
 expect near 374 150
 shot under
@@ -26,5 +28,5 @@ expect near 440 60
 walk 374
 until ground
 expect near 374 150
-walk 48
-expect near 48 144
+walk 100
+expect near 100 144

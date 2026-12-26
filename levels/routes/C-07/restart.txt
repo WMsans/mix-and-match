@@ -7,7 +7,7 @@ set C-04/Piston 214 -4
 begin
 leap 91 52
 walk 28
-jump 52
+jump 68
 walk 98
 throw right
 wait 30
@@ -15,11 +15,11 @@ expect hands empty
 restart
 expect near 94 232
 expect hands UP
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 setdown
 expect hands empty
 wait 30
-expect object C-07/Lift 56 141
+expect object C-07/Lift 56 144
 walk 91
 leap 91 52
 expect near 52 188
@@ -28,7 +28,7 @@ expect near 94 232
 expect hands UP
 leap 91 52
 walk 28
-jump 52
+jump 68
 walk 98
 throw right
 until home C-06/Up

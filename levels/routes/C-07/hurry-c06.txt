@@ -1,4 +1,4 @@
-# The same run from C-06, its last part with the fastest keys found: over the lift's seat while the lift has just come down.
+# The same run from C-06, its last part with the fastest keys found: under the lift while it still comes down.
 start C-06 floor
 put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
@@ -27,21 +27,24 @@ keys jump+left 16
 keys left 5
 keys jump+right 16
 keys right 11
-keys jump+left 12
+keys jump+left 8
 keys left 10
 keys left+jump 2
-keys jump 2
-keys jump+right 8
-keys right 14
+keys jump 7
+keys jump+right 15
+keys right 8
+until ground
 expect room C-07
-expect object C-07/Lift 56 141
+expect near 100 144 16
+until still C-07/Lift
+expect object C-07/Lift 56 144
 expect deaths 0
 walk 98
 expect hands UP
 throw right
 expect hands empty
 walk 68
-expect near 68 141
+expect near 68 144
 until home C-06/Up
 wait 5
 expect slot C-06/Up C-06/Slot
