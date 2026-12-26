@@ -205,6 +205,99 @@ func test_climb_wall() -> bool:
 	return y0 - top >= 95.0 and fell
 
 
+## Tapping climb repeatedly on the floor next to a wall cannot stack stamina past climb_time (1.0 s).
+func test_climb_floor_tapping_does_not_stack() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	for i in 5:
+		await _tap(&"dash")
+		await Fixture.frames(tree, 1)
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	await Fixture.frames(tree, 2)
+	var capped := player._climb > 0.0 and player._climb <= player.climb_time + 0.001
+	for i in 58:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var fell := false
+	for i in 24:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+		fell = fell or player.position.y > top + 10.0
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return capped and y0 - top >= 95.0 and y0 - top <= 110.0 and fell
+
+
+## Legitimate multi-charge climb (DASH IS 2 + DASH IS CLIMB + DASH NEED GROUND) chains mid-wall to 2.0 s.
+func test_climb_two_charges_chains() -> bool:
+	var player := await _setup(["DASH IS 2", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	for i in 30:  # 0.5 s on the first charge: off the floor, ~0.5 s left
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"dash")
+	await Fixture.frames(tree, 2)
+	Input.action_press(&"dash")  # spends the second charge mid-wall: ~1.5 s remaining (2.0 s total)
+	await Fixture.frames(tree, 2)
+	var stacked := player._climb > player.climb_time + 0.3 and player.dash_state.charges == 0
+	for i in 84:  # total ~1.93 s climbing; reaches the ceiling (184 cells) and holds past 1.0 s
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var still_climbing := player._state == Player.State.CLIMB
+	var fell := false
+	for i in 24:  # past 2.0 s total, stamina runs out and it falls
+		await Fixture.frames(tree, 1)
+		fell = fell or (player._state == Player.State.NORMAL and player.position.y > top + 10.0)
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return stacked and still_climbing and y0 - top >= 170.0 and fell
+
+
+## Holding climb on the floor before going up gets no refill: one charge is one climb.
+func test_climb_floor_hold_does_not_refill() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 6)
+	Input.action_press(&"move_up")
+	await Fixture.frames(tree, 30)
+	var up := player._state == Player.State.CLIMB and not player.is_on_floor()
+	var spent := player.dash_state.charges == 0
+	Input.action_release(&"dash")
+	await Fixture.frames(tree, 2)
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 2)
+	var again := player._state == Player.State.CLIMB
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return up and spent and not again
+
+
+## CLIMB on both buttons: a press of one adds to the climb the other has left, never cuts it.
+func test_climb_two_buttons_add_up() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH IS CLIMB", "DASH NEED GROUND",
+			"JUMP IS 1", "JUMP IS CLIMB", "JUMP NEED GROUND"], 476.0)
+	Input.action_press(&"move_up")
+	for i in 4:
+		Input.action_press(&"dash")
+		await Fixture.frames(tree, 2)
+		if i < 3:
+			Input.action_release(&"dash")
+			await Fixture.frames(tree, 1)
+	var before := player._climb
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 2)
+	var after := player._climb
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	Input.action_release(&"jump")
+	return before > 3.5 and after > before + 0.9 and after <= 5.0
+
+
 ## JUMP + CLIMB on flat floor: the floor underfoot is not a climb surface, so the jump runs.
 func test_jump_climb_jumps() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP IS JUMP", "JUMP IS CLIMB"])
@@ -230,7 +323,7 @@ func test_jump_glide_glides() -> bool:
 	var v := player.velocity.y
 	var airborne := not player.is_on_floor()
 	Input.action_release(&"jump")
-	return y0 - top >= 50.0 and airborne and v > 50.0 and v <= player.glide_fall + 1.0
+	return y0 - top >= 50.0 and airborne and v >= player.glide_fall - 1.0 and v <= player.glide_fall + 1.0
 
 
 func test_glide_slow_fall() -> bool:
@@ -241,7 +334,7 @@ func test_glide_slow_fall() -> bool:
 	var v := player.velocity.y
 	var airborne := not player.is_on_floor()
 	Input.action_release(&"jump")
-	return airborne and v > 50.0 and v <= player.glide_fall + 1.0
+	return airborne and v >= player.glide_fall - 1.0 and v <= player.glide_fall + 1.0
 
 
 ## An 8-cell rock wall 20 cells right of the centre: the blink lands 48 cells on and spends a charge.

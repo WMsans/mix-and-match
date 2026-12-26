@@ -181,7 +181,7 @@ func test_carried_group_passes_crawlway() -> bool:
 	await _tap(&"grab")
 	if player.carried.size() != 3:
 		return false
-	await _hold([&"move_right"], 70)  # 10 of them lifting the piece
+	await _hold([&"move_right"], 110)  # 10 of them lifting the piece
 	return player.position.x > 220.0
 
 

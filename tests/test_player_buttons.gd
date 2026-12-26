@@ -155,7 +155,7 @@ func test_needs_wall() -> bool:
 	await _tap(&"jump")
 	await Fixture.frames(tree, 18)
 	var open_floor := absf(player.position.y - FLOOR_Y) <= 0.5
-	await _hold([&"move_right"], 15)
+	await _hold([&"move_right"], 25)
 	var at_wall := player.position.x > 470.0
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 2)
@@ -356,7 +356,7 @@ func test_fall_capped() -> bool:
 	return fastest > player.max_fall - 1.0 and fastest < player.max_fall + 1.0
 
 
-## A held jump at run speed lands back on its own level about 127 cells on.
+## A held jump at run speed lands back on its own level about 79 cells on.
 func test_running_jump_reach() -> bool:
 	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"], 120.0)
 	Input.action_press(&"move_right")
@@ -371,7 +371,7 @@ func test_running_jump_reach() -> bool:
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")
 	var reach := player.position.x - x0
-	return reach >= 120.0 and reach <= 135.0
+	return reach >= 74.0 and reach <= 85.0
 
 
 ## Holding jump into a low ceiling: the hold ends on the bump and the player falls back at once.

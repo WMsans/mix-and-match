@@ -23,9 +23,9 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 @export var knock_speed := 150.0
 ## A thrown word stops counting as thrown below this speed.
 @export var thrown_speed := 20.0
-## A thrown word flies like Celeste's Theo crystal, its numbers scaled by 200/90 (the player's run): no
-## gravity for throw_float, then air_drag on the speed across gravity (half while rising) and half gravity
-## while slower than apex_speed along it.
+## A thrown word flies like Celeste's Theo crystal, keeping Celeste's numbers scaled by 200/90 (matching
+## Player.throw_speed = 460; run_speed was later retuned to 125): no gravity for throw_float, then air_drag
+## on the speed across gravity (half while rising) and half gravity while slower than apex_speed along it.
 @export var throw_float := 0.1
 @export var air_drag := 780.0
 @export var apex_speed := 67.0

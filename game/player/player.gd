@@ -434,6 +434,7 @@ func _physics_process(delta: float) -> void:
 			_auto_jump = false
 			_directed = false
 			_var_time = 0.0
+			_climb = 0.0
 	elif _coyote > 0.0:  # walked off: keep level, and what was underfoot still counts
 		touched = touched + _remembered
 		v -= gravity_frame * v.dot(gravity_frame)
@@ -598,8 +599,8 @@ func _button(name: StringName, input: StringName, state: ButtonState, touched: A
 		and b.actions.has(&"JUMP") and not (NOUNS.get(get_liquid_material()) in b.need))
 	if liquid_blocks:
 		state.charges = 0
-	elif _refill_cooldown[name] <= 0.0:
-		state.refill(b, touched)
+	elif _refill_cooldown[name] <= 0.0 and not (_state == State.CLIMB and is_on_floor() and b.actions.has(&"CLIMB")):
+		state.refill(b, touched)  # not while climbing off the floor: that climb's charge is already spent
 	var pressed := _just(input)
 	if _state == State.DASH and (b.actions.has(&"DASH") or b.actions.has(&"DIG")):
 		# a dash pressed during a dash waits, unbuffered, and fires once it ends: mashing chains every
@@ -647,7 +648,13 @@ func _act(action: StringName, b: ButtonRules, input: StringName) -> bool:
 		&"CLIMB":
 			if not _beside_surface():
 				return false
-			_climb += climb_time
+			# A press adds climb_time up to one per charge spent, over every button with CLIMB; it never cuts the climb.
+			var spent := 1  # this press, not yet fired
+			for other: StringName in [&"JUMP", &"DASH"]:
+				var r := rules.button(other)
+				if r.actions.has(&"CLIMB"):
+					spent += r.charges - (jump_state if other == &"JUMP" else dash_state).charges
+			_climb = maxf(_climb, minf(_climb + climb_time, spent * climb_time))
 			_climb_with = input
 			if _state == State.NORMAL:
 				_state = State.CLIMB

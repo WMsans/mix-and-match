@@ -54,7 +54,7 @@ func test_gravity_left_walk_with_down_key() -> bool:
 	var on_wall := player.is_on_floor() and absf(player.position.x - WALL_X) <= 0.5
 	var y0 := player.position.y
 	await _hold([&"move_down"], 30)
-	return on_wall and player.position.y - y0 > 80.0 and absf(player.position.x - WALL_X) <= 0.5
+	return on_wall and player.position.y - y0 > 50.0 and absf(player.position.x - WALL_X) <= 0.5
 
 
 ## Left/right walk nothing under GRAVITY IS LEFT: they're along gravity.
