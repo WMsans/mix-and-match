@@ -24,7 +24,7 @@ walk 226
 until ground
 grab DOWN
 leap 208 164
-walk 146
+walk 138
 throw left
 expect hands empty
 wait 30

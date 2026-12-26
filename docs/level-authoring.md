@@ -103,6 +103,11 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   hang 15 cells over it, and a stack can lean out 15 more per word. A height gate must hold for up to 8 words, at every place near
   the gap where a word can rest (launch floor, its edge, banks, ramps, the pool). Getting past it with 9 or more is an accepted
   sequence break, as long as it can't trap the player.
+- `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes the word out from another room. So a
+  room with such a slot (`C-09`, `C-12`, `C-16`) must not let a player whose jump is gone walk away from the slot to a place they
+  can't walk back from. `C-09` has a step on the way out: too high to walk up, also off two words (40), an easy jump, and a
+  ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
+- Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile
   and doesn't prevent one); a chimney 14 wide (the player fits, a word doesn't); a one-way `drop` grate across the gap or over a
   pit (words fall through and pile up under it, so for 8 words to stay below it, it must be more than 128 above the floor); and on

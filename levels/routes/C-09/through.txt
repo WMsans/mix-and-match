@@ -1,4 +1,4 @@
-# From C-08 down over the ledges and the bridge to C-10, and all the way back up.
+# From C-08 down over the ledges and the bridge, up the step W of the sentence, to C-10, and all the way back up.
 start C-08 gallery
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -20,7 +20,9 @@ expect near 276 219
 walk 190
 expect near 190 218 4
 shot bridge
-walk 20
+walk 60
+jump 38
+expect near 38 179 10
 walk -20
 expect room C-10
 expect near 460 218

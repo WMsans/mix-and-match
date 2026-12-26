@@ -12,27 +12,27 @@ script = ExtResource("1_3cprg")
 screens = Rect2i(6, 2, 1, 1)
 
 [node name="DoorAcross" parent="." unique_id=512907586 instance=ExtResource("2_snnqh")]
-position = Vector2(88, 182)
+position = Vector2(88, 184)
 text = &"DOOR"
 anchored = true
 
 [node name="IsAcross" parent="." unique_id=1043909033 instance=ExtResource("2_snnqh")]
-position = Vector2(104, 182)
+position = Vector2(104, 184)
 text = &"IS"
 anchored = true
 
 [node name="DoorDown" parent="." unique_id=1867971769 instance=ExtResource("2_snnqh")]
-position = Vector2(120, 150)
+position = Vector2(120, 152)
 text = &"DOOR"
 anchored = true
 
 [node name="IsDown" parent="." unique_id=1721881936 instance=ExtResource("2_snnqh")]
-position = Vector2(120, 166)
+position = Vector2(120, 168)
 text = &"IS"
 anchored = true
 
 [node name="Slot" parent="." unique_id=463760196 instance=ExtResource("3_ixhd8")]
-position = Vector2(120, 182)
+position = Vector2(120, 184)
 
 [node name="Down" parent="." unique_id=249654325 instance=ExtResource("2_snnqh")]
 position = Vector2(232, 236)

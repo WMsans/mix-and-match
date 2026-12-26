@@ -1,4 +1,5 @@
-# The bridge burnt and no jump (1 lies in C-07's sentence): down through the dip, and out of it on both sides.
+# The bridge burnt and no jump (DOWN lies in JUMP IS _): through the dip both ways, not up the step to C-10, and DOWN can be
+# taken out again.
 start C-09 e
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -10,22 +11,28 @@ set C-11/Gate 24 190
 add WOOD hands
 add IS hands
 add HOT hands
-put C-01/One C-07/Slot
+add DOWN C-09/Slot
 begin
 setdown
 expect live WOOD IS HOT
-expect gone JUMP IS 1
 walk 306
 until ground
 walk 276
 until ground
 wait 300
 expect cell 190 219 air
+walk 88
+expect live JUMP IS DOWN
 walk 190
 expect near 190 256
-walk 270
-expect near 270 219
+walk 276
+expect near 276 220
 walk 190
-walk 20
-walk -20
-expect room C-10
+expect near 190 256
+walk left
+jump left
+walk left
+expect near 52 218
+walk 88
+grab DOWN
+expect gone JUMP IS DOWN

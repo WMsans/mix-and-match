@@ -1,4 +1,5 @@
-# With 1 in hand, so no jump: the slab can't be reached, and the E bank walks back out of the bowl.
+# With DOWN in a JUMP IS _ (C-09's here; C-12's gives the same), so no jump:
+# the slab can't be reached, and the E bank walks back out of the bowl.
 start C-10 w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -7,9 +8,9 @@ set C-07/Lift 56 -40
 set C-02/Gate 464 46
 set C-05/Gate 6 106
 set C-11/Gate 24 190
-put C-01/One hands
+add DOWN C-09/Slot
 begin
-expect gone JUMP IS 1
+expect live JUMP IS DOWN
 walk -20
 expect room C-11
 walk 270

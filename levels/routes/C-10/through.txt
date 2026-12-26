@@ -8,6 +8,7 @@ set C-02/Gate 464 46
 set C-05/Gate 6 106
 set C-11/Gate 24 190
 begin
+jump 38
 walk -20
 expect room C-10
 walk 310

@@ -22,7 +22,9 @@ expect cell 190 219 air
 shot dip
 walk 190
 expect near 190 256
-walk 20
+walk 60
+jump 38
+expect near 38 179 10
 walk -20
 expect room C-10
 walk 500

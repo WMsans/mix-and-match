@@ -14,10 +14,14 @@ walk 276
 until ground
 walk 384
 grab UP
-walk 112
+walk 104
 throw left
 until live JUMP IS UP
-walk 20
+walk 53
+keys jump 14
+keys jump+left 24
+keys left 10
+until ground
 walk -20
 expect room C-10
 walk 310
