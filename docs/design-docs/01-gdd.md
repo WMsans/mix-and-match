@@ -198,7 +198,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
 | `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |
 | `GLIDE` | while held, fall slowly and drift (3:1 ratio); ends on landing |
-| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock (second layer); refused, charge kept, when a grate (one-way ones too) is in the way |
+| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock, crates included (second layer); refused, charge kept, when a grate (one-way ones too) is in the way or a crate stands where the player would land |
 
 **Matter (switches: reversible while the sentence stands)**
 | Sentence | Effect |

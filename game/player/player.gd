@@ -152,7 +152,7 @@ var glide_fall: float:
 	get:
 		return run_speed / 3.0
 @export var blink_len := 48.0
-## A blink passes through at most this many non-air cells on its centre line, and never bedrock.
+## A blink passes through at most this many cells of matter or crates on its centre line, and never bedrock.
 @export var blink_through := 16
 ## A dash on the floor crumbles WEAK matter this far around what blocked it.
 @export var crumble_radius := MatterSystem.CRUMBLE_RADIUS
@@ -1118,22 +1118,28 @@ func _beside_surface() -> bool:
 
 
 ## Teleports blink_len along world `d` unless the centre line crosses any bedrock or more than blink_through
-## non-air cells, a grate (one-way ones too) is anywhere across the box's path, or the landing box is blocked;
-## false (charge kept) when refused.
+## cells that aren't air or that a crate covers, a grate (one-way ones too) is anywhere across the box's path,
+## or the landing box is blocked, by a crate too; false (charge kept) when refused.
 func _blink(d: Vector2) -> bool:
 	var world := get_world_node()
 	var through := 0
+	var crates := objects.crates().map(func(c: Crate) -> Rect2: return Rect2(c.rect())) if objects else []
 	for i in range(1, int(blink_len) + 1):
-		var m := world.get_material_at(Vector2i((global_position + d * i).floor()))
+		var cell := Vector2i((global_position + d * i).floor())
+		var m := world.get_material_at(cell)
 		if m.begins_with("bedrock"):
 			return false
-		if m != &"air":
+		if m != &"air" or crates.any(func(r: Rect2) -> bool: return r.has_point(cell)):
 			through += 1
 	var target := global_position + d * blink_len
 	# grates are bodies' walls, not cells; `d` is one of the four directions, so the box sweeps a rectangle
 	var box := Rect2(global_position - Vector2(body_size) / 2.0, body_size)
 	var swept := box.merge(Rect2(box.position + d * blink_len, box.size)).grow(-0.5)  # it rests a hair into a floor
 	if objects and objects.grates().any(func(g: Rect2i) -> bool: return swept.intersects(Rect2(g))):
+		return false
+	# the probe doesn't see crates, and one landed in would push the player out on either side
+	var landing := Rect2(box.position + d * blink_len, box.size).grow(-0.5)
+	if crates.any(func(r: Rect2) -> bool: return r.intersects(landing)):
 		return false
 	if through > blink_through or world.probe_boxes([target], [Vector2(body_size)], BLOCKS)[0] == 1:
 		return false

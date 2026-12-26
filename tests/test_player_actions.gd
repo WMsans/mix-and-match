@@ -397,6 +397,27 @@ func test_blink_refuses_grates() -> bool:
 	return true
 
 
+## A crate's cells on the centre line count towards blink_through like rock, once each: 20 of them, or 12
+## behind 8 of rock, refuse the blink; 16, or 12 around 4 of rock, let it through. Landing inside one is refused.
+func test_blink_counts_crates() -> bool:
+	for c: Array in [[Rect2i(256, 180, 20, 20), Rect2i(), false], [Rect2i(268, 180, 12, 20), Rect2i(260, 100, 8, 100), false],
+			[Rect2i(282, 180, 20, 20), Rect2i(), false], [Rect2i(256, 180, 16, 20), Rect2i(), true],
+			[Rect2i(256, 180, 12, 20), Rect2i(268, 100, 4, 100), true]]:
+		var player := await _setup_grates([])
+		if c[1].has_area():
+			player.get_world_node().fill_rect(c[1], &"rock")
+		Objects.add_crate(player.objects, c[0], &"wood", &"r")
+		await Fixture.frames(tree, 5)
+		var x0 := player.position.x
+		var fewest := await _fewest_jump_charges(player)
+		if absf(player.position.x - x0 - (48.0 if c[2] else 0.0)) > 1.0 or fewest != (0 if c[2] else 1):
+			printerr("crate %s, rock %s: x %.1f -> %.1f, fewest charges %d" % [c[0], c[1], x0, player.position.x, fewest])
+			return false
+		for child in tree.root.get_children():
+			child.free()
+	return true
+
+
 ## Grates the box only runs along, under the feet or over the head, don't stop it; nor does one past the landing.
 func test_blink_runs_along_grates() -> bool:
 	var player := await _setup_grates([[Rect2i(200, 170, 120, 4), false], [Rect2i(200, 150, 120, 4), true],

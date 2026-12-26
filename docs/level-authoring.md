@@ -88,6 +88,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   the player and doesn't lift them. Thrown straight down it doesn't hop, and until it rests, or after 2 s,
   nobody can jump or dash off it, so a word in hand adds its 16 cells to a jump, no more. Grabbing still reaches through grates.
 - Give a sand spring `rate=60.0`: slower ones have stopped for good after a few seconds, a grain hanging in the source.
+- `BLINK` goes 48 cells through at most 16 of matter and crates, on the line through the player's centre, and never lands in a
+  crate. So a stopper that must hold against it is 20 thick, and leaves no gap over it that the centre fits through.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
 - A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
   the very lip it falls from, and let it fall into the open, where lying on a word shuts nothing. A seat or a pit it must fit
