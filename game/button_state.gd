@@ -3,6 +3,8 @@ extends RefCounted
 ## Charges and refill of one button.
 
 var charges := 0
+## A press started an action on the last tick.
+var just_fired := false
 
 
 ## Refills to the rule's count when it has no NEED or one of its NEEDs is touched; never above the count.

@@ -595,6 +595,10 @@ func _fall_speed() -> float:
 ## the button runs, and one charge is spent if at least one of them started.
 func _button(name: StringName, input: StringName, state: ButtonState, touched: Array[StringName], delta: float) -> void:
 	var b := rules.button(name)
+	if state.just_fired and is_on_floor() and _fall_speed() < 0.0:
+		# taking off: a loose body's contact is one tick old (Box2D finds it before the step), so it is no GROUND
+		touched = touched.filter(func(n: StringName) -> bool: return n != &"GROUND")
+	state.just_fired = false
 	var liquid_blocks: bool = (get_submerged_fraction() >= swim_depth and b.has_need
 		and b.actions.has(&"JUMP") and not (NOUNS.get(get_liquid_material()) in b.need))
 	if liquid_blocks:
@@ -628,6 +632,7 @@ func _button(name: StringName, input: StringName, state: ButtonState, touched: A
 		started = _act(a, b, input) or started
 	if started:
 		state.fire()
+		state.just_fired = true
 		_coyote = 0.0
 		_remembered = []
 

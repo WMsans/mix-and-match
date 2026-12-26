@@ -95,5 +95,5 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   neck, 22 high and reaching 16 out past the edge (the player fits, but not on or over a word). Put the way out of the water
   far from the ledge. The Centre doc's §0.7 has the sizes of the step-gap pool.
 - In a gate route, also press jump twice and jump late, in the fall past the edge: a jump not used on the edge still works in the
-  air, and a jump off a loose word or a crate is refilled at once, so `JUMP IS 1` gives two there (106 cells).
+  air.
 - A pool's bank must go at least 16 cells down before it may turn sheer, or a swimmer can't walk out.
