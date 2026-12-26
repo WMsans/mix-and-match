@@ -200,7 +200,9 @@ func test_words_by_hand_and_by_setup() -> bool:
 	out = await _play("start A w\nput A/One A/Slot\nbegin\nexpect slot A/One A/Slot\nexpect live JUMP IS 1\nnever area A 0 0 128 60\njump\nexpect room A")
 	ok = ok and _expect([out.ok, out.step], [false, 7], "the slotted word lets the player jump: %s" % out.text)
 	out = await _play("start A w\nput A/One hands\nbegin\nexpect hands 1\nthrow right\nexpect hands empty\nwait 60")
-	return ok and _expect([out.ok, out.text], [true, ""], "starting with a word in hand")
+	ok = ok and _expect([out.ok, out.text], [true, ""], "starting with a word in hand")
+	out = await _play("start A w\nput A/One 90 84\nbegin\nexpect word A/One 90 84 1\nwait 30\nexpect word A/One 90 84 1")
+	return ok and _expect([out.ok, out.text], [true, ""], "a word laid on the floor")
 
 
 func test_unknown_names_fail_before_playing() -> bool:

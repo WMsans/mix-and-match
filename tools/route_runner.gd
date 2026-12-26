@@ -80,7 +80,7 @@ func _check_names(step: Dictionary) -> void:
 			if _has_room(a[0]) and _rooms[StringName(a[0])].entrance(StringName(a[1])) == null:
 				_failed = "room %s has no entrance '%s'" % [a[0], a[1]]
 		"put":
-			if _word(a[0]) != null and a[1] != "hands":
+			if _word(a[0]) != null and a[1] != "hands" and a.size() == 2:
 				_slot(a[1])
 		"add":
 			if not StringName(a[0]) in LevelLoader.VOCABULARY:
@@ -186,17 +186,21 @@ func _object(path: String) -> Object:
 func _place() -> void:
 	var hands: Array[Word] = []
 	var feet := Vector2.ZERO
+	var corner := Vector2.ZERO  # of the start room
 	for step in _route.setup:
 		var a: PackedStringArray = step.args
 		match step.verb:
 			"start":
 				var room: Room = _rooms[StringName(a[0])]
-				feet = room.position + room.entrance(StringName(a[1])).position
+				corner = room.position
+				feet = corner + room.entrance(StringName(a[1])).position
 			"put", "add":
 				var w: Word = step.word if step.verb == "add" else _word(a[0])
 				_words.unlink_all(w)
 				if a[1] == "hands":
 					hands.append(w)
+				elif a.size() == 3:
+					RoomSnapshot.put(_words, w, corner + Vector2(a[1].to_int(), a[2].to_int()))
 				else:
 					RoomSnapshot.put(_words, w, _slot(a[1]).global_position)
 			"set":

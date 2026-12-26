@@ -7,6 +7,7 @@ extends RefCounted
 const HELP := """Setup, before `begin`:
   start <room> <entrance>
   put <room>/<word> <room>/<slot>      put <room>/<word> hands
+  put <room>/<word> <x> <y>            (loose, its centre in cells of the start room)
   add <WORD> <room>/<slot>             add <WORD> hands
       (a loose word no room holds; later steps name it <start room>/Added1, Added2, ...; its home is the
       free spot nearest the start entrance)
@@ -41,7 +42,7 @@ const KEYS := {"left": &"move_left", "right": &"move_right", "up": &"move_up", "
 
 const SETUP_FORMS := {
 	"start": ["<room> <entrance>"],
-	"put": ["<path> hands", "<path> <path>"],
+	"put": ["<path> hands", "<path> <x> <y>", "<path> <path>"],
 	"add": ["<WORD> hands", "<WORD> <path>"],
 	"set": ["<path> <x> <y>"],
 }
