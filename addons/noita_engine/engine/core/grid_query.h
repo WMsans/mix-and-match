@@ -33,6 +33,10 @@ bool box_blocked(const WorldGrid& grid, float x, float y, int w, int h, uint32_t
 // columns right of and left of it, one cell out.
 int box_sides(const WorldGrid& grid, float x, float y, int w, int h, uint32_t mask, const Walls& walls = {});
 
+// Box edges this close to a cell boundary don't cover the next cell. It must stay well above the rounding
+// of a float position (0.0005 at 4096..8192), or a box flush with a wall far from 0 counts as inside it.
+constexpr float BOX_EDGE = 1.0f / 256.0f;
+
 // Where a sweep ended and what it touched.
 struct BoxSweep {
 	float x = 0, y = 0;

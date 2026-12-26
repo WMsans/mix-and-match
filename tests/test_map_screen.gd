@@ -2,7 +2,7 @@ extends RefCounted
 # The pause map: opening pauses everything, the selector moves between visited rooms, the box shows the
 # selected room's sentences, and pictures are cached until their room changes.
 
-const SaveT := preload("res://tests/test_save_game.gd")
+const SaveT := preload("res://tests/disabled_test_save_game.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const CheckLevels := preload("res://tools/check_levels.gd")
 const MATERIAL_SET := preload("res://game/materials/material_set.tres")

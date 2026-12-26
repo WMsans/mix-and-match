@@ -11,10 +11,8 @@
 
 namespace {
 
-constexpr float EDGE = 1e-4f;  // box edges on a cell boundary don't cover the next cell
-
-int first_cell(float edge) { return (int)std::floor(edge + EDGE); }
-int last_cell(float edge) { return (int)std::floor(edge - EDGE); }
+int first_cell(float edge) { return (int)std::floor(edge + BOX_EDGE); }
+int last_cell(float edge) { return (int)std::floor(edge - BOX_EDGE); }
 
 // The box's cells, as an inclusive range.
 struct Cells {

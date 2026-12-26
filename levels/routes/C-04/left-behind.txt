@@ -1,0 +1,16 @@
+# DOWN pulled from the floor: the piston leaves alone; put back, it returns.
+start C-04 w
+begin
+walk 206
+keys jump 12
+grab DOWN
+until ground
+until still C-04/Piston
+expect object C-04/Piston 214 -4
+walk 206
+throw up
+wait 30
+expect slot C-04/Down C-04/Slot
+until still C-04/Piston
+expect object C-04/Piston 214 76
+expect room C-04

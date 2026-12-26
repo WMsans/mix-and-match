@@ -1,0 +1,7 @@
+# Nor at a plain run.
+start C-04 crawl
+begin deaths=1
+never area C-04 422 60 58 30
+walk 332
+keys right 90
+expect deaths 1

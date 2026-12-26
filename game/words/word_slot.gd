@@ -1,7 +1,0 @@
-class_name WordSlot
-extends Node2D
-## An empty 16x8 socket that takes any word. Position = centre. Draws nothing: the RoomSlot
-## node draws the outline.
-
-var occupant: Word
-var weld: PixelWeldJoint

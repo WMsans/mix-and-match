@@ -1,0 +1,27 @@
+# With 1 in hand, so no jump: out of every valley on both sides.
+start C-03 w
+put C-01/One hands
+begin
+expect gone JUMP IS 1
+walk 132
+shot valley
+expect near 132 168 8
+walk 104
+walk 132
+walk 158
+walk 194
+expect near 194 186 14
+walk 158
+walk 194
+walk 231
+walk 278
+expect near 278 200 14
+walk 231
+walk 278
+walk 325
+walk 440
+expect near 440 150 5
+walk 325
+walk 278
+walk 14
+expect near 14 150 5

@@ -9,19 +9,19 @@ func test_can_neighbour() -> bool:
 
 
 func test_fits() -> bool:
-	return (Grammar.fits(&"JUMP", &"IS", &"2") and Grammar.fits(&"JUMP", &"NEEDS", &"WATER")
+	return (Grammar.fits(&"JUMP", &"IS", &"2") and Grammar.fits(&"JUMP", &"NEED", &"WATER")
 		and Grammar.fits(&"DOOR", &"IS", &"DOOR") and Grammar.fits(&"COYOTE", &"IS", &"COYOTE")
 		and Grammar.fits(&"ICE", &"HAS", &"LAVA") and not Grammar.fits(&"LIFT", &"IS", &"2")
-		and not Grammar.fits(&"COYOTE", &"IS", &"UP") and not Grammar.fits(&"JUMP", &"NEEDS", &"2")
+		and not Grammar.fits(&"COYOTE", &"IS", &"UP") and not Grammar.fits(&"JUMP", &"NEED", &"2")
 		and not Grammar.fits(&"JUMP", &"HAS", &"SAND"))
 
 
 func test_fits_table_rows() -> bool:
 	return (Grammar.fits(&"DASH", &"IS", &"BLINK") and Grammar.fits(&"JUMP", &"IS", &"LEFT")
-		and Grammar.fits(&"JUMP", &"NEEDS", &"GROUND") and Grammar.fits(&"DASH", &"NEEDS", &"CRATE")
+		and Grammar.fits(&"JUMP", &"NEED", &"GROUND") and Grammar.fits(&"DASH", &"NEED", &"CRATE")
 		and Grammar.fits(&"GRAVITY", &"IS", &"UP") and not Grammar.fits(&"GRAVITY", &"IS", &"1")
 		and Grammar.fits(&"WATER", &"IS", &"COLD") and Grammar.fits(&"WATER", &"IS", &"ICE")
-		and Grammar.fits(&"WATER", &"IS", &"DOWN") and not Grammar.fits(&"WATER", &"NEEDS", &"ROCK")
+		and Grammar.fits(&"WATER", &"IS", &"DOWN") and not Grammar.fits(&"WATER", &"NEED", &"ROCK")
 		and Grammar.fits(&"WORD", &"HAS", &"WOOD")
 		and not Grammar.fits(&"DOOR", &"IS", &"LIFT") and not Grammar.fits(&"DOOR", &"IS", &"GROUND"))
 

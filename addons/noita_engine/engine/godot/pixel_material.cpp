@@ -65,6 +65,8 @@ void PixelMaterial::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_texture"), &PixelMaterial::get_texture);
 	ClassDB::bind_method(D_METHOD("set_crust_texture", "value"), &PixelMaterial::set_crust_texture);
 	ClassDB::bind_method(D_METHOD("get_crust_texture"), &PixelMaterial::get_crust_texture);
+	ClassDB::bind_method(D_METHOD("set_scatter_texture", "value"), &PixelMaterial::set_scatter_texture);
+	ClassDB::bind_method(D_METHOD("get_scatter_texture"), &PixelMaterial::get_scatter_texture);
 	ClassDB::bind_method(D_METHOD("set_shade_amount", "value"), &PixelMaterial::set_shade_amount);
 	ClassDB::bind_method(D_METHOD("get_shade_amount"), &PixelMaterial::get_shade_amount);
 	ClassDB::bind_method(D_METHOD("set_dispersion", "value"), &PixelMaterial::set_dispersion);
@@ -110,6 +112,7 @@ void PixelMaterial::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "color"), "set_color", "get_color");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_texture", "get_texture");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "crust_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_crust_texture", "get_crust_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "scatter_texture"), "set_scatter_texture", "get_scatter_texture");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "shade_amount"), "set_shade_amount", "get_shade_amount");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "dispersion"), "set_dispersion", "get_dispersion");
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "emission"), "set_emission", "get_emission");
@@ -139,6 +142,7 @@ MaterialDef PixelMaterial::to_def() const {
 	d.color_rgba = color.to_rgba32();
 	d.texture_rgba = texture_pixels(texture, material_name, "");
 	d.crust_rgba = texture_pixels(crust_texture, material_name, "crust ");
+	d.scatter_texture = scatter_texture;
 	d.shade_amount = shade_amount;
 	d.dispersion = to_uint8(dispersion);
 	d.emission_r = emission.r;

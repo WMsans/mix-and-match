@@ -73,7 +73,7 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 ## 3. The rule system
 
 ### 3.1 Words (decided unless marked)
-- Words are physical rigid bodies, roughly 16×8 cells, with a fixed upright orientation;
+- Words are physical rigid bodies, 16×16 cells (square tiles, as in Baba Is You), with a fixed upright orientation;
   they never rotate, so they always read correctly **(proposal)**.
 - **Snapping:** words that touch end-to-end in reading order lock together magnetically into
   one rigid group. Reading order is left→right or top→bottom in world axes, unaffected by
@@ -186,13 +186,13 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `JUMP NEEDS X` | charges refill only while touching X |
 | `JUMP IS action` | **rebind**: the jump button performs that action instead (`JUMP IS DIG`, `JUMP IS DASH`). Counts, needs and direction still apply |
 | `JUMP IS JUMP` + `JUMP IS DIG` | the button does both (Baba's X IS X keeps the original) |
-| `COYOTE IS n` | after leaving a refill surface it still counts as touched for n × 0.1 s (20 cells per count at run speed). Applies to every button. Large values = walking on air |
+| `COYOTE IS n` | after leaving a refill surface it still counts as touched for n × 0.16 s (20 cells per count at run speed). Applies to every button. Large values = walking on air |
 | Same rows for `DASH` | the dash button; no `DASH IS n` at start, so it's inert until NE |
 
 **Actions**
 | Action | What the button does |
 |---|---|
-| `JUMP` | variable-height jump (~53 cells rise, ~127 cells reach; directed `JUMP IS UP` rises 100 cells). Cannot fire while submerged in liquid unless the button `NEEDS` that liquid (e.g. `JUMP NEEDS WATER`) or has no `NEEDS` |
+| `JUMP` | variable-height jump (~53 cells rise, ~79 cells reach; directed `JUMP IS UP` rises 100 cells). Cannot fire while submerged in liquid unless the button `NEEDS` that liquid (e.g. `JUMP NEEDS WATER`) or has no `NEEDS` |
 | `DASH` | fast 8-direction burst, 52 cells (~62 with carry) per count, in the button's direction or the aimed one, with Celeste-style dash tech (supers, hypers, wavedashes, ultras, wallbounces) |
 | `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
 | `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |

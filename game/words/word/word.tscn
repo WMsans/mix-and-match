@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/words/word/room_word.gd" id="1"]
+[ext_resource type="Script" path="res://game/words/word/word.gd" id="2"]
+[ext_resource type="Script" path="res://game/words/word/fixed_word.gd" id="3"]
+[ext_resource type="Texture2D" path="res://game/words/word/word_tile.png" id="4"]
+[ext_resource type="Script" path="res://game/words/word/home_glyph.gd" id="5"]
+
+[node name="Word" type="Node2D"]
+script = ExtResource("1")
+text = &"WORD"
+
+[node name="Home" type="Node2D" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0.3)
+position = Vector2(8, 8)
+script = ExtResource("5")
+
+[node name="Body" type="PixelRigidBody" parent="."]
+position = Vector2(8, 8)
+script = ExtResource("2")
+texture = ExtResource("4")
+pixel_material = &"word"
+lock_rotation = true
+
+[node name="Fixed" type="Node2D" parent="."]
+visible = false
+position = Vector2(8, 8)
+script = ExtResource("3")

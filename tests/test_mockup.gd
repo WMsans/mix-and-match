@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const ROCK := Color8(128, 128, 128)
 const BEDROCK := Color8(32, 32, 32)
 const SAND := Color8(224, 192, 96)
@@ -67,11 +68,11 @@ func test_markers() -> bool:
 	var img := blank(64, 32)
 	img.fill(ROCK)
 	var room := Room.new()
-	var entrance := RoomEntrance.new()
+	var entrance: RoomEntrance = Objects.make("entrance")
 	entrance.name = "w"
 	entrance.position = Vector2(4, 15)
 	room.add_child(entrance)
-	var word := RoomWord.new()
+	var word: RoomWord = Objects.make("word")
 	word.name = "Word"
 	word.text = &"JUMP"
 	word.position = Vector2(8, 0)
@@ -89,30 +90,30 @@ func test_object_markers() -> bool:
 	var img := blank(64, 32)
 	img.fill(ROCK)
 	var room := Room.new()
-	var slot := RoomSlot.new()
+	var slot: RoomSlot = Objects.make("slot")
 	slot.name = "Slot"
 	slot.position = Vector2(0, 0)
 	room.add_child(slot)
-	var door := RoomDoor.new()
+	var door: RoomDoor = Objects.make("door")
 	door.name = "Door"
 	door.position = Vector2(16, 0)
 	door.size = Vector2i(8, 8)
 	room.add_child(door)
-	var lift := RoomLift.new()
+	var lift: RoomLift = Objects.make("lift")
 	lift.name = "Lift"
 	lift.position = Vector2(24, 0)
 	lift.size = Vector2i(8, 8)
 	room.add_child(lift)
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.position = Vector2(32, 0)
 	crate.size = Vector2i(8, 8)
 	room.add_child(crate)
-	var spring := RoomSpring.new()
+	var spring: RoomSpring = Objects.make("spring")
 	spring.name = "Spring"
 	spring.position = Vector2(40, 2)
 	room.add_child(spring)
-	var light := RoomLight.new()
+	var light: RoomLight = Objects.make("light")
 	light.name = "Light"
 	light.position = Vector2(48, 2)
 	room.add_child(light)

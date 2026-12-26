@@ -33,6 +33,7 @@ private:
 	Color color = Color(1, 1, 1, 1);
 	Ref<Texture2D> texture;  // 16x16; empty = untextured
 	Ref<Texture2D> crust_texture;  // 16x16 generated-edge variant
+	bool scatter_texture = false;
 	float shade_amount = 0.1f;
 	int dispersion = 0;
 	Color emission = Color(0, 0, 0, 1);
@@ -76,6 +77,9 @@ public:
 
 	void set_crust_texture(const Ref<Texture2D> &p_crust_texture) { crust_texture = p_crust_texture; }
 	Ref<Texture2D> get_crust_texture() const { return crust_texture; }
+
+	void set_scatter_texture(bool p_scatter_texture) { scatter_texture = p_scatter_texture; }
+	bool get_scatter_texture() const { return scatter_texture; }
 
 	void set_shade_amount(float p_shade_amount) { shade_amount = p_shade_amount; }
 	float get_shade_amount() const { return shade_amount; }

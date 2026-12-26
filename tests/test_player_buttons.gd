@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 const FLOOR_Y := 192.0  # player centre standing on the floor (rows 200-255)
@@ -17,7 +18,7 @@ func _setup(lines: Array[String], px := 240.0, block := Rect2i()) -> Player:
 	img.fill_rect(Rect2i(0, 136, 100, 64), Fixture.ROCK)
 	img.fill_rect(Rect2i(480, 0, 32, 200), Fixture.ROCK)
 	img.fill_rect(block, Fixture.ROCK)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(px, LEDGE_Y if px < 100.0 else FLOOR_Y)
 	Fixture.make(tree, img, player)
 	var rules: Array[String] = ["GRAVITY IS DOWN"]
@@ -62,7 +63,7 @@ func test_no_count_no_jump() -> bool:
 
 
 func test_jump_height() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
 	var rise: float = (await _peak(player))[0]
 	return rise >= 52.0 and rise <= 56.0
 
@@ -70,7 +71,7 @@ func test_jump_height() -> bool:
 ## Holding a direction while jumping keeps the 53-cell rise: Box2D's 960 speed cap must
 ## not trim the vertical component against the horizontal run speed.
 func test_running_jump_height() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 2)
 	var rise: float = (await _peak(player))[0]
@@ -101,7 +102,7 @@ func test_running_dash_jump_height() -> bool:
 
 
 func test_one_charge_no_air_jump() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
 	await _tap(&"jump")
 	for i in 20:
 		if player.velocity.y >= 0.0:
@@ -116,10 +117,10 @@ func test_one_charge_no_air_jump() -> bool:
 	return air and not up
 
 
-## Two charges and NEEDS GROUND: the second press mid-air restores jump speed, a third does nothing.
+## Two charges and NEED GROUND: the second press mid-air restores jump speed, a third does nothing.
 ## The first press is a tap, so gravity has slowed it by the second.
 func test_two_charges_double_jump() -> bool:
-	var player := await _setup(["JUMP IS 2", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 2", "JUMP NEED GROUND"])
 	await _tap(&"jump")
 	await Fixture.frames(tree, 3)
 	var before := player.velocity.y
@@ -138,7 +139,7 @@ func test_two_charges_double_jump() -> bool:
 	for i in 6:
 		third = third or player.velocity.y < 0.0
 		await Fixture.frames(tree, 1)
-	return before > -200.0 and fastest <= -Player.JUMP_SPEED + 1.0 and not third
+	return before > -200.0 and fastest <= -player.jump_speed + 1.0 and not third
 
 
 func test_no_needs_flight() -> bool:
@@ -150,11 +151,11 @@ func test_no_needs_flight() -> bool:
 
 
 func test_needs_wall() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS WALL"], 440.0)
+	var player := await _setup(["JUMP IS 1", "JUMP NEED WALL"], 440.0)
 	await _tap(&"jump")
 	await Fixture.frames(tree, 18)
 	var open_floor := absf(player.position.y - FLOOR_Y) <= 0.5
-	await _hold([&"move_right"], 15)
+	await _hold([&"move_right"], 25)
 	var at_wall := player.position.x > 470.0
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 2)
@@ -236,7 +237,7 @@ func test_jump_up_holding_right_stays_straight() -> bool:
 ## Jump (spending the one charge), then press about 3 frames before landing: the press waits at 0
 ## charges and fires when landing refills it.
 func test_jump_buffer() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
 	await _tap(&"jump")
 	var waiting := false
 	for i in 60:
@@ -247,7 +248,7 @@ func test_jump_buffer() -> bool:
 	await _tap(&"jump")
 	var up := false
 	for i in 8:
-		up = up or player.velocity.y < -0.7 * Player.JUMP_SPEED
+		up = up or player.velocity.y < -0.7 * player.jump_speed
 		await Fixture.frames(tree, 1)
 	return waiting and up
 
@@ -255,7 +256,7 @@ func test_jump_buffer() -> bool:
 ## Ruling 8: resting against a wall with no input still touches WALL. It starts flush with the wall
 ## and never pushes, so no charge was stored by pushing.
 func test_needs_wall_resting() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS WALL"], 476.0)
+	var player := await _setup(["JUMP IS 1", "JUMP NEED WALL"], 476.0)
 	var resting := absf(player.position.x - 476.0) < 0.5 and not player.is_on_wall()
 	var r: Array = await _peak(player, 20)
 	return resting and r[0] > 40.0
@@ -290,10 +291,10 @@ func test_carrying_the_one_disables_jump() -> bool:
 	player.words = ws
 	ws.rules_changed.connect(player.set_rules)
 	for spec: Array in [[&"GRAVITY", 300], [&"IS", 316], [&"DOWN", 332]]:
-		ws.add_fixed(spec[0], Vector2(spec[1], 20))
-	ws.add_word(&"JUMP", Vector2(200, 192), &"r")
-	var is_ := ws.add_word(&"IS", Vector2(217, 192), &"r")
-	var one := ws.add_word(&"1", Vector2(234, 192), &"r")
+		Objects.add_fixed(ws, spec[0], Vector2(spec[1], 20))
+	Objects.add_word(ws, &"JUMP", Vector2(200, 192), &"r")
+	var is_ := Objects.add_word(ws, &"IS", Vector2(217, 192), &"r")
+	var one := Objects.add_word(ws, &"1", Vector2(234, 192), &"r")
 	await Fixture.frames(tree, 30)
 	var live := player.rules.describe() == PackedStringArray(["GRAVITY IS DOWN", "JUMP IS 1"])
 	await _hold([&"move_down", &"grab"], 2)  # down pulls just the one
@@ -316,7 +317,7 @@ func test_carrying_the_one_disables_jump() -> bool:
 
 ## Letting go early cuts the var-jump hold: a tap is a short hop, well under the held 53.
 func test_tap_is_short_hop() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"])
 	var y0 := player.position.y
 	var top := y0
 	Input.action_press(&"jump")
@@ -337,14 +338,14 @@ func test_run_ramps_up() -> bool:
 	await Fixture.frames(tree, 10)
 	var later := player.velocity.x
 	Input.action_release(&"move_right")
-	return early > 0.0 and early < Player.RUN_SPEED * 0.75 and absf(later - Player.RUN_SPEED) < 1.0
+	return early > 0.0 and early < player.run_speed * 0.75 and absf(later - player.run_speed) < 1.0
 
 
 ## A long fall levels off at MAX_FALL.
 func test_fall_capped() -> bool:
 	var img := Fixture.image(64, 1400)
 	img.fill_rect(Rect2i(0, 1380, 64, 20), Fixture.ROCK)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(32, 20)
 	Fixture.make(tree, img, player)
 	player.rules = Fixture.table(["GRAVITY IS DOWN"])
@@ -352,12 +353,12 @@ func test_fall_capped() -> bool:
 	for i in 90:
 		await Fixture.frames(tree, 1)
 		fastest = maxf(fastest, player.velocity.y)
-	return fastest > Player.MAX_FALL - 1.0 and fastest < Player.MAX_FALL + 1.0
+	return fastest > player.max_fall - 1.0 and fastest < player.max_fall + 1.0
 
 
-## A held jump at run speed lands back on its own level about 127 cells on.
+## A held jump at run speed lands back on its own level about 79 cells on.
 func test_running_jump_reach() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"], 120.0)
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"], 120.0)
 	Input.action_press(&"move_right")
 	await Fixture.frames(tree, 12)
 	var x0 := player.position.x
@@ -370,12 +371,12 @@ func test_running_jump_reach() -> bool:
 	Input.action_release(&"jump")
 	Input.action_release(&"move_right")
 	var reach := player.position.x - x0
-	return reach >= 120.0 and reach <= 135.0
+	return reach >= 74.0 and reach <= 85.0
 
 
 ## Holding jump into a low ceiling: the hold ends on the bump and the player falls back at once.
 func test_held_jump_leaves_ceiling() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"], 240.0, Rect2i(200, 150, 80, 10))
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"], 240.0, Rect2i(200, 150, 80, 10))
 	Input.action_press(&"jump")
 	var landed := -1
 	for i in 40:
@@ -385,3 +386,107 @@ func test_held_jump_leaves_ceiling() -> bool:
 			break
 	Input.action_release(&"jump")
 	return landed > 0 and landed < 22
+
+
+## A gap no wider than the air-walk is crossed level, also far from the origin where positions are rounded:
+## the player must not catch on the far edge,
+## not even in a tunnel as high as itself, with no room to step up.
+func test_air_walk_lands_on_the_far_ledge() -> bool:
+	var ok := true
+	for at: Array in [[100, false], [4500, false], [100, true], [4500, true]]:
+		var x: int = at[0]
+		var img := Fixture.image(x + 300, 256)
+		if at[1]:
+			img.fill_rect(Rect2i(0, 0, x + 300, 84), Fixture.ROCK)
+		img.fill_rect(Rect2i(0, 100, x, 156), Fixture.ROCK)
+		img.fill_rect(Rect2i(x + 40, 100, 260, 156), Fixture.ROCK)
+		var player: Player = Fixture.player()
+		player.position = Vector2(x - 60, 92)
+		var world := Fixture.make(tree, img, player)
+		player.rules = Fixture.table(["GRAVITY IS DOWN", "COYOTE IS 3"])
+		await Fixture.frames(tree, 10)
+		await _hold([&"move_right"], 60)
+		if player.position.x < x + 60 or absf(player.position.y - 92) > 1.0:
+			printerr("gap at x %d, tunnel %s: ended at %s" % [x, at[1], player.position])
+			ok = false
+		world.free()
+		player.free()
+	return ok
+
+
+## A world whose floor height at each column is `heights.call(x)`, the player standing at column `px`.
+func _setup_terrain(heights: Callable, px: float, lines: Array[String]) -> Player:
+	var img := Fixture.image(512, 512)
+	for x in 512:
+		var top: int = heights.call(x)
+		img.fill_rect(Rect2i(x, top, 1, 512 - top), Fixture.ROCK)
+	var player: Player = Fixture.player()
+	var top := 512
+	for x in range(floori(px - 4.0), ceili(px + 4.0)):
+		top = mini(top, heights.call(x))
+	player.position = Vector2(px, top - 8)
+	Fixture.make(tree, img, player)
+	var rules: Array[String] = ["GRAVITY IS DOWN"]
+	rules.append_array(lines)
+	player.rules = Fixture.table(rules)
+	await Fixture.frames(tree, 10)
+	return player
+
+
+## Walking down any slope the player could walk back up (step_height per column at most) keeps it on the
+## floor every tick, wherever its steps fall on the columns, in both directions: COYOTE never starts.
+func test_walking_down_a_slope_never_air_walks() -> bool:
+	var ok := true
+	for drop: int in [1, 2, 3]:
+		for side: int in [1, -1]:
+			for shift: float in [0.0, 0.3, 0.6, 0.9]:
+				var heights := func(x: int) -> int:
+					return 100 + drop * clampi((x - 256) * side, 0, 80)
+				var player := await _setup_terrain(heights, 256.0 - side * (40.0 + shift), ["COYOTE IS 3"])
+				Input.action_press(&"move_right" if side > 0 else &"move_left")
+				var off := 0
+				for i in 55:
+					await Fixture.frames(tree, 1)
+					off += int(not player.is_on_floor())
+				Input.action_release(&"move_right" if side > 0 else &"move_left")
+				if off > 0 or (player.position.x - 256.0) * side < 40.0:
+					printerr("drop %d side %d shift %.1f: %d ticks off the floor, ended at %s" % [drop, side, shift, off, player.position])
+					ok = false
+				for child in tree.root.get_children():
+					child.free()
+	return ok
+
+
+## A slope that ends in a sheer drop: the player follows it to the lip, then air-walks level from there.
+func test_a_slope_ending_in_a_ledge_still_air_walks() -> bool:
+	var heights := func(x: int) -> int:
+		return 100 + 2 * clampi(x - 200, 0, 40) if x < 240 else 400
+	var player := await _setup_terrain(heights, 170.0, ["COYOTE IS 3"])
+	Input.action_press(&"move_right")
+	var walked := 0
+	var level := NAN
+	var ok := true
+	for i in 70:
+		await Fixture.frames(tree, 1)
+		if player.air_walking:
+			walked += 1
+			if is_nan(level):
+				level = player.position.y
+			ok = ok and absf(player.position.y - level) <= 1.0
+	Input.action_release(&"move_right")
+	if not ok or walked < 25 or absf(level + 8.0 - 178.0) > 4.0:
+		printerr("air-walked %d ticks at feet %s" % [walked, level + 8.0])
+		return false
+	return true
+
+
+## A dash flies straight off a slope, as over an edge: only walking follows the ground.
+func test_a_dash_does_not_follow_a_slope() -> bool:
+	var heights := func(x: int) -> int:
+		return 100 + 2 * clampi(x - 200, 0, 80)
+	var player := await _setup_terrain(heights, 190.0, ["DASH IS 1", "COYOTE IS 1"])
+	Input.action_press(&"move_right")
+	await _tap(&"dash")
+	await Fixture.frames(tree, 8)
+	Input.action_release(&"move_right")
+	return not player.is_on_floor() and player.position.x > 215.0 and absf(player.position.y - 92.0) <= 3.0

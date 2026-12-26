@@ -3,6 +3,7 @@ extends RefCounted
 # (player centre y 192 standing, rows 184-199), a ledge at x 0..100 (centre y 128, rows 120-135) and
 # a wall from x 480. Walls and sand are added per test.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 const Buttons := preload("res://tests/test_player_buttons.gd")
 
@@ -57,14 +58,14 @@ func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
 
 ## 52 cells of burst, then about 10 of ground carry from END_DASH_SPEED.
 func test_dash_distance() -> bool:
-	var player := await _setup(["DASH IS 1", "DASH NEEDS GROUND"])
+	var player := await _setup(["DASH IS 1", "DASH NEED GROUND"])
 	var r := await _watch(player, &"dash", 30)
 	return r[0] >= 58.0 and r[0] <= 68.0 and r[1] < 1.0
 
 
 ## Charges refill on the ground only, so in the air three presses dash and the fourth can't.
 func test_one_charge_per_press() -> bool:
-	var player := await _setup(["DASH IS 3", "DASH NEEDS GROUND"], 160.0)
+	var player := await _setup(["DASH IS 3", "DASH NEED GROUND"], 160.0)
 	player.teleport(Vector2(30, 40))
 	var moved := []
 	for i in 4:
@@ -73,7 +74,7 @@ func test_one_charge_per_press() -> bool:
 		await Fixture.frames(tree, 24)
 		moved.append(player.position.x - x0)
 	# the fourth only carries on at the last dash's end speed
-	return moved[0] >= Player.DASH_LEN and moved[1] >= Player.DASH_LEN and moved[2] >= Player.DASH_LEN and absf(moved[3]) < 16.0
+	return moved[0] >= player.dash_len and moved[1] >= player.dash_len and moved[2] >= player.dash_len and absf(moved[3]) < 16.0
 
 
 func test_dash_aims_up() -> bool:
@@ -117,7 +118,7 @@ func test_jump_is_dash_dashes_facing() -> bool:
 ## Two charges that refill on the ground: one press runs both actions (the dash, then the jump's
 ## rise) and spends exactly one. The dash keeps the player on the ground, so read the firing tick.
 func test_both_actions_one_charge() -> bool:
-	var player := await _setup(["JUMP IS 2", "JUMP NEEDS GROUND", "JUMP IS JUMP", "JUMP IS DASH"])
+	var player := await _setup(["JUMP IS 2", "JUMP NEED GROUND", "JUMP IS JUMP", "JUMP IS DASH"])
 	var start := player.position
 	var fewest := await _fewest_jump_charges(player, 3)
 	var top := player.position.y
@@ -128,7 +129,7 @@ func test_both_actions_one_charge() -> bool:
 		if end_speed < 0.0 and player._state == Player.State.NORMAL:
 			end_speed = absf(player.velocity.x)
 	return (fewest == 1 and player.position.x - start.x >= 28.0 and start.y - top > 40.0
-			and end_speed <= Player.END_DASH_SPEED + 1.0)
+			and end_speed <= player.end_dash_speed + 1.0)
 
 
 ## A jump pressed during an air dash waits and happens when the dash ends (on the ground it supers).
@@ -187,7 +188,7 @@ func test_dig_leaves_rock() -> bool:
 
 ## Flush with the wall at x 480: holding the button and up climbs, and after a second it lets go.
 func test_climb_wall() -> bool:
-	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEEDS GROUND"], 476.0)
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
 	var y0 := player.position.y
 	var top := y0
 	Input.action_press(&"dash")
@@ -202,6 +203,99 @@ func test_climb_wall() -> bool:
 	Input.action_release(&"move_up")
 	Input.action_release(&"dash")
 	return y0 - top >= 95.0 and fell
+
+
+## Tapping climb repeatedly on the floor next to a wall cannot stack stamina past climb_time (1.0 s).
+func test_climb_floor_tapping_does_not_stack() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	for i in 5:
+		await _tap(&"dash")
+		await Fixture.frames(tree, 1)
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	await Fixture.frames(tree, 2)
+	var capped := player._climb > 0.0 and player._climb <= player.climb_time + 0.001
+	for i in 58:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var fell := false
+	for i in 24:
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+		fell = fell or player.position.y > top + 10.0
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return capped and y0 - top >= 95.0 and y0 - top <= 110.0 and fell
+
+
+## Legitimate multi-charge climb (DASH IS 2 + DASH IS CLIMB + DASH NEED GROUND) chains mid-wall to 2.0 s.
+func test_climb_two_charges_chains() -> bool:
+	var player := await _setup(["DASH IS 2", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	var y0 := player.position.y
+	var top := y0
+	Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	for i in 30:  # 0.5 s on the first charge: off the floor, ~0.5 s left
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	Input.action_release(&"dash")
+	await Fixture.frames(tree, 2)
+	Input.action_press(&"dash")  # spends the second charge mid-wall: ~1.5 s remaining (2.0 s total)
+	await Fixture.frames(tree, 2)
+	var stacked := player._climb > player.climb_time + 0.3 and player.dash_state.charges == 0
+	for i in 84:  # total ~1.93 s climbing; reaches the ceiling (184 cells) and holds past 1.0 s
+		await Fixture.frames(tree, 1)
+		top = minf(top, player.position.y)
+	var still_climbing := player._state == Player.State.CLIMB
+	var fell := false
+	for i in 24:  # past 2.0 s total, stamina runs out and it falls
+		await Fixture.frames(tree, 1)
+		fell = fell or (player._state == Player.State.NORMAL and player.position.y > top + 10.0)
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return stacked and still_climbing and y0 - top >= 170.0 and fell
+
+
+## Holding climb on the floor before going up gets no refill: one charge is one climb.
+func test_climb_floor_hold_does_not_refill() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS CLIMB", "DASH NEED GROUND"], 476.0)
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 6)
+	Input.action_press(&"move_up")
+	await Fixture.frames(tree, 30)
+	var up := player._state == Player.State.CLIMB and not player.is_on_floor()
+	var spent := player.dash_state.charges == 0
+	Input.action_release(&"dash")
+	await Fixture.frames(tree, 2)
+	Input.action_press(&"dash")
+	await Fixture.frames(tree, 2)
+	var again := player._state == Player.State.CLIMB
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	return up and spent and not again
+
+
+## CLIMB on both buttons: a press of one adds to the climb the other has left, never cuts it.
+func test_climb_two_buttons_add_up() -> bool:
+	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH IS CLIMB", "DASH NEED GROUND",
+			"JUMP IS 1", "JUMP IS CLIMB", "JUMP NEED GROUND"], 476.0)
+	Input.action_press(&"move_up")
+	for i in 4:
+		Input.action_press(&"dash")
+		await Fixture.frames(tree, 2)
+		if i < 3:
+			Input.action_release(&"dash")
+			await Fixture.frames(tree, 1)
+	var before := player._climb
+	Input.action_press(&"jump")
+	await Fixture.frames(tree, 2)
+	var after := player._climb
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	Input.action_release(&"jump")
+	return before > 3.5 and after > before + 0.9 and after <= 5.0
 
 
 ## JUMP + CLIMB on flat floor: the floor underfoot is not a climb surface, so the jump runs.
@@ -229,7 +323,7 @@ func test_jump_glide_glides() -> bool:
 	var v := player.velocity.y
 	var airborne := not player.is_on_floor()
 	Input.action_release(&"jump")
-	return y0 - top >= 50.0 and airborne and v > 50.0 and v <= Player.GLIDE_FALL + 1.0
+	return y0 - top >= 50.0 and airborne and v >= player.glide_fall - 1.0 and v <= player.glide_fall + 1.0
 
 
 func test_glide_slow_fall() -> bool:
@@ -240,7 +334,7 @@ func test_glide_slow_fall() -> bool:
 	var v := player.velocity.y
 	var airborne := not player.is_on_floor()
 	Input.action_release(&"jump")
-	return airborne and v > 50.0 and v <= Player.GLIDE_FALL + 1.0
+	return airborne and v >= player.glide_fall - 1.0 and v <= player.glide_fall + 1.0
 
 
 ## An 8-cell rock wall 20 cells right of the centre: the blink lands 48 cells on and spends a charge.
@@ -252,12 +346,19 @@ func test_blink_through_thin_wall() -> bool:
 
 
 func test_blink_refuses_bedrock() -> bool:
-	var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"])
-	player.get_world_node().fill_rect(Rect2i(260, 100, 8, 100), &"bedrock")
-	await Fixture.frames(tree, 2)
-	var x0 := player.position.x
-	var fewest := await _fewest_jump_charges(player)
-	return absf(player.position.x - x0) <= 0.5 and fewest == 1
+	for kind: StringName in [&"bedrock", &"bedrock_loam", &"bedrock_gravel"]:
+		var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"])
+		player.get_world_node().fill_rect(Rect2i(260, 100, 8, 100), kind)
+		await Fixture.frames(tree, 2)
+		var walled := player.get_world_node().get_material_at(Vector2i(262, 150)) == kind
+		var x0 := player.position.x
+		var fewest := await _fewest_jump_charges(player)
+		if not walled or absf(player.position.x - x0) > 0.5 or fewest != 1:
+			printerr("blinked through %s (wall there: %s)" % [kind, walled])
+			return false
+		for child in tree.root.get_children():
+			child.free()
+	return true
 
 
 ## A loose JUMP IS 2 on the floor ahead (not wired to the player's rules): dashing into JUMP knocks
@@ -268,9 +369,9 @@ func test_dash_knocks_word() -> bool:
 	ws.world = player.get_world_node()
 	tree.root.add_child(ws)
 	player.words = ws
-	var jump := ws.add_word(&"JUMP", Vector2(256, 192), &"r")
-	var is_ := ws.add_word(&"IS", Vector2(273, 192), &"r")
-	ws.add_word(&"2", Vector2(290, 192), &"r")
+	var jump := Objects.add_word(ws, &"JUMP", Vector2(256, 192), &"r")
+	var is_ := Objects.add_word(ws, &"IS", Vector2(273, 192), &"r")
+	Objects.add_word(ws, &"2", Vector2(290, 192), &"r")
 	await Fixture.frames(tree, 30)
 	var linked: bool = jump.links[Word.RIGHT] == is_
 	await _tap(&"dash")
@@ -291,7 +392,7 @@ func test_dash_ends_at_end_speed() -> bool:
 			after = player.velocity.x
 	Input.action_release(&"dash")
 	await Fixture.frames(tree, 30)
-	return (after >= Player.END_DASH_SPEED - Player.RUN_ACCEL / 60.0 - 1.0 and after <= Player.END_DASH_SPEED
+	return (after >= player.end_dash_speed - player.run_accel / 60.0 - 1.0 and after <= player.end_dash_speed
 			and absf(player.velocity.x) < 1.0)
 
 
@@ -313,7 +414,7 @@ func test_up_dash_carries() -> bool:
 ## DASH IS 1 + DASH IS 3 (4 charges) mashed in the air, a press every 4 frames (a dash takes 12): presses
 ## during a dash wait for it to end, so the four chain past four bursts (208).
 func test_dash_chain() -> bool:
-	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH NEEDS GROUND"], 160.0)
+	var player := await _setup(["DASH IS 1", "DASH IS 3", "DASH NEED GROUND"], 160.0)
 	player.teleport(Vector2(100, 40))
 	await Fixture.frames(tree, 1)
 	var x0 := player.position.x
@@ -321,4 +422,4 @@ func test_dash_chain() -> bool:
 		await _tap(&"dash")
 		await Fixture.frames(tree, 2)
 	await Fixture.frames(tree, 60)
-	return player.position.x - x0 >= 4.0 * Player.DASH_LEN and player.dash_state.charges == 0
+	return player.position.x - x0 >= 4.0 * player.dash_len and player.dash_state.charges == 0

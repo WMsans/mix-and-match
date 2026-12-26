@@ -1,82 +1,69 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_4h358"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_4n6nu"]
-[ext_resource type="Script" path="res://addons/mm_level/room_door.gd" id="3_fc62g"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_308qx"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="5_bql5m"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_4n6nu"]
+[ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="3_fc62g"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_308qx"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="5_bql5m"]
 
 [node name="S4-01" type="Node2D" unique_id=1408162664]
 script = ExtResource("1_4h358")
 screens = Rect2i(0, 0, 1, 1)
 
-[node name="G_GRAVITY" type="Node2D" parent="." unique_id=429472375]
-position = Vector2(24, 16)
-script = ExtResource("2_4n6nu")
+[node name="G_GRAVITY" parent="." unique_id=429472375 instance=ExtResource("2_4n6nu")]
+position = Vector2(24, 8)
 text = &"GRAVITY"
 anchored = true
 
-[node name="G_IS" type="Node2D" parent="." unique_id=1402562789]
-position = Vector2(40, 16)
-script = ExtResource("2_4n6nu")
+[node name="G_IS" parent="." unique_id=1402562789 instance=ExtResource("2_4n6nu")]
+position = Vector2(40, 8)
 text = &"IS"
 anchored = true
 
-[node name="G_DOWN" type="Node2D" parent="." unique_id=466363643]
-position = Vector2(56, 16)
-script = ExtResource("2_4n6nu")
+[node name="G_DOWN" parent="." unique_id=466363643 instance=ExtResource("2_4n6nu")]
+position = Vector2(56, 8)
 text = &"DOWN"
 anchored = true
 
-[node name="Door" type="Node2D" parent="." unique_id=1277471204]
+[node name="Door" parent="." unique_id=1277471204 instance=ExtResource("3_fc62g")]
 position = Vector2(236, 190)
-script = ExtResource("3_fc62g")
 size = Vector2i(8, 50)
 track = Vector2i(-50, 0)
 
-[node name="J_JUMP" type="Node2D" parent="." unique_id=1080893225]
-position = Vector2(24, 48)
-script = ExtResource("2_4n6nu")
+[node name="J_JUMP" parent="." unique_id=1080893225 instance=ExtResource("2_4n6nu")]
+position = Vector2(24, 40)
 text = &"JUMP"
 anchored = true
 
-[node name="J_IS" type="Node2D" parent="." unique_id=444957114]
-position = Vector2(40, 48)
-script = ExtResource("2_4n6nu")
+[node name="J_IS" parent="." unique_id=444957114 instance=ExtResource("2_4n6nu")]
+position = Vector2(40, 40)
 text = &"IS"
 anchored = true
 
-[node name="J_1" type="Node2D" parent="." unique_id=1879790158]
-position = Vector2(56, 48)
-script = ExtResource("2_4n6nu")
+[node name="J_1" parent="." unique_id=1879790158 instance=ExtResource("2_4n6nu")]
+position = Vector2(56, 40)
 text = &"1"
 anchored = true
 
-[node name="D_DOOR" type="Node2D" parent="." unique_id=1201390720]
-position = Vector2(60, 196)
-script = ExtResource("2_4n6nu")
+[node name="D_DOOR" parent="." unique_id=1201390720 instance=ExtResource("2_4n6nu")]
+position = Vector2(60, 188)
 text = &"DOOR"
 anchored = true
 
-[node name="D_IS" type="Node2D" parent="." unique_id=361967067]
-position = Vector2(76, 196)
-script = ExtResource("2_4n6nu")
+[node name="D_IS" parent="." unique_id=361967067 instance=ExtResource("2_4n6nu")]
+position = Vector2(76, 188)
 text = &"IS"
 anchored = true
 
-[node name="D_slot" type="Node2D" parent="." unique_id=1312526591]
-position = Vector2(93, 196)
-script = ExtResource("4_308qx")
+[node name="D_slot" parent="." unique_id=1312526591 instance=ExtResource("4_308qx")]
+position = Vector2(93, 188)
 
-[node name="L_UP" type="Node2D" parent="." unique_id=70556731]
-position = Vector2(40, 232)
-script = ExtResource("2_4n6nu")
+[node name="L_UP" parent="." unique_id=70556731 instance=ExtResource("2_4n6nu")]
+position = Vector2(40, 224)
 text = &"UP"
 
-[node name="w" type="Node2D" parent="." unique_id=1154953075]
+[node name="w" parent="." unique_id=1154953075 instance=ExtResource("5_bql5m")]
 position = Vector2(20, 240)
-script = ExtResource("5_bql5m")
 
-[node name="e" type="Node2D" parent="." unique_id=200005768]
+[node name="e" parent="." unique_id=200005768 instance=ExtResource("5_bql5m")]
 position = Vector2(400, 240)
-script = ExtResource("5_bql5m")

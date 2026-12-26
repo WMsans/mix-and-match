@@ -14,7 +14,7 @@ func test_refills_without_needs() -> bool:
 
 
 func test_needs_not_touched() -> bool:
-	var rules := _jump(["JUMP IS 1", "JUMP NEEDS GROUND"])
+	var rules := _jump(["JUMP IS 1", "JUMP NEED GROUND"])
 	var s := ButtonState.new()
 	s.refill(rules, [])
 	var before := s.charges
@@ -25,7 +25,7 @@ func test_needs_not_touched() -> bool:
 func test_clamps_when_rule_shrinks() -> bool:
 	var s := ButtonState.new()
 	s.charges = 3
-	s.refill(_jump(["JUMP IS 1", "JUMP NEEDS GROUND"]), [])
+	s.refill(_jump(["JUMP IS 1", "JUMP NEED GROUND"]), [])
 	return s.charges == 1
 
 

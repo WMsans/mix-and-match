@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const MATERIALS := ["rock", "bedrock", "sand", "water"]
 
@@ -171,7 +172,7 @@ func test_err_word_outside() -> bool:
 func test_err_slot_outside() -> bool:
 	var dir := _dir("slot_outside")
 	_edit_room(dir, "A", func(r: Room) -> void:
-		var s := RoomSlot.new()
+		var s: RoomSlot = Objects.make("slot")
 		s.name = "Slot"
 		s.position = Vector2(200, 4)
 		r.add_child(s))
@@ -181,24 +182,24 @@ func test_err_slot_outside() -> bool:
 func test_err_object_outside() -> bool:
 	var dir := _dir("object_outside")
 	_edit_room(dir, "B", func(r: Room) -> void:
-		var door := RoomDoor.new()
+		var door: RoomDoor = Objects.make("door")
 		door.name = "Door"
 		door.position = Vector2(100, 0)
 		door.size = Vector2i(40, 10)
-		var lift := RoomLift.new()
+		var lift: RoomLift = Objects.make("lift")
 		lift.name = "Lift"
 		lift.position = Vector2(0, 0)
 		lift.size = Vector2i(16, 40)
-		var crate := RoomCrate.new()
+		var crate: RoomCrate = Objects.make("crate")
 		crate.name = "Crate"
 		crate.matter = &"rock"
 		crate.position = Vector2(60, 0)
 		crate.size = Vector2i(8, 8)
-		var spring := RoomSpring.new()
+		var spring: RoomSpring = Objects.make("spring")
 		spring.name = "Spring"
 		spring.emits = &"water"
 		spring.position = Vector2(70, 5)
-		var light := RoomLight.new()
+		var light: RoomLight = Objects.make("light")
 		light.name = "Light"
 		light.position = Vector2(5, -1)
 		r.add_child(door)
@@ -222,7 +223,7 @@ func test_err_object_outside() -> bool:
 func test_err_spring_emits() -> bool:
 	var dir := _dir("spring_emits")
 	_edit_room(dir, "B", func(r: Room) -> void:
-		var s := RoomSpring.new()
+		var s: RoomSpring = Objects.make("spring")
 		s.name = "Spring"
 		s.position = Vector2(10, 5)
 		s.emits = &"foo"
@@ -233,7 +234,7 @@ func test_err_spring_emits() -> bool:
 func test_err_crate_material() -> bool:
 	var dir := _dir("crate_material")
 	_edit_room(dir, "B", func(r: Room) -> void:
-		var c := RoomCrate.new()
+		var c: RoomCrate = Objects.make("crate")
 		c.name = "Crate"
 		c.position = Vector2(10, 5)
 		c.size = Vector2i(8, 8)
@@ -245,15 +246,15 @@ func test_err_crate_material() -> bool:
 func test_err_object_no_size() -> bool:
 	var dir := _dir("object_no_size")
 	_edit_room(dir, "B", func(r: Room) -> void:
-		var door := RoomDoor.new()
+		var door: RoomDoor = Objects.make("door")
 		door.name = "Door"
 		door.position = Vector2(10, 5)
 		door.size = Vector2i(0, 8)
-		var lift := RoomLift.new()
+		var lift: RoomLift = Objects.make("lift")
 		lift.name = "Lift"
 		lift.position = Vector2(10, 5)
 		lift.size = Vector2i(8, -3)
-		var crate := RoomCrate.new()
+		var crate: RoomCrate = Objects.make("crate")
 		crate.name = "Crate"
 		crate.matter = &"rock"
 		crate.position = Vector2(10, 5)
@@ -275,7 +276,7 @@ func test_err_object_no_size() -> bool:
 func test_err_fractional_position() -> bool:
 	var dir := _dir("fractional_position")
 	_edit_room(dir, "B", func(r: Room) -> void:
-		var c := RoomCrate.new()
+		var c: RoomCrate = Objects.make("crate")
 		c.name = "Crate"
 		c.position = Vector2(12.5, 4)
 		c.size = Vector2i(8, 8)
@@ -302,7 +303,7 @@ func test_err_unknown_node() -> bool:
 func test_err_nested_node() -> bool:
 	var dir := _dir("nested_node")
 	_edit_room(dir, "A", func(r: Room) -> void:
-		var inner := RoomCrate.new()
+		var inner: RoomCrate = Objects.make("crate")
 		inner.name = "Inner"
 		inner.position = Vector2(4, 4)
 		inner.size = Vector2i(4, 4)

@@ -1,104 +1,86 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_n38df"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_s3qgk"]
-[ext_resource type="Script" path="res://addons/mm_level/room_crate.gd" id="3_h22tg"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="4_sr5jm"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="5_0hshh"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_s3qgk"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="3_h22tg"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_sr5jm"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="5_0hshh"]
 
 [node name="S4-10" type="Node2D" unique_id=1340390637]
 script = ExtResource("1_n38df")
 screens = Rect2i(9, 0, 1, 1)
 
-[node name="G_GRAVITY" type="Node2D" parent="." unique_id=1620355482]
-position = Vector2(24, 16)
-script = ExtResource("2_s3qgk")
+[node name="G_GRAVITY" parent="." unique_id=1620355482 instance=ExtResource("2_s3qgk")]
+position = Vector2(24, 8)
 text = &"GRAVITY"
 anchored = true
 
-[node name="G_IS" type="Node2D" parent="." unique_id=1380150541]
-position = Vector2(40, 16)
-script = ExtResource("2_s3qgk")
+[node name="G_IS" parent="." unique_id=1380150541 instance=ExtResource("2_s3qgk")]
+position = Vector2(40, 8)
 text = &"IS"
 anchored = true
 
-[node name="G_DOWN" type="Node2D" parent="." unique_id=8852335]
-position = Vector2(56, 16)
-script = ExtResource("2_s3qgk")
+[node name="G_DOWN" parent="." unique_id=8852335 instance=ExtResource("2_s3qgk")]
+position = Vector2(56, 8)
 text = &"DOWN"
 anchored = true
 
-[node name="CrateA" type="Node2D" parent="." unique_id=1923096816]
+[node name="CrateA" parent="." unique_id=1923096816 instance=ExtResource("3_h22tg")]
 position = Vector2(260, 224)
-script = ExtResource("3_h22tg")
 size = Vector2i(16, 16)
 
-[node name="CrateB" type="Node2D" parent="." unique_id=1775507041]
+[node name="CrateB" parent="." unique_id=1775507041 instance=ExtResource("3_h22tg")]
 position = Vector2(260, 208)
-script = ExtResource("3_h22tg")
 size = Vector2i(16, 16)
 
-[node name="CrateC" type="Node2D" parent="." unique_id=1023574257]
+[node name="CrateC" parent="." unique_id=1023574257 instance=ExtResource("3_h22tg")]
 position = Vector2(300, 224)
-script = ExtResource("3_h22tg")
 size = Vector2i(16, 16)
 
-[node name="W_CRATE" type="Node2D" parent="." unique_id=1785531371]
-position = Vector2(24, 196)
-script = ExtResource("2_s3qgk")
+[node name="W_CRATE" parent="." unique_id=1785531371 instance=ExtResource("2_s3qgk")]
+position = Vector2(24, 188)
 text = &"CRATE"
 anchored = true
 
-[node name="W_IS" type="Node2D" parent="." unique_id=906989913]
-position = Vector2(40, 196)
-script = ExtResource("2_s3qgk")
+[node name="W_IS" parent="." unique_id=906989913 instance=ExtResource("2_s3qgk")]
+position = Vector2(40, 188)
 text = &"IS"
 anchored = true
 
-[node name="W_slot" type="Node2D" parent="." unique_id=3918976]
-position = Vector2(57, 196)
-script = ExtResource("4_sr5jm")
+[node name="W_slot" parent="." unique_id=3918976 instance=ExtResource("4_sr5jm")]
+position = Vector2(57, 188)
 
-[node name="H_CRATE" type="Node2D" parent="." unique_id=1878923328]
-position = Vector2(24, 172)
-script = ExtResource("2_s3qgk")
+[node name="H_CRATE" parent="." unique_id=1878923328 instance=ExtResource("2_s3qgk")]
+position = Vector2(24, 164)
 text = &"CRATE"
 anchored = true
 
-[node name="H_HAS" type="Node2D" parent="." unique_id=200813848]
-position = Vector2(40, 172)
-script = ExtResource("2_s3qgk")
+[node name="H_HAS" parent="." unique_id=200813848 instance=ExtResource("2_s3qgk")]
+position = Vector2(40, 164)
 text = &"HAS"
 anchored = true
 
-[node name="H_slot" type="Node2D" parent="." unique_id=908888413]
-position = Vector2(57, 172)
-script = ExtResource("4_sr5jm")
+[node name="H_slot" parent="." unique_id=908888413 instance=ExtResource("4_sr5jm")]
+position = Vector2(57, 164)
 
-[node name="L_WEAK" type="Node2D" parent="." unique_id=299833008]
-position = Vector2(40, 232)
-script = ExtResource("2_s3qgk")
+[node name="L_WEAK" parent="." unique_id=299833008 instance=ExtResource("2_s3qgk")]
+position = Vector2(40, 224)
 text = &"WEAK"
 
-[node name="L_SAND" type="Node2D" parent="." unique_id=448281020]
-position = Vector2(70, 232)
-script = ExtResource("2_s3qgk")
+[node name="L_SAND" parent="." unique_id=448281020 instance=ExtResource("2_s3qgk")]
+position = Vector2(70, 224)
 text = &"SAND"
 
-[node name="T_UP" type="Node2D" parent="." unique_id=304258502]
-position = Vector2(100, 232)
-script = ExtResource("2_s3qgk")
+[node name="T_UP" parent="." unique_id=304258502 instance=ExtResource("2_s3qgk")]
+position = Vector2(100, 224)
 text = &"UP"
 
-[node name="T_LEFT" type="Node2D" parent="." unique_id=339573157]
-position = Vector2(120, 232)
-script = ExtResource("2_s3qgk")
+[node name="T_LEFT" parent="." unique_id=339573157 instance=ExtResource("2_s3qgk")]
+position = Vector2(120, 224)
 text = &"LEFT"
 
-[node name="w" type="Node2D" parent="." unique_id=15473516]
+[node name="w" parent="." unique_id=15473516 instance=ExtResource("5_0hshh")]
 position = Vector2(20, 240)
-script = ExtResource("5_0hshh")
 
-[node name="e" type="Node2D" parent="." unique_id=1357804683]
+[node name="e" parent="." unique_id=1357804683 instance=ExtResource("5_0hshh")]
 position = Vector2(456, 240)
-script = ExtResource("5_0hshh")

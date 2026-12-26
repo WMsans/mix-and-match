@@ -5,10 +5,10 @@ class_name CarController extends Node2D
 # `chassis` is the body to follow with a camera.
 
 @export var chassis_size := Vector2i(40, 8)
-@export var chassis_colour := Color(0.75, 0.2, 0.15)
+@export var chassis_texture: StringName = &"oak_planks"
 @export var chassis_material: StringName = &"wood"
 @export var wheel_diameter := 12
-@export var wheel_colour := Color(0.15, 0.15, 0.15)
+@export var wheel_texture: StringName = &"cobblestone"
 @export var wheel_material: StringName = &"rock"
 @export var wheel_offsets := PackedVector2Array([Vector2(-14, 10), Vector2(14, 10)])
 @export var wheel_friction := 1.5  # rubber: enough grip for a 45-degree sand pile
@@ -23,9 +23,9 @@ var _braking := false
 
 
 func _ready() -> void:
-	chassis = _add_body(TexturesUtil.box(chassis_size.x, chassis_size.y, chassis_colour), chassis_material, Vector2.ZERO)
+	chassis = _add_body(TexturesUtil.box(chassis_size.x, chassis_size.y, chassis_texture), chassis_material, Vector2.ZERO)
 	for offset: Vector2 in wheel_offsets:
-		var wheel := _add_body(TexturesUtil.disc(wheel_diameter, wheel_colour), wheel_material, offset, PixelRigidBody.SHAPE_CIRCLE)
+		var wheel := _add_body(TexturesUtil.disc(wheel_diameter, wheel_texture), wheel_material, offset, PixelRigidBody.SHAPE_CIRCLE)
 		wheel.friction = wheel_friction
 		var joint := PixelWheelJoint.new()
 		joint.position = offset

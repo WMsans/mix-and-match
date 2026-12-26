@@ -4,16 +4,21 @@ extends SceneTree
 ## Run with no command to print this help. Default levels dir is res://levels.
 ## Read commands:
 ##   world
-##   room <id> [--scale N]
-##   cells <id> <x> <y> <w> <h>
-##   render <id> <out.png> [--scale N]
+##   room <id> [--scale N] [--sketch]
+##   cells <id> <x> <y> <w> <h> [--sketch]
+##   render <id> <out.png> [--scale N] [--sketch]
 ## Matter:
 ##   paint <id> <material|air> rect <x> <y> <w> <h>
 ##   paint <id> <material|air> line <x1> <y1> <x2> <y2> <width>
 ##   paint <id> <material|air> circle <x> <y> <r>
 ##   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
+##   paint <id> <material|air> blob <x1> <y1> <x2> <y2> <x3> <y3> ...   (smooth curve through the points)
 ##   paint <id> <material|air> fill <x> <y>
+##   sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
 ##   stamp <id> <x> <y> <file> [--scale N]
+##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+##   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
+##   roughen <id> --check   (list the room's issues, change nothing)
 ## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
@@ -27,6 +32,9 @@ extends SceneTree
 ##   delete <id>
 ## Batch:
 ##   batch <file>
+## Playtest:
+##   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
+##   play help   (the steps of a route)
 
 const MATERIAL_SET := "res://game/materials/material_set.tres"
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -37,16 +45,21 @@ const HELP := """Agent command line for levels:
 Default levels dir is res://levels. Run with no command to print this help.
 Read commands:
   world
-  room <id> [--scale N]
-  cells <id> <x> <y> <w> <h>
-  render <id> <out.png> [--scale N]
+  room <id> [--scale N] [--sketch]
+  cells <id> <x> <y> <w> <h> [--sketch]
+  render <id> <out.png> [--scale N] [--sketch]
 Matter:
   paint <id> <material|air> rect <x> <y> <w> <h>
   paint <id> <material|air> line <x1> <y1> <x2> <y2> <width>
   paint <id> <material|air> circle <x> <y> <r>
   paint <id> <material|air> poly <x1> <y1> <x2> <y2> <x3> <y3> ...
+  paint <id> <material|air> blob <x1> <y1> <x2> <y2> <x3> <y3> ...   (smooth curve through the points)
   paint <id> <material|air> fill <x> <y>
+  sketch <id> <material|smooth|air> <any paint shape>   (smooth: bedrock, edge kept as drawn)
   stamp <id> <x> <y> <file> [--scale N]
+  roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
+  roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
+  roughen <id> --check   (list the room's issues, change nothing)
 Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
@@ -60,6 +73,9 @@ Rooms:
   delete <id>
 Batch:
   batch <file>
+Playtest:
+  play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
+  play help   (the steps of a route)
 """
 
 
@@ -79,6 +95,10 @@ static func run_command(session: LevelSession, args: PackedStringArray, out: Pac
 			return _cmd_render(session, rest, out)
 		"paint":
 			return _cmd_paint(session, rest)
+		"sketch":
+			return _cmd_sketch(session, rest)
+		"roughen":
+			return _cmd_roughen(session, rest)
 		"stamp":
 			return _cmd_stamp(session, rest)
 		"add":
@@ -131,6 +151,7 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 		return "room: expected <id> [--scale N]"
 	var id := args[0]
 	var scale := 8
+	var sketch := false
 	var i := 1
 	while i < args.size():
 		if args[i] == "--scale":
@@ -138,6 +159,9 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 				return "room: missing scale"
 			scale = args[i + 1].to_int()
 			i += 2
+		elif args[i] == "--sketch":
+			sketch = true
+			i += 1
 		else:
 			return "room: unknown argument '%s'" % args[i]
 	if scale <= 0:
@@ -145,9 +169,9 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	var screens := room.screens
 	out.append("room %s screens (%d,%d,%d,%d) size %dx%d cells" % [id,
 			screens.position.x, screens.position.y, screens.size.x, screens.size.y,
@@ -157,16 +181,17 @@ static func _cmd_room(session: LevelSession, args: PackedStringArray, out: Packe
 		if _is_format_node(child):
 			out.append(_node_line(child))
 	out.append("map (%d cells per char):" % scale)
-	out.append_array(Mockup.room_map(room, img, session.world.palette,
+	out.append_array(Mockup.room_map(room, img, _shown_palette(session, sketch),
 			Rect2i(Vector2i.ZERO, img.get_size()), scale))
 	out.append("legend:")
-	out.append_array(Mockup.legend(session.world.palette))
+	out.append_array(Mockup.legend(_shown_palette(session, sketch)))
 	return ""
 
 
 static func _cmd_cells(session: LevelSession, args: PackedStringArray, out: PackedStringArray) -> String:
-	if args.size() != 5:
-		return "cells: expected <id> <x> <y> <w> <h>"
+	var sketch := args.size() == 6 and args[5] == "--sketch"
+	if args.size() != 5 and not sketch:
+		return "cells: expected <id> <x> <y> <w> <h> [--sketch]"
 	var id := args[0]
 	var x := args[1].to_int()
 	var y := args[2].to_int()
@@ -177,13 +202,13 @@ static func _cmd_cells(session: LevelSession, args: PackedStringArray, out: Pack
 		return "no room '%s'" % id
 	if w <= 0 or h <= 0 or w > 200 or h > 200:
 		return "area larger than 200x200"
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	out.append("cells %s (%d,%d) %dx%d:" % [id, x, y, w, h])
-	out.append_array(Mockup.room_map(room, img, session.world.palette, Rect2i(x, y, w, h), 1))
+	out.append_array(Mockup.room_map(room, img, _shown_palette(session, sketch), Rect2i(x, y, w, h), 1))
 	out.append("legend:")
-	out.append_array(Mockup.legend(session.world.palette))
+	out.append_array(Mockup.legend(_shown_palette(session, sketch)))
 	return ""
 
 
@@ -193,6 +218,7 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	var id := args[0]
 	var path := args[1]
 	var scale := 2
+	var sketch := false
 	var i := 2
 	while i < args.size():
 		if args[i] == "--scale":
@@ -200,6 +226,9 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 				return "render: missing scale"
 			scale = args[i + 1].to_int()
 			i += 2
+		elif args[i] == "--sketch":
+			sketch = true
+			i += 1
 		else:
 			return "render: unknown argument '%s'" % args[i]
 	if scale <= 0:
@@ -207,9 +236,9 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var img := session.matter(StringName(id))
+	var img := session.sketch(StringName(id)) if sketch else session.matter(StringName(id))
 	if img == null:
-		return "room '%s' has no matter PNG" % id
+		return "room '%s' has no %s" % [id, "sketch" if sketch else "matter PNG"]
 	var preview := Mockup.preview(room, img, scale)
 	var err := preview.save_png(ProjectSettings.globalize_path(path))
 	if err != OK:
@@ -218,6 +247,14 @@ static func _cmd_render(session: LevelSession, args: PackedStringArray, out: Pac
 	for kind: String in Mockup.KIND_COLORS:
 		out.append("%s %s" % [kind, (Mockup.KIND_COLORS[kind] as Color).to_html(false)])
 	return ""
+
+
+## The palette for maps; a sketch's also names `smooth`.
+static func _shown_palette(session: LevelSession, sketch: bool) -> Dictionary:
+	var palette: Dictionary = session.world.palette.duplicate()
+	if sketch:
+		palette[LevelSession.SMOOTH] = &"smooth"
+	return palette
 
 
 static func _cmd_paint(session: LevelSession, args: PackedStringArray) -> String:
@@ -235,44 +272,116 @@ static func _cmd_paint(session: LevelSession, args: PackedStringArray) -> String
 	if typeof(found) == TYPE_NIL:
 		return "unknown material '%s'" % material
 	var color: Color = found
-	var shape := args[2]
-	var coords := args.slice(3)
+	var err := _paint_shape(img, color, args.slice(2), "paint")
+	if err == "":
+		session.mark_changed(StringName(id))
+	return err
+
+
+static func _cmd_sketch(session: LevelSession, args: PackedStringArray) -> String:
+	if args.size() < 3:
+		return "sketch: expected <id> <material|smooth|air> <shape> ..."
+	var id := StringName(args[0])
+	if session.room(id) == null:
+		return "no room '%s'" % id
+	var color: Variant = LevelSession.SMOOTH if args[1] == "smooth" else _material_color(session.world, args[1])
+	if typeof(color) == TYPE_NIL:
+		return "unknown material '%s'" % args[1]
+	var is_new := session.sketch(id) == null
+	var err := _paint_shape(session.sketch(id, true), color, args.slice(2), "sketch")
+	if err == "":
+		session.mark_sketch_changed(id)
+	elif is_new:
+		session.drop_sketch(id)
+	return err
+
+
+## What is wrong afterwards is in session.issues, printed when the whole command or batch is done.
+static func _cmd_roughen(session: LevelSession, args: PackedStringArray) -> String:
+	if args.is_empty():
+		return "roughen: expected <id> [--force | --check]"
+	var id := StringName(args[0])
+	if args.size() == 2 and args[1] == "--check":
+		return session.check(id)
+	var force := false
+	var area := Rect2i()
+	var amount := 1.0
+	var seed := -1
+	var has_area := false
+	var tuned := false
+	var i := 1
+	while i < args.size():
+		match args[i]:
+			"--force":
+				force = true
+			"--area":
+				var n := args.slice(i + 1, i + 5)
+				if n.size() != 4 or not Array(n).all(func(t: String) -> bool: return t.is_valid_int()):
+					return "roughen: --area needs x y w h"
+				area = Rect2i(n[0].to_int(), n[1].to_int(), n[2].to_int(), n[3].to_int())
+				has_area = true
+				i += 4
+			"--amount":
+				if i + 1 >= args.size() or not args[i + 1].is_valid_float() or absf(args[i + 1].to_float() - 0.5) > 0.5:
+					return "roughen: --amount is 0 to 1"
+				amount = args[i + 1].to_float()
+				tuned = true
+				i += 1
+			"--seed":
+				if i + 1 >= args.size() or not args[i + 1].is_valid_int() or args[i + 1].to_int() < 0:
+					return "roughen: --seed is a whole number"
+				seed = args[i + 1].to_int()
+				tuned = true
+				i += 1
+			_:
+				return "roughen: unknown argument '%s'" % args[i]
+		i += 1
+	if tuned and not has_area:
+		return "roughen: --amount and --seed need --area"
+	if has_area and (area.size.x <= 0 or area.size.y <= 0):
+		return "area is outside the room"
+	return session.roughen(id, force, area, amount, seed)
+
+
+## Paints `args` = [shape, numbers...]; `cmd` names the command in errors.
+static func _paint_shape(img: Image, color: Color, args: PackedStringArray, cmd: String) -> String:
+	var shape := args[0]
+	var coords := args.slice(1)
 	var painted := Rect2i()
 	match shape:
 		"rect":
 			if coords.size() != 4:
-				return "paint: rect needs x y w h"
+				return cmd + ": rect needs x y w h"
 			painted = MatterPaint.rect(img, Rect2i(coords[0].to_int(), coords[1].to_int(),
 					coords[2].to_int(), coords[3].to_int()), color)
 		"line":
 			if coords.size() != 5:
-				return "paint: line needs x1 y1 x2 y2 width"
+				return cmd + ": line needs x1 y1 x2 y2 width"
 			painted = MatterPaint.line(img, Vector2i(coords[0].to_int(), coords[1].to_int()),
 					Vector2i(coords[2].to_int(), coords[3].to_int()), coords[4].to_int(), color)
 		"circle":
 			if coords.size() != 3:
-				return "paint: circle needs x y r"
+				return cmd + ": circle needs x y r"
 			painted = MatterPaint.circle(img, Vector2i(coords[0].to_int(), coords[1].to_int()),
 					coords[2].to_int(), color)
-		"poly":
+		"poly", "blob":
 			if coords.size() < 6 or coords.size() % 2 != 0:
-				return "paint: poly needs at least 3 x y pairs"
+				return "%s: %s needs at least 3 x y pairs" % [cmd, shape]
 			var points := PackedVector2Array()
 			for i in range(0, coords.size(), 2):
 				points.append(Vector2(coords[i].to_float(), coords[i + 1].to_float()))
-			painted = MatterPaint.poly(img, points, color)
+			painted = MatterPaint.poly(img, points, color) if shape == "poly" else MatterPaint.blob(img, points, color)
 		"fill":
 			if coords.size() != 2:
-				return "paint: fill needs x y"
+				return cmd + ": fill needs x y"
 			var start := Vector2i(coords[0].to_int(), coords[1].to_int())
 			if start.x < 0 or start.y < 0 or start.x >= img.get_width() or start.y >= img.get_height():
 				return "shape is outside the room"
 			painted = MatterPaint.fill(img, start, color)
 		_:
-			return "paint: unknown shape '%s'" % shape
+			return "%s: unknown shape '%s'" % [cmd, shape]
 	if painted.size == Vector2i.ZERO:
 		return "shape is outside the room"
-	session.mark_changed(StringName(id))
 	return ""
 
 
@@ -325,7 +434,7 @@ static func _cmd_add(session: LevelSession, args: PackedStringArray) -> String:
 	var room := session.room(StringName(id))
 	if room == null:
 		return "no room '%s'" % id
-	var node := _new_node(kind)
+	var node := _new_object(kind)
 	if node == null:
 		return "unknown kind '%s'" % kind
 	var node_name := ""
@@ -507,6 +616,44 @@ static func _cmd_batch(session: LevelSession, args: PackedStringArray, out: Pack
 	return ""
 
 
+## Plays routes and prints the report as it goes; the exit code.
+static func _play(session: LevelSession, args: PackedStringArray) -> int:
+	if args == PackedStringArray(["help"]):
+		print(Route.HELP)
+		return 0
+	var player := PlayRoutes.new(ProjectSettings.globalize_path(session.dir))
+	var trace := false
+	var refused := "" if not args.is_empty() else "expected <route file | room id | all>"
+	var i := 1
+	while i < args.size():
+		if args[i] == "--trace":
+			trace = true
+		elif args[i] == "--shots" and i + 1 < args.size():
+			player.shots = ProjectSettings.globalize_path(args[i + 1])
+			DirAccess.make_dir_recursive_absolute(player.shots)
+			i += 1
+		else:
+			refused = "unknown argument '%s'" % args[i]
+		i += 1
+	var files := player.find(args[0]) if refused == "" else PackedStringArray()
+	if refused == "" and files.is_empty():
+		refused = "no routes for '%s'" % args[0]
+	if refused != "":
+		print("REFUSED play: " + refused)
+		return 1
+	var results := player.play(files)
+	var failed := 0
+	for k in files.size():
+		failed += int(not results[k].ok)
+		print("\n".join(player.report(files[k], results[k], session)))
+		if trace:
+			print("\n".join(player.trace(results[k].path, session)))
+	for note in player.notes:
+		print("NOTE " + note)
+	print("%d routes, %d failed" % [files.size(), failed])
+	return 1 if failed else 0
+
+
 static func _exported_props(node: Node) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for prop: Dictionary in node.get_property_list():
@@ -538,8 +685,8 @@ static func _parse_assignments(node: Node, kind: String, tokens: PackedStringArr
 		var value: Variant = _parse_value(raw)
 		var expected: int = int(prop.type)
 		var actual := typeof(value)
-		if expected == TYPE_STRING_NAME and actual == TYPE_STRING:
-			value = StringName(value)
+		if expected == TYPE_STRING_NAME and actual != TYPE_STRING_NAME:  # text=1 is the word 1
+			value = StringName(value if actual == TYPE_STRING else raw)
 			actual = TYPE_STRING_NAME
 		if actual != expected:
 			return "field '%s' wants %s" % [field, type_string(expected)]
@@ -596,30 +743,13 @@ static func _kind_of(node: Node) -> String:
 	return ""
 
 
-static func _new_node(kind: String) -> Node:
-	match kind:
-		"entrance":
-			return RoomEntrance.new()
-		"word":
-			return RoomWord.new()
-		"slot":
-			return RoomSlot.new()
-		"door":
-			return RoomDoor.new()
-		"lift":
-			return RoomLift.new()
-		"crate":
-			return RoomCrate.new()
-		"spring":
-			return RoomSpring.new()
-		"light":
-			return RoomLight.new()
-		"crusher":
-			return RoomCrusher.new()
-		"grate":
-			return RoomGrate.new()
-		_:
-			return null
+## An instance of the scene of `kind`, null for an unknown kind.
+static func _new_object(kind: String) -> Node:
+	for folder: String in ["objects", "words"]:
+		var path := "res://game/%s/%s/%s.tscn" % [folder, kind, kind]
+		if ResourceLoader.exists(path):
+			return (load(path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	return null
 
 
 static func _material_color(world: WorldData, material: String) -> Variant:
@@ -661,16 +791,20 @@ func _initialize() -> void:
 		print("REFUSED world: world.tres missing or unreadable")
 		quit(1)
 		return
+	if command_args[0] == "play":
+		quit(_play(session, command_args.slice(1)))
+		return
 	var out := PackedStringArray()
 	var err := run_command(session, command_args, out)
+	out.append_array(session.issues)
 	for line in out:
 		print(line)
 	if err != "":
 		print("REFUSED " + err)
 		quit(1)
 		return
-	if READ_COMMANDS.has(command_args[0]):
-		quit(0)
+	if READ_COMMANDS.has(command_args[0]) or "--check" in command_args:
+		quit(0 if session.issues.is_empty() else 2)
 		return
 	var commit_err := session.commit()
 	if commit_err != "":
@@ -683,6 +817,7 @@ func _initialize() -> void:
 		print("ERROR " + text)
 	for text in result.warnings:
 		print("WARN " + text)
-	if result.ok():
+	var clean := result.ok() and session.issues.is_empty()
+	if clean:
 		print("OK")
-	quit(0 if result.ok() else 2)
+	quit(0 if clean else 2)

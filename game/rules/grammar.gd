@@ -7,7 +7,7 @@ const MECHANICS: Array[StringName] = [&"COYOTE", &"GRAVITY"]
 const MATTER: Array[StringName] = [&"WATER", &"ICE", &"SAND", &"ROCK", &"WOOD", &"LAVA"]
 const SOLID_MATTER: Array[StringName] = [&"ROCK", &"WOOD", &"ICE"]
 const OBJECTS: Array[StringName] = [&"DOOR", &"LIFT", &"CRATE", &"SPRING", &"WORD"]
-const OPERATORS: Array[StringName] = [&"IS", &"NEEDS", &"HAS"]
+const OPERATORS: Array[StringName] = [&"IS", &"NEED", &"HAS"]
 const NUMBERS: Array[StringName] = [&"1", &"2", &"3"]
 const DIRECTIONS: Array[StringName] = [&"UP", &"DOWN", &"LEFT", &"RIGHT"]
 const PROPERTIES: Array[StringName] = [&"SOLID", &"WEAK", &"HOT", &"COLD", &"FLOAT"]
@@ -39,7 +39,7 @@ static func fits(subject: StringName, op: StringName, value: StringName) -> bool
 	if subject in BUTTONS:
 		if op == &"IS":
 			return value in NUMBERS or value in DIRECTIONS or value in ACTIONS
-		return op == &"NEEDS" and (value == &"GROUND" or value == &"WALL" or value in MATTER or value in OBJECTS)
+		return op == &"NEED" and (value == &"GROUND" or value == &"WALL" or value in MATTER or value in OBJECTS)
 	if subject == &"COYOTE":
 		return op == &"IS" and value in NUMBERS
 	if subject == &"GRAVITY":

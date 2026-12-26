@@ -1,0 +1,12 @@
+# DOWN thrown back at its place snaps in, and the gate shuts.
+start C-02 w
+begin
+walk 120
+grab DOWN
+until still C-02/Gate
+walk 134
+throw left
+until live DOOR IS DOWN
+expect slot C-02/Down C-02/Slot
+until still C-02/Gate
+expect object C-02/Gate 464 98

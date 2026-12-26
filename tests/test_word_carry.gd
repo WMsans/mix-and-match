@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 var tree: SceneTree
@@ -26,14 +27,14 @@ func _no_links(w: Node2D) -> bool:
 func _row(ws: WordSystem, texts: Array[StringName]) -> Array[Word]:
 	var out: Array[Word] = []
 	for i in texts.size():
-		out.append(ws.add_word(texts[i], Vector2(40 + 17 * i, 92), &"r"))
+		out.append(Objects.add_word(ws, texts[i], Vector2(40 + 17 * i, 84), &"r"))
 	await Fixture.frames(tree, 30)
 	return out
 
 
 ## Throws a fresh word from `centre` with `velocity`, the way the player's throw does.
 func _throw(ws: WordSystem, text: StringName, centre: Vector2, velocity: Vector2) -> Word:
-	var w := ws.add_word(text, Vector2.ZERO, &"r")
+	var w := Objects.add_word(ws, text, Vector2.ZERO, &"r")
 	var piece := ws.grab(w, false)
 	ws.release(piece, centre, velocity)
 	return w
@@ -60,10 +61,10 @@ func test_grab_whole_group_stays_live() -> bool:
 
 func test_grab_fixed_group_pulls_one() -> bool:
 	var ws := _ws()
-	ws.add_fixed(&"JUMP", Vector2(40, 40))
-	ws.add_fixed(&"IS", Vector2(56, 40))
-	var slot := ws.add_slot(Vector2(72, 40))
-	var one := ws.add_word(&"1", Vector2(73, 41), &"r")
+	Objects.add_fixed(ws, &"JUMP", Vector2(40, 40))
+	Objects.add_fixed(ws, &"IS", Vector2(56, 40))
+	var slot := Objects.add_slot(ws, Vector2(72, 40))
+	var one := Objects.add_word(ws, &"1", Vector2(73, 41), &"r")
 	await Fixture.frames(tree, 60)
 	if slot.occupant != one:
 		return false
@@ -85,7 +86,7 @@ func test_release_restores_layout() -> bool:
 
 func test_release_into_wall_finds_space() -> bool:
 	var ws := _ws()
-	var w := ws.add_word(&"UP", Vector2(40, 92), &"r")
+	var w := Objects.add_word(ws, &"UP", Vector2(40, 84), &"r")
 	ws.release(ws.grab(w, false), Vector2(128, 110), Vector2.ZERO)
 	await Fixture.frames(tree, 1)
 	var blocked := ws.world.probe_boxes(PackedVector2Array([w.global_position]), PackedVector2Array([Vector2(Word.SIZE)]),
@@ -98,7 +99,7 @@ func test_release_into_wall_finds_space() -> bool:
 func test_thrown_word_knocks_loose() -> bool:
 	var ws := _ws()
 	var row := await _row(ws, [&"JUMP", &"IS", &"2"])
-	var up := _throw(ws, &"UP", row[2].global_position + Vector2(40, 0), Vector2(-Player.THROW_SPEED, 0))
+	var up := _throw(ws, &"UP", row[2].global_position + Vector2(40, 0), Vector2(-Fixture.THROW_SPEED, 0))
 	if not up.thrown:
 		return false
 	for i in 20:
@@ -140,28 +141,28 @@ func test_thrown_word_snaps_at_free_end() -> bool:
 	return false
 
 
-## Review Focus 3. JUMP IS 1 rests on a ledge; JUMP NEEDS GROUND hangs down from JUMP to the floor.
+## Review Focus 3. JUMP IS 1 rests on a ledge; JUMP NEED GROUND hangs down from JUMP to the floor.
 func test_grab_crossing_word() -> bool:
-	var ws := _ws(Rect2i(56, 84, 32, 4))
-	var jump := ws.add_word(&"JUMP", Vector2(40, 76), &"r")
-	var is_word := ws.add_word(&"IS", Vector2(56, 76), &"r")
-	var one := ws.add_word(&"1", Vector2(72, 76), &"r")
-	var needs := ws.add_word(&"NEEDS", Vector2(40, 84), &"r")
-	var ground := ws.add_word(&"GROUND", Vector2(40, 92), &"r")
+	var ws := _ws(Rect2i(56, 68, 32, 4))
+	var jump := Objects.add_word(ws, &"JUMP", Vector2(40, 52), &"r")
+	var is_word := Objects.add_word(ws, &"IS", Vector2(56, 52), &"r")
+	var one := Objects.add_word(ws, &"1", Vector2(72, 52), &"r")
+	var need := Objects.add_word(ws, &"NEED", Vector2(40, 68), &"r")
+	var ground := Objects.add_word(ws, &"GROUND", Vector2(40, 84), &"r")
 	await Fixture.frames(tree, 30)
 	var said := ws.rules.describe()
-	if not ("JUMP IS 1" in said and "JUMP NEEDS GROUND" in said and said.size() == 2):
+	if not ("JUMP IS 1" in said and "JUMP NEED GROUND" in said and said.size() == 2):
 		return false
 	ws.grab(jump, false)
 	return (ws.rules.describe() == PackedStringArray() and is_word.links[Word.RIGHT] == one
-			and needs.links[Word.DOWN] == ground and is_word.links[Word.LEFT] == null and needs.links[Word.UP] == null)
+			and need.links[Word.DOWN] == ground and is_word.links[Word.LEFT] == null and need.links[Word.UP] == null)
 
 
 func test_nearest_word() -> bool:
 	var ws := _ws()
-	var far := ws.add_word(&"IS", Vector2(40, 78), &"r")  # centre (48, 82)
-	var near := ws.add_word(&"UP", Vector2(40, 92), &"r")  # centre (48, 96)
-	var carried := ws.add_word(&"2", Vector2(36, 87), &"r")  # centre (44, 91), would be nearest
+	var far := Objects.add_word(ws, &"IS", Vector2(40, 62), &"r")  # centre (48, 70)
+	var near := Objects.add_word(ws, &"UP", Vector2(40, 84), &"r")  # centre (48, 92)
+	var carried := Objects.add_word(ws, &"2", Vector2(36, 79), &"r")  # centre (44, 87), would be nearest
 	ws.grab(carried, false)
-	var pos := Vector2(48, 91)
+	var pos := Vector2(48, 87)
 	return ws.nearest_word(pos, 20.0) == near and ws.nearest_word(pos, 4.0) == null and far != null

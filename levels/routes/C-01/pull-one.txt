@@ -1,0 +1,19 @@
+# Pulling 1 kills the jump; the whole floor is still walkable; putting it back brings the jump back.
+start C-01 start
+begin
+walk 136
+grab 1
+expect hands 1
+expect gone JUMP IS 1
+never area C-01 100 0 380 90
+walk 160
+jump
+expect near 160 148 5
+walk 440
+jump
+expect near 440 150 8
+walk 150
+throw left
+until live JUMP IS 1
+wait 10
+expect slot C-01/One C-01/Slot

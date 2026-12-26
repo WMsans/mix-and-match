@@ -1,0 +1,11 @@
+# The start of the game, east into C-02, and back.
+start C-01 start
+begin
+expect live JUMP IS 1
+expect live JUMP NEED GROUND
+walk 500
+expect room C-02
+expect near 20 150 4
+walk -20
+expect room C-01
+expect near 460 150 4

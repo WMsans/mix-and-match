@@ -1,0 +1,10 @@
+# Falling in the pit is no trap: float, and walk out to the west.
+start C-02 w
+begin
+walk 150
+keys right 14
+wait 180
+expect near 190 172 30
+walk 120
+until ground
+expect near 120 149 6

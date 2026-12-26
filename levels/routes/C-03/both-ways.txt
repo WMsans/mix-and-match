@@ -1,0 +1,8 @@
+# West to east and back, over everything.
+start C-03 w
+begin
+expect live COYOTE IS 1
+walk 460
+expect near 460 150 4
+walk 14
+expect near 14 150 4

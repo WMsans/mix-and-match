@@ -36,9 +36,9 @@ Schematic, not to scale. **(decided:** four rings, centre touching three, side l
 | Centre | 18 | 5 loops = 11 | 31 (incl. core) |
 | NW Water | 16 | 4 loops = 9 | 25 |
 | NE Sand | 16 | 4 loops = 9 | 25 |
-| S Fire | 16 | 4 loops = 9 (+ 4 Furnace) | 29 |
+| S Fire | 16 (18 screens) | 4 loops = 9 (10 screens) (+ 6 Furnace) | 34 |
 | Apex | — | — | 2 |
-| **World** |  |  | **112** in a 14×12 grid |
+| **World** |  |  | **117** in a 14×12 grid |
 
 Screen = 480×270 cells. Every screen is designed for several rule states (Hera's dense reuse).
 
@@ -185,3 +185,11 @@ As in Animal Well, the same rooms hold a deeper layer: `NOT` (centre secret loop
 - **Per region × word:** for each word that can reach a region, what changes here, can it soft-lock, is the change visible from where the sentence is built (or surfaced by the rules panel, [01-gdd.md §10](01-gdd.md)), and does the region still solve after every permanent transform or chemistry change (all ice melted, water frozen, all wood burned, rock collapsed, `WEAK` on `DOOR`/`CRATE`, `DIG` on powders/ice/`WEAK`, `HAS` overrides)?
 - **Per noun (the switchboard):** list every sentence about that noun in the world (e.g. all `LIFT` sentences). Any combination that can stand at once must leave every room with that noun solvable. Opposite directions cancelling (`LIFT IS UP` in one room, `LIFT IS DOWN` in another) is a designed puzzle state, never an accident. Check `X IS X` protections on matter/objects and dual-action button rebinds (`JUMP IS JUMP` + `JUMP IS <action>`).
 - **Per room:** at least one complete sentence; at least two systems in the solution; a safe entrance marker valid after homing updates the rule table; clean room-restart restoration ([01-gdd.md §5–§6](01-gdd.md)).
+
+## 9. Authoring reminders for `16×16` words
+
+Words grew from `16×8` to `16×16`. The built rooms and the region plans (`NW-01`, `NW-04`, `CL-1b`, `FURNACE`, and all `≥48c` water-homing basins) are updated; keep these checks in mind when building remaining rooms:
+
+- **Every place that homes a word in water:** `≥48c` deep (`Homing.drown_depth = 32` cells above the `16c` word top).
+- **Every vertical sentence and crossing:** words are `16c` apart downwards, so a three-word column is `48c` tall. Keep the loose word's slot at the bottom (as in `C-01`) and its bottom edge 17 to 20 cells above the floor.
+- **Every shaft, chute and drain that carries a word:** `≥16c` clear in both directions. A lip under water catches a word more easily (`C-02`).

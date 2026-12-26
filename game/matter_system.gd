@@ -6,11 +6,13 @@ extends Node
 ## A thrown word hitting terrain crumbles WEAK matter, and so does any word hitting it this fast: a fall of
 ## about 20 cells under the world's gravity (sqrt(2 * 1800 * 20) = 268), so a word set down does not.
 const IMPACT_SPEED := 265.0
+@export var impact_speed := IMPACT_SPEED
 const CRUMBLE_RADIUS := 8
+@export var crumble_radius := CRUMBLE_RADIUS
 
 ## Set before adding to the tree.
-var world: PixelWorld
-var words: WordSystem
+@export var world: PixelWorld
+@export var words: WordSystem
 var matter := MatterRules.build(RuleTable.build([]))
 
 
@@ -41,5 +43,5 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_word_hit_terrain(word: Word, point: Vector2, speed: float) -> void:
-	if word.thrown or speed >= IMPACT_SPEED:
-		world.crumble(Vector2i(point), CRUMBLE_RADIUS)
+	if word.thrown or speed >= impact_speed:
+		world.crumble(Vector2i(point), crumble_radius)

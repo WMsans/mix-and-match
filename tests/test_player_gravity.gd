@@ -2,10 +2,11 @@ extends RefCounted
 # The player under the GRAVITY sentences: standing on walls, screen-relative controls, zero G and
 # buoyancy.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 const WALL_X := 48.0  # player centre standing on the left wall (rock x 0..39), 16x8 turned
-const LEFT := ["GRAVITY IS LEFT", "JUMP IS 1", "JUMP NEEDS GROUND"] as Array[String]
+const LEFT := ["GRAVITY IS LEFT", "JUMP IS 1", "JUMP NEED GROUND"] as Array[String]
 
 var tree: SceneTree
 
@@ -14,7 +15,7 @@ var tree: SceneTree
 func _setup(lines: Array[String], paint: Callable, at: Vector2, size := Vector2i(512, 256)) -> Player:
 	var img := Fixture.image(size.x, size.y)
 	paint.call(img)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = at
 	Fixture.make(tree, img, player)
 	player.rules = Fixture.table(lines)
@@ -53,7 +54,7 @@ func test_gravity_left_walk_with_down_key() -> bool:
 	var on_wall := player.is_on_floor() and absf(player.position.x - WALL_X) <= 0.5
 	var y0 := player.position.y
 	await _hold([&"move_down"], 30)
-	return on_wall and player.position.y - y0 > 80.0 and absf(player.position.x - WALL_X) <= 0.5
+	return on_wall and player.position.y - y0 > 50.0 and absf(player.position.x - WALL_X) <= 0.5
 
 
 ## Left/right walk nothing under GRAVITY IS LEFT: they're along gravity.
@@ -79,7 +80,7 @@ func test_jump_away_from_wall() -> bool:
 func test_throw_up_is_screen_up() -> bool:
 	var img := Fixture.image(512, 256)
 	_left_wall(img)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(100, 60)
 	var world := Fixture.make(tree, img, player)
 	var ws := WordSystem.new()
@@ -94,7 +95,7 @@ func test_throw_up_is_screen_up() -> bool:
 	matter.apply(table)
 	player.rules = table
 	await Fixture.frames(tree, 30)
-	var w := ws.add_word(&"2", Vector2(42, 70), &"r")  # resting on the wall just below the player
+	var w := Objects.add_word(ws, &"2", Vector2(42, 70), &"r")  # resting on the wall just below the player
 	matter.apply(table)  # the new word falls left too
 	await Fixture.frames(tree, 30)
 	await _hold([&"grab"], 2)
@@ -135,12 +136,12 @@ func test_zero_g_push_off_drifts() -> bool:
 		and absf(player.position.x - start.x) < 1.0)
 
 
-## Ruling 17: in zero G a surface touched counts as GROUND, so JUMP NEEDS GROUND refills on reaching a wall.
+## Ruling 17: in zero G a surface touched counts as GROUND, so JUMP NEED GROUND refills on reaching a wall.
 func test_zero_g_wall_refills_ground_jump() -> bool:
 	var paint := func(img: Image) -> void:
 		img.fill_rect(Rect2i(0, 200, 512, 56), Fixture.ROCK)
 		img.fill_rect(Rect2i(0, 0, 512, 40), Fixture.ROCK)
-	var player := await _setup(["JUMP IS 1", "JUMP NEEDS GROUND"], paint, Vector2(240, 192))
+	var player := await _setup(["JUMP IS 1", "JUMP NEED GROUND"], paint, Vector2(240, 192))
 	await _hold([&"jump"], 2)
 	var spent := player.jump_state.charges == 0
 	await Fixture.frames(tree, 120)  # drifts up to the ceiling at row 40
@@ -180,10 +181,10 @@ func _pool_with_bank(img: Image) -> void:
 
 
 ## Swimming bypass prevention: entering deep water clears GROUND-only jump charges so JUMP cannot
-## fire while submerged (or on buoyancy rebound) unless the button NEEDS that liquid (or has no NEEDS).
+## fire while submerged (or on buoyancy rebound) unless the button NEED that liquid (or has no NEED).
 func test_no_jump_while_floating_in_water() -> bool:
 	var player := await _setup(
-		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], _pool_with_bank, Vector2(60, 88))
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEED GROUND"], _pool_with_bank, Vector2(60, 88))
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	var refilled := player.is_on_floor() and player.jump_state.charges == 2
 	await _hold([&"move_right"], 45)
@@ -203,14 +204,14 @@ func test_no_plunge_rebound_jump_in_water() -> bool:
 		img.fill_rect(Rect2i(300, 40, 8, 200), Fixture.ROCK)
 		img.fill_rect(Rect2i(100, 100, 200, 140), Fixture.WATER)
 	var player := await _setup(
-		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], paint, Vector2(70, 32))
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEED GROUND"], paint, Vector2(70, 32))
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	var refilled := player.is_on_floor() and player.jump_state.charges == 2
 	await _hold([&"move_right"], 20)
 	var entered_water := false
 	var min_y := 999.0
 	for i in 90:
-		if player.get_submerged_fraction() >= Player.SWIM_DEPTH:
+		if player.get_submerged_fraction() >= player.swim_depth:
 			entered_water = true
 		if entered_water:
 			Input.action_press(&"jump")
@@ -243,7 +244,7 @@ func test_walk_up_ramp_out_of_water_refills_jump() -> bool:
 		for dy in 40:
 			img.fill_rect(Rect2i(100, 100 + dy, dy + 1, 1), Fixture.ROCK)
 	var player := await _setup(
-		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEEDS GROUND"], paint, Vector2(200, 80))
+		["GRAVITY IS DOWN", "JUMP IS 2", "JUMP NEED GROUND"], paint, Vector2(200, 80))
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	await Fixture.frames(tree, 120)
 	var empty_in_water := player.is_in_liquid() and player.jump_state.charges == 0
@@ -251,10 +252,10 @@ func test_walk_up_ramp_out_of_water_refills_jump() -> bool:
 	return empty_in_water and not player.is_in_liquid() and player.is_on_floor() and player.jump_state.charges == 2
 
 
-## JUMP NEEDS WATER both refills charges in water and permits jumping while submerged.
+## JUMP NEED WATER both refills charges in water and permits jumping while submerged.
 func test_jump_in_water_with_needs_water() -> bool:
 	var player := await _setup(
-		["GRAVITY IS DOWN", "JUMP IS 1", "JUMP NEEDS WATER"], _pool, Vector2(200, 80))
+		["GRAVITY IS DOWN", "JUMP IS 1", "JUMP NEED WATER"], _pool, Vector2(200, 80))
 	player.get_world_node().set_matter_rules(player.matter.materials)
 	await Fixture.frames(tree, 120)
 	var floating := player.is_in_liquid() and player.jump_state.charges == 1
@@ -263,7 +264,7 @@ func test_jump_in_water_with_needs_water() -> bool:
 	return floating and player.position.y < y0 - 20.0
 
 
-## Without any NEEDS sentence (second-layer flight), jumping in water still fires.
+## Without any NEED sentence (second-layer flight), jumping in water still fires.
 func test_jump_in_water_without_needs() -> bool:
 	var player := await _setup(["GRAVITY IS DOWN", "JUMP IS 1"], _pool, Vector2(200, 80))
 	player.get_world_node().set_matter_rules(player.matter.materials)
@@ -278,7 +279,7 @@ func test_jump_in_water_without_needs() -> bool:
 func test_freeze_around_player_pushes_out() -> bool:
 	var img := Fixture.image(512, 256)
 	_pool(img)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(200, 80)
 	var world := Fixture.make(tree, img, player)
 	var ws := WordSystem.new()

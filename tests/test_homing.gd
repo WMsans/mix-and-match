@@ -1,14 +1,15 @@
 extends RefCounted
 # Lost words (in lava, deep water, buried, out of the world) fade out and come back at their home.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/world_fixture.gd")
 
 const W := 320
 const H := 256
 const FLOOR_Y := 232
 ## Home of the test words: resting on the floor, top-left.
-const HOME := Vector2(40, FLOOR_Y - 8)
-const HOME_CENTRE := Vector2(48, FLOOR_Y - 4)
+const HOME := Vector2(40, FLOOR_Y - 16)
+const HOME_CENTRE := Vector2(48, FLOOR_Y - 8)
 
 var tree: SceneTree
 var world: PixelWorld
@@ -35,7 +36,7 @@ func _setup(paint: Callable = Callable()) -> void:
 
 ## A word at `top_left` whose home is HOME.
 func _word(text: StringName, top_left: Vector2) -> Word:
-	var w := words.add_word(text, top_left, &"A")
+	var w := Objects.add_word(words, text, top_left, &"A")
 	w.home_pos = Vector2i(HOME)
 	return w
 
@@ -53,14 +54,14 @@ func _pool(img: Image, material: Color, depth: int) -> void:
 
 func test_lava_homes_now() -> bool:
 	_setup(func(img: Image) -> void: _pool(img, Fixture.LAVA, 32))
-	var w := _word(&"UP", Vector2(130, FLOOR_Y - 32 - 8))
+	var w := _word(&"UP", Vector2(130, FLOOR_Y - 32 - 16))
 	await Fixture.frames(tree, 30)
 	return _home(w)
 
 
 func test_deep_water_homes_after_two_seconds() -> bool:
-	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 48))
-	var w := _word(&"UP", Vector2(130, FLOOR_Y - 8))
+	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 56))
+	var w := _word(&"UP", Vector2(130, FLOOR_Y - 16))
 	await Fixture.frames(tree, 90)  # 1.5 s
 	var early := _home(w)
 	await Fixture.frames(tree, 66)  # 2.6 s
@@ -69,14 +70,14 @@ func test_deep_water_homes_after_two_seconds() -> bool:
 
 func test_shallow_water_stays() -> bool:
 	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 16))
-	var w := _word(&"UP", Vector2(130, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(130, FLOOR_Y - 16))
 	await Fixture.frames(tree, 240)
-	return not _home(w) and w.global_position.distance_to(Vector2(138, FLOOR_Y - 4)) < 6.0
+	return not _home(w) and w.global_position.distance_to(Vector2(138, FLOOR_Y - 8)) < 6.0
 
 
 func test_buried_homes() -> bool:
 	_setup(func(img: Image) -> void: img.fill_rect(Rect2i(100, FLOOR_Y - 40, 80, 40), Fixture.SAND))
-	var w := _word(&"UP", Vector2(130, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(130, FLOOR_Y - 16))
 	await Fixture.frames(tree, 30)
 	var early := _home(w)
 	await Fixture.frames(tree, 150)  # 3 s
@@ -93,10 +94,10 @@ func test_out_of_world_homes() -> bool:
 
 func test_home_reforms_sentence() -> bool:
 	_setup()
-	words.add_fixed(&"LIFT", Vector2(40, 60))
-	words.add_fixed(&"IS", Vector2(56, 60))
-	words.add_slot(Vector2(72, 60))
-	var up := words.add_word(&"UP", Vector2(250, 200), &"A")
+	Objects.add_fixed(words, &"LIFT", Vector2(40, 60))
+	Objects.add_fixed(words, &"IS", Vector2(56, 60))
+	Objects.add_slot(words, Vector2(72, 60))
+	var up := Objects.add_word(words, &"UP", Vector2(250, 200), &"A")
 	up.home_pos = Vector2i(72, 60)
 	await Fixture.frames(tree, 5)
 	var before := words.rules.describe().has("LIFT IS UP")
@@ -107,9 +108,9 @@ func test_home_reforms_sentence() -> bool:
 
 func test_occupied_home_displaces_other() -> bool:
 	_setup()
-	var other := words.add_word(&"ROCK", HOME, &"A")
+	var other := Objects.add_word(words, &"ROCK", HOME, &"A")
 	await Fixture.frames(tree, 30)
-	var w := _word(&"UP", Vector2(250, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
 	await Fixture.frames(tree, 30)
 	homing.send_home(w)
 	await Fixture.frames(tree, 36)
@@ -123,7 +124,7 @@ func test_home_under_lava_stays() -> bool:
 		img.fill_rect(Rect2i(16, FLOOR_Y - 40, 4, 40), Fixture.ROCK)
 		img.fill_rect(Rect2i(80, FLOOR_Y - 40, 4, 40), Fixture.ROCK)
 		img.fill_rect(Rect2i(20, FLOOR_Y - 32, 60, 32), Fixture.LAVA))
-	var w := _word(&"UP", Vector2(250, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
 	await Fixture.frames(tree, 10)
 	homing.send_home(w)
 	await Fixture.frames(tree, 36)
@@ -134,10 +135,10 @@ func test_home_under_lava_stays() -> bool:
 
 func test_slotted_and_anchored_safe() -> bool:
 	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 64))
-	var slot := words.add_slot(Vector2(120, FLOOR_Y - 8))
-	var slotted := _word(&"UP", Vector2(121, FLOOR_Y - 7))
-	words.add_fixed(&"LIFT", Vector2(150, FLOOR_Y - 8))
-	var linked := _word(&"IS", Vector2(166, FLOOR_Y - 8))
+	var slot := Objects.add_slot(words, Vector2(120, FLOOR_Y - 16))
+	var slotted := _word(&"UP", Vector2(121, FLOOR_Y - 15))
+	Objects.add_fixed(words, &"LIFT", Vector2(150, FLOOR_Y - 16))
+	var linked := _word(&"IS", Vector2(166, FLOOR_Y - 16))
 	await Fixture.frames(tree, 30)
 	if slot.occupant != slotted or not linked.links[Word.LEFT] is FixedWord:
 		return false
@@ -147,7 +148,7 @@ func test_slotted_and_anchored_safe() -> bool:
 
 func test_is_homing_during_fade() -> bool:
 	_setup()
-	var w := _word(&"UP", Vector2(250, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
 	await Fixture.frames(tree, 10)
 	var before := homing.is_homing(w)
 	homing.send_home(w)
@@ -160,7 +161,7 @@ func test_is_homing_during_fade() -> bool:
 
 func test_grabbed_mid_fade_is_left_alone() -> bool:
 	_setup()
-	var w := _word(&"UP", Vector2(250, FLOOR_Y - 8))
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
 	await Fixture.frames(tree, 10)
 	homing.send_home(w)
 	await Fixture.frames(tree, 3)
@@ -181,8 +182,8 @@ func test_out_of_world_homes_with_room_rect() -> bool:
 
 func test_freed_mid_fade_leaves_others_homing() -> bool:
 	_setup()
-	var gone := _word(&"UP", Vector2(250, FLOOR_Y - 8))
-	var other := _word(&"IS", Vector2(280, FLOOR_Y - 8))
+	var gone := _word(&"UP", Vector2(250, FLOOR_Y - 16))
+	var other := _word(&"IS", Vector2(280, FLOOR_Y - 16))
 	await Fixture.frames(tree, 10)
 	homing.send_home(gone)
 	homing.send_home(other)

@@ -1,0 +1,28 @@
+# Up by the piston, push the stopper into the chute: it lands on the bracket as a step, for good. Down, and up again by it.
+start C-04 w
+begin
+walk 209
+jump 219
+keys jump 5
+grab DOWN
+until room C-05
+until still C-04/Piston
+throw left
+keys right 100
+until still C-05/Stopper
+until ground
+wait 30
+expect object C-05/Stopper 278 310
+shot pushed
+walk 313
+until ground
+wait 20
+expect room C-04
+expect near 313 84 5
+jump 292
+expect near 290 40 6
+jump 262
+until ground
+walk 262
+expect room C-05
+expect near 262 266 6

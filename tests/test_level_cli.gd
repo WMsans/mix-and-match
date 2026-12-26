@@ -153,7 +153,7 @@ func test_set_wrong_type_refused() -> bool:
 		return false
 	var err := run(session, ["set", "B", "Box", "size=12"], out)
 	var ok := expect(err, "field 'size' wants Vector2i", "wrong type refusal")
-	ok = ok and expect(session.room(&"B").get_node("Box").size, Vector2i.ZERO, "size unchanged")
+	ok = ok and expect(session.room(&"B").get_node("Box").size, Vector2i(16, 16), "size unchanged")
 	err = run(session, ["set", "B", "Box", "nope=1"], out)
 	ok = ok and expect(err, "unknown field 'nope' on crate", "unknown field refusal")
 	return ok
@@ -282,3 +282,10 @@ func test_add_crusher_and_grate() -> bool:
 	run(reopened, ["room", "B"], out)
 	var text := "\n".join(out)
 	return ok and expect(text.contains("crusher (10,20)") and text.contains("grate (40,10)"), true, "listing: " + text)
+
+
+func test_number_words() -> bool:
+	Fixture.write_valid("user://lv/number_word")
+	var session := LevelSession.open("user://lv/number_word")
+	return (expect(run(session, ["add", "A", "word", "30", "10", "text=1", "--name", "One"], PackedStringArray()), "", "add")
+		and expect(session.room(&"A").get_node("One").text, &"1", "its text"))

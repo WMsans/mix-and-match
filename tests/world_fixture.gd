@@ -10,6 +10,15 @@ const LAVA := Color8(224, 64, 16)
 const WOOD := Color8(140, 88, 40)
 
 
+## As the World node in main.tscn and the player have them.
+const GRAVITY := 1800.0
+const THROW_SPEED := 460.0
+
+
+static func player() -> Player:
+	return load("res://game/player/player.tscn").instantiate()
+
+
 static func image(w: int, h: int) -> Image:
 	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 
@@ -24,7 +33,7 @@ static func make(tree: SceneTree, img: Image, follow: Node2D, threads: int = -1)
 	world.arena_palette = {ROCK: &"rock", BEDROCK: &"bedrock", SAND: &"sand", WATER: &"water", ICE: &"ice", LAVA: &"lava", WOOD: &"wood"}
 	world.arena_border = &"bedrock"
 	world.lighting_enabled = false
-	world.body_gravity = Player.GRAVITY
+	world.body_gravity = GRAVITY
 	world.follow_target = follow.get_path()
 	tree.root.add_child(world)
 	return world

@@ -5,9 +5,9 @@ extends RefCounted
 var charges := 0
 
 
-## Refills to the rule's count when it has no needs or one of them is touched; never above the count.
+## Refills to the rule's count when it has no NEED or one of its NEEDs is touched; never above the count.
 func refill(rules: ButtonRules, touching: Array[StringName]) -> void:
-	if not rules.has_needs or rules.needs.any(func(n: StringName) -> bool: return n in touching):
+	if not rules.has_need or rules.need.any(func(n: StringName) -> bool: return n in touching):
 		charges = rules.charges
 	charges = mini(charges, rules.charges)
 

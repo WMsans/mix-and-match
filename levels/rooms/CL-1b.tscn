@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_j5fhm"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_q1as3"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_5sv1i"]
+
+[node name="CL-1b" type="Node2D" unique_id=1998748496]
+script = ExtResource("1_j5fhm")
+screens = Rect2i(5, 4, 1, 1)
+
+[node name="in" parent="." unique_id=135015722 instance=ExtResource("2_q1as3")]
+position = Vector2(240, 216)
+
+[node name="LiftH" parent="." unique_id=1389772189 instance=ExtResource("3_5sv1i")]
+position = Vector2(200, 108)
+text = &"LIFT"
+anchored = true
+
+[node name="IsH" parent="." unique_id=223097204 instance=ExtResource("3_5sv1i")]
+position = Vector2(216, 108)
+text = &"IS"
+anchored = true
+
+[node name="LiftV" parent="." unique_id=57503693 instance=ExtResource("3_5sv1i")]
+position = Vector2(232, 76)
+text = &"LIFT"
+anchored = true
+
+[node name="IsV" parent="." unique_id=1949386744 instance=ExtResource("3_5sv1i")]
+position = Vector2(232, 92)
+text = &"IS"
+anchored = true
+
+[node name="Down" parent="." unique_id=469204755 instance=ExtResource("3_5sv1i")]
+position = Vector2(232, 108)
+text = &"DOWN"
+anchored = true

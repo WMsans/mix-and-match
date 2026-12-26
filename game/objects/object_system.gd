@@ -1,8 +1,8 @@
 class_name ObjectSystem
 extends Node
 ## Runs the room objects on the world's body tick: doors and lifts slide, eased, along their axis,
-## carrying what rides on them and pushing what is in their way; springs emit. Grates and crushers are
-## placed and drawn here.
+## carrying what rides on them and pushing what is in their way; springs emit. The objects are the scenes in
+## game/objects, placed in the rooms and taken over with `adopt`.
 
 signal player_crushed
 
@@ -11,15 +11,17 @@ const SCAN := 540
 ## PixelWorld's largest query box side (MAX_QUERY_BOX in the engine).
 const QUERY_MAX := 64
 ## The player's run speed factor while pushing a moving crate.
-const PUSH_SCALE := 0.65
+@export var push_scale := 0.65
+## A thrown word hitting a WEAK crate this fast breaks it.
+@export var break_speed := MatterSystem.IMPACT_SPEED
 ## A spring's cell, then its neighbours: where it places its cells.
 const AROUND: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1),
 		Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1)]
 
 ## Set before adding to the tree.
-var world: PixelWorld
-var words: WordSystem
-var player: Player
+@export var world: PixelWorld
+@export var words: WordSystem
+@export var player: Player
 ## Only objects of this room run; &"" = every object runs (tests).
 var current_room := &""
 ## The current room's cells: only crates whose centre is in it run (a crate can be shoved into another
@@ -28,7 +30,8 @@ var room_rect := Rect2i()
 
 var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
-var _springs: Array[Spring] = []
+var _all_crates: Array[Crate] = []
+var _springs: Array[RoomSpring] = []
 var _crushers: Array[Rect2i] = []
 var _grates: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
@@ -43,71 +46,70 @@ func _ready() -> void:
 	world.bodies_stepped.connect(_tick)
 
 
-## Fills `rect` (world cells) with the kind's material.
-func add_slider(kind: StringName, rect: Rect2i, axis: RoomObject.Axis, bolted: bool, track: Vector2i, room: StringName) -> ObjectSlider:
-	var s := ObjectSlider.new()
-	s.kind = kind
-	s.material = StringName(String(kind).to_lower())
-	s.rect = rect
-	s.home = rect.position
-	s.axis = axis
-	s.bolted = bolted
-	s.track = track
+## Takes over an object placed in the tree as part of `room`, at its place in the world. Others (lights) are
+## left alone.
+func adopt(node: RoomObject, room: StringName) -> void:
+	if node is RoomDoor or node is RoomLift:
+		_adopt_slider(node, room)
+	elif node is RoomCrate:
+		_adopt_crate(node, room)
+	elif node is RoomSpring:
+		_adopt_spring(node, room)
+	elif node is RoomCrusher:
+		_crushers.append(_rect_of(node))
+	elif node is RoomGrate:
+		_grates.append(_rect_of(node))
+		world.add_static_box(_rect_of(node), Vector2i(0, 1) if node.drop else Vector2i.ZERO)
+
+
+static func _rect_of(node: RoomObject) -> Rect2i:
+	return Rect2i(Vector2i(node.global_position), node.size)
+
+
+## Fills its rect with its material. `node` is a RoomDoor or a RoomLift.
+func _adopt_slider(node: RoomObject, room: StringName) -> void:
+	var s: ObjectSlider = node.slider
+	s.rect = _rect_of(node)
+	s.home = s.rect.position
+	s.axis = node.axis
+	s.bolted = node.bolted
+	s.track = node.track
 	s.room = room
-	world.fill_rect(rect, s.material)
+	world.fill_rect(s.rect, s.material)
 	if not _mat_ids.has(s.material):
-		_mat_ids[s.material] = world.get_cells(Rect2i(rect.position, Vector2i.ONE)).decode_u16(0)
+		_mat_ids[s.material] = world.get_cells(Rect2i(s.rect.position, Vector2i.ONE)).decode_u16(0)
 	_sliders.append(s)
-	return s
 
 
 func sliders() -> Array[ObjectSlider]:
 	return _sliders
 
 
-## Crates added so far (not counting re-creations); the next one's id.
-var crates_built := 0
-
-
-## A crate of `matter` filling `rect` (world cells), a child of this node. `id` is given only when
-## re-creating a crate that was freed.
-func add_crate(rect: Rect2i, matter: StringName, room: StringName, id := -1) -> Crate:
-	var c := Crate.new(matter, rect.size, room)
-	if id < 0:
-		id = crates_built
-		crates_built += 1
-	c.id = id
-	c.position = Vector2(rect.position) + Vector2(rect.size) / 2.0
-	_style(c)
-	add_child(c)
+func _adopt_crate(node: RoomCrate, room: StringName) -> void:
+	var c := node.body
+	c.id = _all_crates.size()
+	c.room = room
+	c.holder = node
 	c.hit.connect(_on_crate_hit.bind(c))
+	_all_crates.append(c)
+	_style(c)
 	_crates.append(c)
-	return c
 
 
+## Every crate by id, the ones out of the world included.
+func all_crates() -> Array[Crate]:
+	return _all_crates
+
+
+## The crates in the world.
 func crates() -> Array[Crate]:
 	return _crates
 
 
-## A spring at `cell` (world) emitting `rate` cells/s of `emits`.
-func add_spring(cell: Vector2i, emits: StringName, rate: float, room: StringName) -> Spring:
-	var sp := Spring.new()
-	sp.cell = cell
-	sp.emits = emits
-	sp.rate = rate
-	sp.room = room
-	_springs.append(sp)
-	return sp
-
-
-## A crusher over `rect` (world cells), drawn as a row of teeth along its bottom.
-func add_crusher(rect: Rect2i, _room: StringName) -> void:
-	_crushers.append(rect)
-	_drawn(rect, func(n: Node2D) -> void:
-		n.draw_rect(Rect2(Vector2.ZERO, rect.size), Color(0.35, 0.35, 0.4))
-		for x in range(0, rect.size.x, 4):
-			n.draw_colored_polygon(PackedVector2Array([Vector2(x, rect.size.y - 3), Vector2(x + 4, rect.size.y - 3),
-					Vector2(x + 2, rect.size.y)]), Color(0.85, 0.85, 0.9)))
+func _adopt_spring(node: RoomSpring, room: StringName) -> void:
+	node.cell = Vector2i(node.global_position)
+	node.room = room
+	_springs.append(node)
 
 
 func crushers() -> Array[Rect2i]:
@@ -116,24 +118,6 @@ func crushers() -> Array[Rect2i]:
 
 func grates() -> Array[Rect2i]:
 	return _grates
-
-
-## A grate over `rect` (world cells): bodies meet it, matter passes; a `drop` grate lets bodies fall through.
-func add_grate(rect: Rect2i, drop: bool, _room: StringName) -> void:
-	_grates.append(rect)
-	world.add_static_box(rect, Vector2i(0, 1) if drop else Vector2i.ZERO)
-	_drawn(rect, func(n: Node2D) -> void:
-		var c := Color(0.75, 0.75, 0.8)
-		n.draw_rect(Rect2(Vector2.ZERO, rect.size), c, false, 1.0)
-		n.draw_multiline(RoomGrate.hatch(rect.size), c))
-
-
-## A Node2D child at `rect`'s top-left drawn by `paint(node)`.
-func _drawn(rect: Rect2i, paint: Callable) -> void:
-	var n := Node2D.new()
-	n.position = Vector2(rect.position)
-	n.draw.connect(paint.bind(n))
-	add_child(n)
 
 
 ## Enters room `id` over `rect`: only its objects run, and its crates dissolve at once if the rules say so.
@@ -150,7 +134,7 @@ func touched_nouns(box: Rect2) -> Array[StringName]:
 		if box.intersects(Rect2(c.rect())):
 			out.append(&"CRATE")
 			break
-	for sp: Spring in _springs:
+	for sp: RoomSpring in _springs:
 		if box.intersects(Rect2(Vector2(sp.cell) - Vector2(4, 4), Vector2(8, 8))):
 			out.append(&"SPRING")
 			break
@@ -186,7 +170,7 @@ func bodies() -> Array[PixelRigidBody]:
 func _tick() -> void:
 	var delta := get_physics_process_delta_time()
 	for s in _sliders:
-		if s.gone or (current_room != &"" and s.room != current_room):
+		if s.gone or (current_room != &"" and not s.runs_in(current_room, room_rect)):
 			continue
 		if not _has_cells(s):
 			s.gone = true
@@ -201,7 +185,7 @@ func _tick() -> void:
 ## one a tick in the air of its 8 neighbours (so a rate over 60/s gushes); its own matter, or the SPRING IS
 ## <matter> targets in turn. A blocked cell, or no air left around it, stops it, keeping at most one cell owed.
 func _run_springs(delta: float) -> void:
-	for sp: Spring in _springs:
+	for sp: RoomSpring in _springs:
 		if current_room != &"" and sp.room != current_room:
 			continue
 		sp.pending += sp.rate * delta
@@ -229,8 +213,8 @@ func _style(c: Crate) -> void:
 
 ## Every tick, for the crates in the current room: break the marked ones, then style, heat or dissolve each.
 func _run_crates() -> void:
-	for c in _breaks:  # untyped: a crate freed since it was marked would error on a typed loop variable
-		if is_instance_valid(c) and c in _crates:
+	for c in _breaks:
+		if c in _crates:
 			_break(c)
 	_breaks.clear()
 	var temperature := MatterRules.HOT_TEMP if _rules.crate_hot else MatterRules.COLD_TEMP
@@ -247,9 +231,28 @@ func _run_crates() -> void:
 			world.set_temperature_rect(c.rect().grow(1), temperature)
 
 
+## Takes a broken or dissolved crate out of the world. It is kept: a room restart puts it back.
 func remove_crate(c: Crate) -> void:
 	_crates.erase(c)
-	c.free()
+	c.holder.remove_child(c)
+
+
+## Puts `c` at rest with its centre at `centre`, back in the world if it was taken out.
+func put_crate(c: Crate, centre: Vector2) -> void:
+	if not c in _crates:
+		c.holder.add_child(c)
+		c.paused = false
+		_style(c)
+		_crates.append(c)
+	c.teleport(centre)
+	c.linear_velocity = Vector2.ZERO
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for c in _all_crates:
+			if not c.get_parent():
+				c.free()  # out of the tree, so nothing else frees it
 
 
 ## Breaks into its HAS matter, or into a puff of its own colour.
@@ -276,11 +279,11 @@ func _fill(rect: Rect2i, matter: Array[StringName]) -> void:
 
 
 func _on_crate_hit(other: Object, _point: Vector2, _normal: Vector2, speed: float, c: Crate) -> void:
-	if other is Word and other.thrown and speed >= MatterSystem.IMPACT_SPEED:
+	if other is Word and other.thrown and speed >= break_speed:
 		break_crate(c)
 
 
-## Walking into a crate that is moving slows the player to PUSH_SCALE.
+## Walking into a crate that is moving slows the player to push_scale.
 func _slow_pushing_player() -> void:
 	if player == null:
 		return
@@ -296,7 +299,7 @@ func _slow_pushing_player() -> void:
 	box.position += axis * walk
 	for c: Crate in _crates:
 		if box.intersects(Rect2(c.rect())) and c.linear_velocity.length() > 1.0:
-			player.run_scale = PUSH_SCALE
+			player.run_scale = push_scale
 			return
 
 
@@ -313,7 +316,7 @@ func _slide(s: ObjectSlider, delta: float) -> void:
 	elif s.speed == 0.0:
 		s.target = s.offset() + net * _clear_ahead(s, net)
 	var left := (s.target - s.offset()) * net
-	s.speed = ObjectSlider.next_speed(absf(s.speed), left - s.fraction, delta) * net
+	s.speed = ObjectSlider.next_speed(absf(s.speed), left - s.fraction, delta, s.top_speed, s.accel) * net
 	s.fraction = minf(s.fraction + absf(s.speed) * delta, maxi(left, 0))
 	var step := s.step(net)
 	var grown := s.rect.grow_individual(1, 0, 1, 0) if s.axis == RoomObject.Axis.H else s.rect.grow_individual(0, 1, 0, 1)
@@ -330,7 +333,8 @@ func _slide(s: ObjectSlider, delta: float) -> void:
 ## they run into, down the chain), those
 ## resting on its top (the side away from the floor) ride along; either kind moves only where it fits
 ## among the cells. False, nothing moved, when a word in its way has no room (it never pins a word into
-## terrain) or its cells can't move. A player with no room is crushed and the step goes on.
+## terrain) or its cells can't move. A player with no room is crushed and the step goes on, unless it rides on top and a
+## nudge sideways makes room.
 func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	var ahead := _side(s.rect, step)
 	var top := _side(s.rect, -_floor) if _floor != Vector2i.ZERO else Rect2()
@@ -360,6 +364,8 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 			riders.append(b)
 	var blocked := _blocked(pushed, step)
 	for j in pushed.size():
+		if blocked[j] and pushed[j] == player and step == -_floor and _nudge(player, step):
+			blocked[j] = 0
 		if blocked[j] and pushed[j] != player:
 			return false
 	if not world.move_cells(grown, s.material, step):
@@ -375,6 +381,28 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		if not blocked[j]:
 			riders[j].teleport(riders[j].global_position + Vector2(step))
 	return true
+
+
+## A rider with only part of its box over the slider's edge meets the rim of the shaft: moves it sideways, by
+## less than its own width, to where `step` fits. False, not moved, when nothing does.
+func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
+	var box := _box(b)
+	var across := Vector2(step.y, step.x).abs()
+	var centres := PackedVector2Array()
+	var ends := PackedVector2Array()
+	var sizes := PackedVector2Array()
+	for k in range(1, int(box.size.dot(across))):
+		for side: int in [-k, k]:
+			centres.append(box.get_center() + across * side)
+			ends.append(box.get_center() + across * side + Vector2(step))
+			sizes.append(box.size)
+	var blocked := world.probe_boxes(centres, sizes, PixelWorld.RAY_SOLID)
+	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]  # knows a one-way grate
+	for i in blocked.size():
+		if blocked[i] == 0 and stopped[i] == 0:
+			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
+			return true
+	return false
 
 
 ## Moves pushed body `b` by `step`, ahead of `rect` (the slider, already moved). The slider's collider

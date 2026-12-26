@@ -39,8 +39,8 @@ func test_vertical_sentence() -> bool:
 
 
 func test_crossing() -> bool:
-	var s := _parse(["JUMP", "IS", "1", "NEEDS", "GROUND"], [1, 2, -1, -1, -1], [3, -1, -1, 4, -1])
-	if _texts(s) != ["JUMP IS 1", "JUMP NEEDS GROUND"]:
+	var s := _parse(["JUMP", "IS", "1", "NEED", "GROUND"], [1, 2, -1, -1, -1], [3, -1, -1, 4, -1])
+	if _texts(s) != ["JUMP IS 1", "JUMP NEED GROUND"]:
 		printerr("crossing: ", _texts(s))
 		return false
 	return s[0].tiles.has(0) and s[1].tiles.has(0) and s[0].live and s[1].live
@@ -79,7 +79,7 @@ func test_unlinked_words() -> bool:
 
 func test_order_horizontal_before_vertical_by_start() -> bool:
 	# tile 0 starts a horizontal and a vertical run; the horizontal one is listed first.
-	var s := _parse(["JUMP", "IS", "1", "NEEDS", "GROUND"], [1, 2, -1, -1, -1], [3, -1, -1, 4, -1])
+	var s := _parse(["JUMP", "IS", "1", "NEED", "GROUND"], [1, 2, -1, -1, -1], [3, -1, -1, 4, -1])
 	return s[0].tiles == PackedInt32Array([0, 1, 2]) and s[1].tiles == PackedInt32Array([0, 3, 4])
 
 

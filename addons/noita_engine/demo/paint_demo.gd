@@ -88,10 +88,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		world.spawn_particles(&"water", get_global_mouse_position(), Vector2(0, -200), 40, 0.6)
 		return
 	if key.physical_keycode == KEY_C:
-		add_body(texture_box(12, 12, Color(0.55, 0.35, 0.18)), &"wood", get_global_mouse_position())
+		add_body(TexturesUtil.box(12, 12, &"oak_planks"), &"wood", get_global_mouse_position())
 		return
 	if key.physical_keycode == KEY_B:
-		add_body(texture_disc(14, Color(0.45, 0.45, 0.48)), &"rock", get_global_mouse_position(), PixelRigidBody.SHAPE_CIRCLE)
+		add_body(TexturesUtil.disc(14, &"stone_generic"), &"rock", get_global_mouse_position(), PixelRigidBody.SHAPE_CIRCLE)
 		return
 	var index := _material_index(key.physical_keycode)
 	if index >= 0:
@@ -107,28 +107,6 @@ func add_body(texture: Texture2D, material: StringName, at: Vector2, shape: int 
 	add_child(body)
 	return body
 
-
-func texture_box(w: int, h: int, colour: Color) -> ImageTexture:
-	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	image.fill(colour)
-	for x: int in w:
-		image.set_pixel(x, 0, colour.darkened(0.3))
-		image.set_pixel(x, h - 1, colour.darkened(0.3))
-	for y: int in h:
-		image.set_pixel(0, y, colour.darkened(0.3))
-		image.set_pixel(w - 1, y, colour.darkened(0.3))
-	return ImageTexture.create_from_image(image)
-
-
-func texture_disc(diameter: int, colour: Color) -> ImageTexture:
-	var image := Image.create(diameter, diameter, false, Image.FORMAT_RGBA8)
-	var r := diameter / 2.0
-	for y: int in diameter:
-		for x: int in diameter:
-			var dx := x + 0.5 - r
-			var dy := y + 0.5 - r
-			image.set_pixel(x, y, colour.lightened(0.15 * float(x < r)) if dx * dx + dy * dy <= r * r else Color(0, 0, 0, 0))
-	return ImageTexture.create_from_image(image)
 
 
 func _material_index(keycode: Key) -> int:

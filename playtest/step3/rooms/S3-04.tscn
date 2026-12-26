@@ -1,35 +1,30 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_d5u6a"]
-[ext_resource type="Script" path="res://addons/mm_level/room_word.gd" id="2_uapus"]
-[ext_resource type="Script" path="res://addons/mm_level/room_slot.gd" id="3_y3qyh"]
-[ext_resource type="Script" path="res://addons/mm_level/room_entrance.gd" id="4_uapus"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_uapus"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_y3qyh"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="4_uapus"]
 
 [node name="S3-04" type="Node2D" unique_id=1983815045]
 script = ExtResource("1_d5u6a")
 screens = Rect2i(3, 0, 1, 1)
 
-[node name="S100_0_WATER" type="Node2D" parent="." unique_id=593751362]
-position = Vector2(60, 100)
-script = ExtResource("2_uapus")
+[node name="S100_0_WATER" parent="." unique_id=593751362 instance=ExtResource("2_uapus")]
+position = Vector2(60, 92)
 text = &"WATER"
 anchored = true
 
-[node name="S100_1_IS" type="Node2D" parent="." unique_id=392119616]
-position = Vector2(76, 100)
-script = ExtResource("2_uapus")
+[node name="S100_1_IS" parent="." unique_id=392119616 instance=ExtResource("2_uapus")]
+position = Vector2(76, 92)
 text = &"IS"
 anchored = true
 
-[node name="S100_slot" type="Node2D" parent="." unique_id=1218658613]
-position = Vector2(93, 100)
-script = ExtResource("3_y3qyh")
+[node name="S100_slot" parent="." unique_id=1218658613 instance=ExtResource("3_y3qyh")]
+position = Vector2(93, 92)
 
-[node name="L0_SOLID" type="Node2D" parent="." unique_id=1673550385]
-position = Vector2(40, 232)
-script = ExtResource("2_uapus")
+[node name="L0_SOLID" parent="." unique_id=1673550385 instance=ExtResource("2_uapus")]
+position = Vector2(40, 224)
 text = &"SOLID"
 
-[node name="w" type="Node2D" parent="." unique_id=1271513997]
+[node name="w" parent="." unique_id=1271513997 instance=ExtResource("4_uapus")]
 position = Vector2(20, 240)
-script = ExtResource("4_uapus")

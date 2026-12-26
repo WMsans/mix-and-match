@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 
 
@@ -7,46 +8,46 @@ func test_room_round_trip() -> bool:
 	var room := Room.new()
 	room.name = "C-07"
 	room.screens = Rect2i(9, 3, 1, 1)
-	var entrance := RoomEntrance.new()
+	var entrance: RoomEntrance = Objects.make("entrance")
 	entrance.name = "west"
 	entrance.position = Vector2(4, 200)
 	room.add_child(entrance)
-	var word := RoomWord.new()
+	var word: RoomWord = Objects.make("word")
 	word.name = "Word"
 	word.text = &"JUMP"
 	word.position = Vector2(100, 50)
 	word.anchored = true
 	room.add_child(word)
-	var slot := RoomSlot.new()
+	var slot: RoomSlot = Objects.make("slot")
 	slot.name = "Slot"
 	slot.position = Vector2(300, 60)
 	room.add_child(slot)
-	var door := RoomDoor.new()
+	var door: RoomDoor = Objects.make("door")
 	door.name = "Door"
 	door.position = Vector2(10, 20)
 	door.size = Vector2i(4, 40)
 	door.axis = RoomObject.Axis.H
 	door.bolted = true
 	room.add_child(door)
-	var lift := RoomLift.new()
+	var lift: RoomLift = Objects.make("lift")
 	lift.name = "Lift"
 	lift.position = Vector2(30, 40)
 	lift.size = Vector2i(16, 4)
 	lift.bolted = true
 	lift.track = Vector2i(30, 120)
 	room.add_child(lift)
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.position = Vector2(50, 60)
 	crate.size = Vector2i(8, 8)
 	crate.matter = &"stone"
 	room.add_child(crate)
-	var spring := RoomSpring.new()
+	var spring: RoomSpring = Objects.make("spring")
 	spring.name = "Spring"
 	spring.position = Vector2(70, 80)
 	spring.emits = &"lava"
 	room.add_child(spring)
-	var light := RoomLight.new()
+	var light: RoomLight = Objects.make("light")
 	light.name = "Light"
 	light.position = Vector2(90, 100)
 	light.color = Color(1, 0.5, 0.25)
@@ -214,11 +215,11 @@ func _has_error(r: LevelLoader.Result, text: String) -> bool:
 
 func test_crusher_and_grate_load() -> bool:
 	var r := _edit("crusher_grate_ok", func(room: Room) -> void:
-		var crusher := RoomCrusher.new()
+		var crusher: RoomCrusher = Objects.make("crusher")
 		crusher.name = "Crusher"
 		crusher.position = Vector2(10, 4)
 		crusher.size = Vector2i(32, 8)
-		var grate := RoomGrate.new()
+		var grate: RoomGrate = Objects.make("grate")
 		grate.name = "Grate"
 		grate.position = Vector2(10, 20)
 		grate.size = Vector2i(16, 4)
@@ -236,7 +237,7 @@ func test_crusher_and_grate_load() -> bool:
 
 func test_crusher_outside_room_errors() -> bool:
 	var r := _edit("crusher_outside", func(room: Room) -> void:
-		var crusher := RoomCrusher.new()
+		var crusher: RoomCrusher = Objects.make("crusher")
 		crusher.name = "Crusher"
 		crusher.position = Vector2(50, 4)
 		crusher.size = Vector2i(32, 8)
@@ -246,16 +247,17 @@ func test_crusher_outside_room_errors() -> bool:
 
 func test_grate_zero_size_errors() -> bool:
 	var r := _edit("grate_zero", func(room: Room) -> void:
-		var grate := RoomGrate.new()
+		var grate: RoomGrate = Objects.make("grate")
 		grate.name = "Grate"
 		grate.position = Vector2(10, 4)
+		grate.size = Vector2i.ZERO  # the script's default but not the scene's: the save must keep it
 		room.add_child(grate))
 	return _has_error(r, "B: grate at (10,4,0,0) has no size")
 
 
 func test_spring_rate_must_be_positive() -> bool:
 	var r := _edit("spring_rate", func(room: Room) -> void:
-		var spring := RoomSpring.new()
+		var spring: RoomSpring = Objects.make("spring")
 		spring.name = "Spring"
 		spring.position = Vector2(10, 5)
 		spring.rate = 0.0
@@ -268,9 +270,9 @@ func test_old_spring_defaults_to_60() -> bool:
 	Fixture.write_valid(dir)
 	var path := Fixture.room_tscn(dir, "B")
 	var text := FileAccess.get_file_as_string(path)
-	text += '\n[node name="Spring" type="Node2D" parent="."]\nposition = Vector2(10, 5)\nscript = ExtResource("old_spring")\nemits = &"water"\n'
+	text += '\n[node name="Spring" parent="." instance=ExtResource("old_spring")]\nposition = Vector2(10, 5)\nemits = &"water"\n'
 	var first := text.find("[node name=")
-	text = text.insert(first, '[ext_resource type="Script" path="res://addons/mm_level/room_spring.gd" id="old_spring"]\n\n')
+	text = text.insert(first, '[ext_resource type="PackedScene" path="res://game/objects/spring/spring.tscn" id="old_spring"]\n\n')
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
@@ -287,9 +289,9 @@ func test_old_door_has_no_track() -> bool:
 	Fixture.write_valid(dir)
 	var path := Fixture.room_tscn(dir, "B")
 	var text := FileAccess.get_file_as_string(path)
-	text += '\n[node name="Door" type="Node2D" parent="."]\nposition = Vector2(10, 5)\nscript = ExtResource("old_door")\nsize = Vector2i(4, 20)\n'
+	text += '\n[node name="Door" parent="." instance=ExtResource("old_door")]\nposition = Vector2(10, 5)\nsize = Vector2i(4, 20)\n'
 	var first := text.find("[node name=")
-	text = text.insert(first, '[ext_resource type="Script" path="res://addons/mm_level/room_door.gd" id="old_door"]\n\n')
+	text = text.insert(first, '[ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="old_door"]\n\n')
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()

@@ -12,16 +12,16 @@ func test_numbers_add() -> bool:
 
 
 func test_no_count_zero() -> bool:
-	return _b(["DASH NEEDS GROUND"], &"DASH").charges == 0 and _b([], &"JUMP").charges == 0
+	return _b(["DASH NEED GROUND"], &"DASH").charges == 0 and _b([], &"JUMP").charges == 0
 
 
 func test_needs_alternatives() -> bool:
-	var b := _b(["DASH NEEDS GROUND", "DASH NEEDS WALL"], &"DASH")
-	return b.needs == [&"GROUND", &"WALL"] and b.has_needs
+	var b := _b(["DASH NEED GROUND", "DASH NEED WALL"], &"DASH")
+	return b.need == [&"GROUND", &"WALL"] and b.has_need
 
 
 func test_no_needs() -> bool:
-	return not _b(["JUMP IS 1"], &"JUMP").has_needs
+	return not _b(["JUMP IS 1"], &"JUMP").has_need
 
 
 func test_direction_normalised() -> bool:

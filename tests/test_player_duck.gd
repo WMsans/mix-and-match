@@ -168,7 +168,7 @@ func _all(world: PixelWorld, rect: Rect2i, material: StringName) -> bool:
 func _tall(px := 256.0) -> Player:
 	var img := Fixture.image(512, 1024)
 	img.fill_rect(Rect2i(0, 1000, 512, 24), Fixture.ROCK)
-	var player := Player.new()
+	var player: Player = Fixture.player()
 	player.position = Vector2(px, 40)
 	Fixture.make(tree, img, player)
 	player.rules = Fixture.table(["GRAVITY IS DOWN"])
@@ -212,8 +212,8 @@ func test_fast_fall_eases_back() -> bool:
 ## Box2D caps total speed at 960: fast fall gives way, so the sideways speed is never trimmed.
 func test_fast_fall_keeps_sideways_speed() -> bool:
 	var player := await _tall()
-	player._max_fall = Player.FAST_MAX_FALL
+	player._max_fall = player.fast_max_fall
 	player.velocity = Vector2(700, 700)
 	await _b._hold([&"move_down", &"move_right"], 1)
-	var reduced := 700.0 - Player.RUN_REDUCE * Player.AIR_MULT / 60.0
+	var reduced := 700.0 - player.run_reduce * player.air_mult / 60.0
 	return player.velocity.x >= reduced - 1.0 and player.velocity.length() <= 960.5

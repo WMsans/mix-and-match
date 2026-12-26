@@ -1,6 +1,7 @@
 extends RefCounted
 # Entry snapshots and restart: the room the player is in returns to its state at entry.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const T := preload("res://tests/world_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
@@ -47,7 +48,7 @@ func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 ## Words left to right from `at` (room-local top-left), anchored or loose.
 static func _add_words(room: Room, texts: Array, at: Vector2, anchored: bool) -> void:
 	for text: StringName in texts:
-		var word := RoomWord.new()
+		var word: RoomWord = Objects.make("word")
 		word.name = "%s_%d_%d" % [text, at.x, at.y]
 		word.text = text
 		word.anchored = anchored
@@ -57,7 +58,7 @@ static func _add_words(room: Room, texts: Array, at: Vector2, anchored: bool) ->
 
 
 static func _add_crate(room: Room) -> void:
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.size = CRATE.size
 	crate.position = Vector2(CRATE.position)
@@ -107,7 +108,7 @@ func test_restart_returns_words() -> bool:
 		_add_words(room, [&"LIFT", &"IS"], Vector2(40, 20), true)
 		_add_words(room, [&"UP"], Vector2(72, 20), false)
 		_add_words(room, [&"DOOR", &"IS"], Vector2(40, 40), true)
-		var slot := RoomSlot.new()
+		var slot: RoomSlot = Objects.make("slot")
 		slot.name = "Slot"
 		slot.position = Vector2(72, 40)
 		room.add_child(slot))
@@ -136,7 +137,7 @@ func test_restart_returns_words() -> bool:
 ## a step failed.
 func _carry_into_b(dir: String) -> Array:
 	var main := _start(dir, func(room: Room) -> void:
-		_add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 8), false))
+		_add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 16), false))
 	await _frames(5)
 	var player: Player = main.player
 	var piece := [_word(main, &"LIFT", &"A"), _word(main, &"IS", &"A"), _word(main, &"UP", &"A")]
@@ -201,7 +202,7 @@ func test_restart_carried_piece_missing_middle() -> bool:
 ## B's left edge: setting it down there would put LIFT and IS in A, but held words count as in the room.
 func test_restart_while_holding_at_edge() -> bool:
 	var main := _start("user://lv/snap_edge", func(room: Room) -> void:
-		_add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 8), false))
+		_add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 16), false))
 	await _frames(5)
 	var player: Player = main.player
 	var piece := [_word(main, &"LIFT", &"A"), _word(main, &"IS", &"A"), _word(main, &"UP", &"A")]
@@ -226,8 +227,8 @@ func test_restart_while_holding_at_edge() -> bool:
 
 func test_restart_keeps_remote_switch() -> bool:
 	var main := _start("user://lv/snap_remote", func(room: Room) -> void:
-		_add_words(room, [&"LIFT", &"IS"], Vector2(40, 34), true)
-		_add_words(room, [&"UP"], Vector2(72, 34), false))
+		_add_words(room, [&"LIFT", &"IS"], Vector2(40, 26), true)
+		_add_words(room, [&"UP"], Vector2(72, 26), false))
 	await _frames(5)
 	var player: Player = main.player
 	var up := _word(main, &"UP", &"A")
@@ -306,9 +307,9 @@ func test_restart_keeps_rules_from_other_rooms() -> bool:
 	var down := _word(main, &"DOWN", &"B")
 	var up := _word(main, &"UP", &"A")
 	words.unlink_all(down)
-	down.teleport(Vector2(128 + 36 + 8, 34))  # after B's DOOR IS: a change in another room
+	down.teleport(Vector2(128 + 36 + 8, 38))  # after B's DOOR IS: a change in another room
 	words.unlink_all(up)
-	up.teleport(Vector2(100, FLOOR - 4))  # and A's sentence broken
+	up.teleport(Vector2(100, FLOOR - 8))  # and A's sentence broken
 	await _frames(10)
 	var changed := _has(main, "DOOR IS DOWN") and not _has(main, "LIFT IS UP")
 	main.life.restart()

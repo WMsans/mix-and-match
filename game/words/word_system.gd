@@ -9,39 +9,39 @@ signal rules_changed(table: RuleTable)
 signal word_hit_terrain(word: Word, point: Vector2, speed: float)
 
 ## Along the reading axis.
-const SNAP_GAP := 2.0
+@export var snap_gap := 2.0
 ## Across the reading axis.
-const SNAP_SKEW := 3.0
-const WELD_HZ := 15.0
-const WELD_DAMPING := 0.7
+@export var snap_skew := 3.0
+@export var weld_hz := 15.0
+@export var weld_damping := 0.7
 const BUCKET := 32.0
 ## Farthest a partner's centre can be: a step plus both tolerances, rounded up.
 const REACH := 24.0
-const STEPS: Array[Vector2] = [Vector2(16, 0), Vector2(0, 8)]  # by direction: RIGHT, DOWN
+const STEPS: Array[Vector2] = [Vector2(Word.SIZE.x, 0), Vector2(0, Word.SIZE.y)]  # by direction: RIGHT, DOWN
 const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 ## A thrown word hitting a word this hard knocks it loose (unless it snaps instead).
-const KNOCK_SPEED := 150.0
+@export var knock_speed := 150.0
 ## A thrown word stops counting as thrown below this speed.
-const THROWN_SPEED := 20.0
-## A thrown word flies like Celeste's Theo crystal, its numbers scaled by 200/90 (the player's run): no
-## gravity for THROW_FLOAT, then AIR_DRAG on the speed across gravity (half while rising) and half gravity
-## while slower than APEX_SPEED along it.
-const THROW_FLOAT := 0.1
-const AIR_DRAG := 780.0
-const APEX_SPEED := 67.0
-## It hops off a floor hit faster than BOUNCE_SPEED with FLOOR_BOUNCE of the speed; a wall returns WALL_BOUNCE.
-const BOUNCE_SPEED := 310.0
-const FLOOR_BOUNCE := 0.6
-const WALL_BOUNCE := 0.4
+@export var thrown_speed := 20.0
+## A thrown word flies like Celeste's Theo crystal, keeping Celeste's numbers scaled by 200/90 (matching
+## Player.throw_speed = 460; run_speed was later retuned to 125): no gravity for throw_float, then air_drag
+## on the speed across gravity (half while rising) and half gravity while slower than apex_speed along it.
+@export var throw_float := 0.1
+@export var air_drag := 780.0
+@export var apex_speed := 67.0
+## It hops off a floor hit faster than bounce_speed with floor_bounce of the speed; a wall returns wall_bounce.
+@export var bounce_speed := 310.0
+@export var floor_bounce := 0.6
+@export var wall_bounce := 0.4
 ## A knocked word can't snap until its centre is farther than this from where it was knocked.
-const KNOCK_CLEAR := 4.0
+@export var knock_clear := 4.0
 ## Farthest a released piece is moved to find free space.
 const FREE_SEARCH := 32
 const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 
 var rules := RuleTable.build([])
 ## Set before adding to the tree.
-var world: PixelWorld
+@export var world: PixelWorld
 
 var _tiles: Array[Node2D] = []
 var _slots: Array[WordSlot] = []
@@ -65,35 +65,23 @@ func _notification(what: int) -> void:
 				t.free()  # carried: out of the tree, so nothing else frees it
 
 
-## The word takes no matter settings (gravity, damping, collision) until MatterSystem.apply runs again.
-func add_word(text: StringName, top_left: Vector2, home_room: StringName) -> Word:
-	var w := Word.new()
-	w.text = text
-	w.home_room = home_room
-	w.home_pos = Vector2i(top_left)
-	w.position = top_left + Vector2(Word.SIZE) / 2
-	add_child(w)
-	w.hit.connect(_on_hit.bind(w))
-	_tiles.append(w)
-	return w
+## Takes over a word placed in the tree and returns its running form: a Word, or a FixedWord, whose cells
+## become bedrock. A Word takes no matter settings (gravity, damping, collision) until MatterSystem.apply runs again.
+func adopt_word(node: RoomWord, room: StringName) -> Node2D:
+	var tile := node.start()
+	if tile is Word:
+		tile.home_room = room
+		tile.hit.connect(_on_hit.bind(tile))
+	else:
+		world.fill_rect(Rect2i(Vector2i(node.global_position), Word.SIZE), &"bedrock")
+	_tiles.append(tile)
+	return tile
 
 
-func add_fixed(text: StringName, top_left: Vector2) -> FixedWord:
-	var f := FixedWord.new()
-	f.text = text
-	f.position = top_left + Vector2(Word.SIZE) / 2
-	world.fill_rect(Rect2i(Vector2i(top_left), Word.SIZE), &"bedrock")
-	add_child(f)
-	_tiles.append(f)
-	return f
-
-
-func add_slot(top_left: Vector2) -> WordSlot:
-	var s := WordSlot.new()
-	s.position = top_left + Vector2(Word.SIZE) / 2
-	add_child(s)
-	_slots.append(s)
-	return s
+## Takes over a slot placed in the tree.
+func adopt_slot(node: RoomSlot) -> WordSlot:
+	_slots.append(node.socket)
+	return node.socket
 
 
 func slots() -> Array[WordSlot]:
@@ -198,16 +186,16 @@ func _snap_pass() -> void:
 			knock(k[0])
 	_knocks.clear()
 	for t in live:
-		if t is Word and t.knocked_at != null and _pos(t).distance_to(t.knocked_at) > KNOCK_CLEAR:
+		if t is Word and t.knocked_at != null and _pos(t).distance_to(t.knocked_at) > knock_clear:
 			t.knocked_at = null
 		if t is Word and t.thrown:
-			if t.get_mass() > 0.0 and t.linear_velocity.length() < THROWN_SPEED:
+			if t.get_mass() > 0.0 and t.linear_velocity.length() < thrown_speed:
 				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 			else:
 				_fly(t, get_physics_process_delta_time())
 
 
-## One tick of a thrown word's flight (see THROW_FLOAT). A weightless one just coasts.
+## One tick of a thrown word's flight (see throw_float). A weightless one just coasts.
 func _fly(w: Word, delta: float) -> void:
 	var d := w.gravity_direction
 	if d == Vector2.ZERO:
@@ -215,9 +203,9 @@ func _fly(w: Word, delta: float) -> void:
 	var v := w.linear_velocity
 	var along := v.dot(d)
 	var across := v - d * along
-	w.linear_velocity = d * along + across.move_toward(Vector2.ZERO, AIR_DRAG * (0.5 if along < 0.0 else 1.0) * delta)
+	w.linear_velocity = d * along + across.move_toward(Vector2.ZERO, air_drag * (0.5 if along < 0.0 else 1.0) * delta)
 	w.float_time -= delta
-	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < APEX_SPEED else 1.0
+	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < apex_speed else 1.0
 
 
 func _bucket(buckets: Dictionary, p: Vector2) -> Array:
@@ -251,7 +239,7 @@ func _swept_error(a: Node2D, b: Node2D, step: Vector2) -> Vector2:
 func _close(error: Vector2, d: int) -> bool:
 	var along := error.x if d == Word.RIGHT else error.y
 	var across := error.y if d == Word.RIGHT else error.x
-	return absf(along) <= SNAP_GAP and absf(across) <= SNAP_SKEW
+	return absf(along) <= snap_gap and absf(across) <= snap_skew
 
 
 ## a -> b in direction d (RIGHT or DOWN).
@@ -340,8 +328,8 @@ func _try_slot(w: Node2D, s: WordSlot) -> void:
 func _weld(a: Word, b: Word, rest: Vector2, at: Vector2) -> PixelWeldJoint:
 	var joint := PixelWeldJoint.new()
 	joint.rest_offset = rest  # read only when the joint is created
-	joint.linear_hertz = WELD_HZ
-	joint.linear_damping_ratio = WELD_DAMPING
+	joint.linear_hertz = weld_hz
+	joint.linear_damping_ratio = weld_damping
 	add_child(joint)
 	joint.global_position = at
 	joint.body_a = joint.get_path_to(a)
@@ -400,7 +388,7 @@ func grab(word: Word, whole_group: bool) -> Array[Word]:
 	for w in piece:
 		w.carried = true
 		w.knocked_at = null
-		remove_child(w)  # its weld nodes stay, so the welds come back on release
+		w.holder.remove_child(w)  # its weld nodes stay, so the welds come back on release
 	return piece
 
 
@@ -418,12 +406,12 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 	var layout := piece_layout(piece)
 	var at := free_spot(layout.values(), centre)
 	for w in piece:
-		add_child(w)
+		w.holder.add_child(w)  # the same place as before, or its welds would not find it
 		w.global_position = at + layout[w]
 		w.carried = false
 		w.thrown = velocity != Vector2.ZERO
 		# a body joins on its next physics frame; velocity set before that is lost
-		w.float_time = THROW_FLOAT
+		w.float_time = throw_float
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
 
 
@@ -454,7 +442,7 @@ func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struc
 		word_hit_terrain.emit(struck, point, speed)
 	if struck.thrown and not other is Word:
 		_bounce(struck, normal, speed)
-	if other is Word and other.thrown and speed >= KNOCK_SPEED:
+	if other is Word and other.thrown and speed >= knock_speed:
 		_knocks.append([struck, other])
 
 
@@ -463,9 +451,9 @@ func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struc
 func _bounce(w: Word, normal: Vector2, speed: float) -> void:
 	var down := normal.dot(w.gravity_direction)
 	var keep := 0.0
-	if down > 0.7 and speed > BOUNCE_SPEED:
-		keep = FLOOR_BOUNCE
+	if down > 0.7 and speed > bounce_speed:
+		keep = floor_bounce
 	elif absf(down) < 0.3:
-		keep = WALL_BOUNCE
+		keep = wall_bounce
 	if keep > 0.0:
 		w.linear_velocity -= normal * (w.linear_velocity.dot(normal) + speed * keep)

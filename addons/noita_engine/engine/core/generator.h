@@ -43,7 +43,7 @@ private:
 
 // A world-sized picture: `rgba` is row-major 0xRRGGBBAA, its top-left at world (0, 0). Inside
 // it alpha 0 is air, a colour in `colours` is that material and any other colour is air;
-// outside it every cell is `border`.
+// outside it every cell is `border`. Edges get the EdgeCrustPass crust.
 class ImageGenerator : public ChunkGenerator {
 public:
 	ImageGenerator(std::vector<uint32_t> rgba, int width, int height, std::unordered_map<uint32_t, MatId> colours,

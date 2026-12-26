@@ -1,6 +1,7 @@
 extends RefCounted
 # The room-locked camera: limits follow the room, gliding between rooms, snapping on spawn and respawn.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
 
@@ -32,7 +33,7 @@ func _start(dir: String, screen_h := 32) -> Node:
 	Fixture.edit_room(dir, "A", func(room: Room) -> void:
 		var x := 80.0
 		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
-			var word := RoomWord.new()
+			var word: RoomWord = Objects.make("word")
 			word.name = String(text)
 			word.text = text
 			word.anchored = true

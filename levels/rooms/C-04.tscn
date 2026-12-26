@@ -1,0 +1,49 @@
+[gd_scene format=3 uid="uid://b1fnynxrursho"]
+
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_dxfqu"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_e61gn"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_6hab5"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_vpiud"]
+[ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="4_wm234"]
+
+[node name="C-04" type="Node2D" unique_id=2060682146]
+script = ExtResource("1_dxfqu")
+screens = Rect2i(9, 6, 1, 1)
+
+[node name="LiftH" parent="." unique_id=1035962620 instance=ExtResource("3_vpiud")]
+position = Vector2(166, 40)
+text = &"LIFT"
+anchored = true
+
+[node name="IsH" parent="." unique_id=26708655 instance=ExtResource("3_vpiud")]
+position = Vector2(182, 40)
+text = &"IS"
+anchored = true
+
+[node name="LiftV" parent="." unique_id=1620985463 instance=ExtResource("3_vpiud")]
+position = Vector2(198, 8)
+text = &"LIFT"
+anchored = true
+
+[node name="IsV" parent="." unique_id=14031629 instance=ExtResource("3_vpiud")]
+position = Vector2(198, 24)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=876834480 instance=ExtResource("3_6hab5")]
+position = Vector2(198, 40)
+
+[node name="Down" parent="." unique_id=2079668794 instance=ExtResource("3_vpiud")]
+position = Vector2(198, 40)
+text = &"DOWN"
+
+[node name="Piston" parent="." unique_id=1155293264 instance=ExtResource("4_wm234")]
+position = Vector2(214, 76)
+size = Vector2i(24, 8)
+track = Vector2i(-80, 0)
+
+[node name="w" parent="." unique_id=761367562 instance=ExtResource("2_e61gn")]
+position = Vector2(14, 150)
+
+[node name="crawl" parent="." unique_id=1495745979 instance=ExtResource("2_e61gn")]
+position = Vector2(340, 84)

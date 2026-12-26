@@ -1,6 +1,7 @@
 extends RefCounted
 # Room map and the room pause: only the room the player is in simulates.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -29,7 +30,7 @@ func _start(dir: String, screen_h := 32, edit := Callable()) -> Node:
 		room.get_node("Word").anchored = true
 		var x := 80.0
 		for text: StringName in [&"GRAVITY", &"IS", &"DOWN"]:
-			var word := RoomWord.new()
+			var word: RoomWord = Objects.make("word")
 			word.name = String(text)
 			word.text = text
 			word.anchored = true
@@ -68,20 +69,20 @@ func test_room_map() -> bool:
 
 
 func test_enter_sets_active_cells() -> bool:
-	var main := _start("user://lv/tracker_enter")
+	var main := _start("user://lv/tracker_enter", 48)  # room to walk under the words
 	var entered: Array[StringName] = []
 	main.tracker.room_entered.connect(func(id: StringName, _at: Vector2) -> void: entered.append(id))
 	await _frames(2)
-	var ok := _expect(main.world.active_cells, Rect2i(0, 0, 128, 32), "active cells in A")
+	var ok := _expect(main.world.active_cells, Rect2i(0, 0, 128, 48), "active cells in A")
 	Input.action_press("move_right")
 	await _frames(70)
 	Input.action_release("move_right")
 	ok = (ok and _expect(entered, [&"A", &"B"] as Array[StringName], "entered")
 		and _expect(main.tracker.current, &"B", "current")
-		and _expect(main.world.active_cells, Rect2i(128, 0, 64, 32), "active cells in B")
+		and _expect(main.world.active_cells, Rect2i(128, 0, 64, 48), "active cells in B")
 		and _expect(main.tracker.objects.current_room, &"B", "objects room")
-		and _expect(main.tracker.objects.room_rect, Rect2i(128, 0, 64, 32), "objects room rect")
-		and _expect(main.tracker.homing.room_rect, Rect2i(128, 0, 64, 32), "homing room"))
+		and _expect(main.tracker.objects.room_rect, Rect2i(128, 0, 64, 48), "objects room rect")
+		and _expect(main.tracker.homing.room_rect, Rect2i(128, 0, 64, 48), "homing room"))
 	main.free()
 	return ok
 
@@ -111,7 +112,7 @@ func _count(world: PixelWorld, rect: Rect2i) -> int:
 
 ## A crate in A high above a tall floor, shoved right so it crosses into B.
 func _crate_shot(room: Room) -> void:
-	var crate := RoomCrate.new()
+	var crate: RoomCrate = Objects.make("crate")
 	crate.name = "Crate"
 	crate.size = Vector2i(16, 16)
 	crate.position = Vector2(100, 20)

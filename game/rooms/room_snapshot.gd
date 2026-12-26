@@ -10,7 +10,7 @@ var room: StringName
 var rect: Rect2i
 var cells: PackedByteArray
 var words := {}  # Word -> centre
-var crates := []  # [Crate or null, Rect2i, matter, id]; a freed crate is re-created with its id
+var crates := []  # [Crate, Rect2i]
 var sliders := {}  # ObjectSlider -> [rect, speed, target]
 var carried: Array[Word] = []
 var respawn: Vector2
@@ -29,9 +29,9 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 			s.words[t] = t.global_position
 	for c in objects.crates():
 		if s._inside(c.global_position):
-			s.crates.append([c, c.rect(), c.matter, c.id])
+			s.crates.append([c, c.rect()])
 	for sl in objects.sliders():
-		if sl.room == p_room:
+		if sl.runs_in(p_room, s.rect) and not (sl.gone and sl.room != p_room):
 			s.sliders[sl] = [sl.rect, sl.speed, sl.target]
 	s.carried = p_carried.duplicate()
 	if not s.carried.is_empty():
@@ -42,19 +42,21 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 
 ## Words homing is fading are left to it.
 func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, player: Player, homing: Homing = null) -> void:
+	# A slider's cells outside the room are not in `cells`: move them by hand.
+	for sl: ObjectSlider in sliders:
+		if not sl.gone and not rect.encloses(sl.rect):
+			world.fill_rect(sl.rect, &"air")
 	world.set_cells(rect, cells)
 	for sl: ObjectSlider in sliders:
+		for part in _outside(sliders[sl][0]):
+			world.fill_rect(part, sl.material)
 		sl.rect = sliders[sl][0]
 		sl.speed = sliders[sl][1]
 		sl.target = sliders[sl][2]
 		sl.fraction = 0.0
 		sl.gone = false
 	for e: Array in crates:
-		if is_instance_valid(e[0]):
-			e[0].teleport(Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
-			e[0].linear_velocity = Vector2.ZERO
-		else:
-			e[0] = objects.add_crate(e[1], e[2], room, e[3])
+		objects.put_crate(e[0], Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
 	# Whatever is in hand is set down first, so every word below is loose in the world. Held words count
 	# as in the room wherever release puts them (at the edge, that can be the next room).
 	var held := player.carried
@@ -83,6 +85,21 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 			if not w.carried:
 				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
 	player.respawn(respawn)
+
+
+## The parts of `r` outside the room; a slider moves along one axis, so it can stick out at two ends.
+func _outside(r: Rect2i) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	var i := r.intersection(rect)
+	if not i.has_area():
+		return [r]
+	for part: Rect2i in [Rect2i(r.position, Vector2i(r.size.x, i.position.y - r.position.y)),
+			Rect2i(r.position.x, i.end.y, r.size.x, r.end.y - i.end.y),
+			Rect2i(r.position, Vector2i(i.position.x - r.position.x, r.size.y)),
+			Rect2i(i.end.x, r.position.y, r.end.x - i.end.x, r.size.y)]:
+		if part.has_area():
+			out.append(part)
+	return out
 
 
 func _inside(p: Vector2) -> bool:

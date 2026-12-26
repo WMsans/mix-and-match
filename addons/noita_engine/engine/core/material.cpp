@@ -14,6 +14,7 @@ CompiledMaterial compiled_from(const MaterialDef& d, MatId burns_into, MatId hig
 	c.shade_amount = d.shade_amount;
 	c.texture_rgba = d.texture_rgba;
 	c.crust_rgba = d.crust_rgba;
+	c.scatter_texture = d.scatter_texture;
 	c.dispersion = d.dispersion;
 	c.emission_r = d.emission_r;
 	c.emission_g = d.emission_g;

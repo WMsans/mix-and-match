@@ -1,0 +1,18 @@
+# Pull DOWN on the piston: it rises to C-05 with the player on it.
+start C-04 w
+begin
+walk 209
+jump 219
+expect near 216 76 6
+keys jump 5
+grab DOWN
+expect live LIFT IS DOWN
+until room C-05
+until still C-04/Piston
+expect object C-04/Piston 214 -4
+expect near 219 266 6
+walk 170
+expect room C-05
+expect near 170 266 5
+expect hands DOWN
+shot landing

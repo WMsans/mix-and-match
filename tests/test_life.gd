@@ -2,6 +2,7 @@ extends RefCounted
 # Death and respawn: lava, crushers and crushing doors kill; the carried piece goes home; the player comes
 # back at the nearest safe entrance and the respawn counts as entering the room.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const S := preload("res://tests/test_snapshot.gd")
 const MAIN := preload("res://game/main.tscn")
@@ -43,7 +44,7 @@ func _start(dir: String, edit_a := Callable()) -> Node:
 
 ## A second entrance in A at feet (100, FLOOR).
 static func _second_entrance(room: Room) -> void:
-	var e := RoomEntrance.new()
+	var e: RoomEntrance = Objects.make("entrance")
 	e.name = "e2"
 	e.position = Vector2(100, FLOOR)
 	room.add_child(e)
@@ -67,7 +68,7 @@ func _grab(main: Node, at: Vector2) -> void:
 
 
 func _crush_at(main: Node, p: Vector2) -> void:
-	main.tracker.objects.add_crusher(Rect2i(Vector2i(p) - Vector2i(12, 24), Vector2i(24, 48)), &"A")
+	Objects.add_crusher(main.tracker.objects, Rect2i(Vector2i(p) - Vector2i(12, 24), Vector2i(24, 48)), &"A")
 
 
 func test_lava_kills() -> bool:
@@ -84,7 +85,7 @@ func test_lava_kills() -> bool:
 func test_crusher_kills() -> bool:
 	var main := _start("user://lv/life_crusher")
 	await _frames(5)
-	main.tracker.objects.add_crusher(Rect2i(60, FLOOR - 24, 20, 24), &"A")
+	Objects.add_crusher(main.tracker.objects, Rect2i(60, FLOOR - 24, 20, 24), &"A")
 	main.player.teleport(Vector2(70, FLOOR - 8))
 	await _frames(10)
 	var ok := _expect(main.player.position.distance_to(ENTRANCE) < 2.0, true, "respawned at the entrance: %s" % main.player.position)
@@ -99,7 +100,7 @@ func test_crushed_by_door_kills() -> bool:
 	var objects: ObjectSystem = main.tracker.objects
 	var deaths := [0]
 	objects.player_crushed.connect(func() -> void: deaths[0] += 1)
-	objects.add_slider(&"DOOR", Rect2i(24, FLOOR - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
+	Objects.add_slider(objects, &"DOOR", Rect2i(24, FLOOR - 32, 8, 32), RoomObject.Axis.H, false, Vector2i.ZERO, &"A")
 	objects.apply(main.tracker.words.rules)
 	await _frames(150)
 	# the door is back where the entry snapshot did not know it: the restored room has none of it
@@ -111,8 +112,8 @@ func test_crushed_by_door_kills() -> bool:
 
 func test_carried_word_homes_on_death() -> bool:
 	var main := _start("user://lv/life_up", func(room: Room) -> void:
-		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 34), true)
-		S._add_words(room, [&"UP"], Vector2(72, 34), false))
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(40, 26), true)
+		S._add_words(room, [&"UP"], Vector2(72, 26), false))
 	await _frames(5)
 	var up := S._word(main, &"UP", &"A")
 	var home := Homing.home_centre(up)
@@ -133,11 +134,11 @@ func test_carried_word_homes_on_death() -> bool:
 
 func test_carried_group_splits_home() -> bool:
 	var main := _start("user://lv/life_group", func(room: Room) -> void:
-		S._add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 8), false))
+		S._add_words(room, [&"LIFT", &"IS", &"UP"], Vector2(30, FLOOR - 16), false))
 	await _frames(5)
 	var piece := [S._word(main, &"LIFT", &"A"), S._word(main, &"IS", &"A"), S._word(main, &"UP", &"A")]
 	var homes := piece.map(Homing.home_centre)
-	await _grab(main, Vector2(50, FLOOR - 20))
+	await _grab(main, Vector2(50, FLOOR - 24))
 	var held: int = main.player.carried.size()
 	main.player.teleport(Vector2(110, FLOOR - 8))
 	main.life.die()
@@ -197,7 +198,7 @@ func test_lava_in_ring_uses_next_marker() -> bool:
 func test_no_double_death_during_fade() -> bool:
 	var main := _start("user://lv/life_double")
 	await _frames(5)
-	main.tracker.objects.add_crusher(Rect2i(0, FLOOR - 24, 20, 24), &"A")
+	Objects.add_crusher(main.tracker.objects, Rect2i(0, FLOOR - 24, 20, 24), &"A")
 	await _frames(2)  # died
 	main.world.fill_rect(Rect2i(40, FLOOR - 8, 8, 8), &"rock")  # a second restore would take this away
 	await _frames(4)

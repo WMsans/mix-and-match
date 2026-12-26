@@ -1,9 +1,34 @@
 [gd_scene format=3 uid="uid://b1p0i6i7q1ry3"]
 
 [ext_resource type="Script" uid="uid://dfwt2fmp1j7up" path="res://game/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="player"]
+[ext_resource type="PixelMaterialSet" path="res://game/materials/material_set.tres" id="materials"]
+[ext_resource type="Script" path="res://game/words/word_system.gd" id="WordSystem"]
+[ext_resource type="Script" path="res://game/matter_system.gd" id="MatterSystem"]
+[ext_resource type="Script" path="res://game/objects/object_system.gd" id="ObjectSystem"]
+[ext_resource type="Script" path="res://game/homing.gd" id="Homing"]
+[ext_resource type="Script" path="res://game/rooms/room_tracker.gd" id="RoomTracker"]
+[ext_resource type="Script" path="res://game/room_camera.gd" id="RoomCamera"]
+[ext_resource type="Script" path="res://game/map/map_recorder.gd" id="MapRecorder"]
+[ext_resource type="Script" path="res://game/rooms/life.gd" id="Life"]
+[ext_resource type="PackedScene" path="res://game/map/map_screen.tscn" id="map"]
 
-[node name="Main" type="Node2D" unique_id=146995742]
+[node name="Main" type="Node2D" unique_id=146995742 node_paths=PackedStringArray("world", "rooms", "player", "words", "matter", "objects", "homing", "tracker", "room_camera", "recorder", "life", "map_screen", "ui", "errors_label")]
 script = ExtResource("1")
+world = NodePath("World")
+rooms = NodePath("Rooms")
+player = NodePath("Player")
+words = NodePath("WordSystem")
+matter = NodePath("MatterSystem")
+objects = NodePath("ObjectSystem")
+homing = NodePath("Homing")
+tracker = NodePath("RoomTracker")
+room_camera = NodePath("RoomCamera")
+recorder = NodePath("MapRecorder")
+life = NodePath("Life")
+map_screen = NodePath("MapScreen")
+ui = NodePath("UI")
+errors_label = NodePath("UI/Errors")
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=854383497]
 
@@ -11,3 +36,84 @@ script = ExtResource("1")
 offset_right = 480.0
 offset_bottom = 270.0
 autowrap_mode = 3
+
+[node name="Player" parent="." instance=ExtResource("player")]
+
+[node name="World" type="PixelWorld" parent="."]
+process_mode = 4
+material_set = ExtResource("materials")
+arena_border = &"bedrock"
+body_gravity = 1800.0
+follow_target = NodePath("../Player")
+ambient = 0.95
+ambient_tint = Color(0.95, 0.97, 1, 1)
+
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="WordSystem" type="Node2D" parent="." node_paths=PackedStringArray("world")]
+script = ExtResource("WordSystem")
+world = NodePath("../World")
+
+[node name="MatterSystem" type="Node" parent="." node_paths=PackedStringArray("world", "words")]
+script = ExtResource("MatterSystem")
+world = NodePath("../World")
+words = NodePath("../WordSystem")
+
+[node name="ObjectSystem" type="Node" parent="." node_paths=PackedStringArray("world", "words", "player")]
+script = ExtResource("ObjectSystem")
+world = NodePath("../World")
+words = NodePath("../WordSystem")
+player = NodePath("../Player")
+
+[node name="Homing" type="Node" parent="." node_paths=PackedStringArray("world", "words")]
+script = ExtResource("Homing")
+world = NodePath("../World")
+words = NodePath("../WordSystem")
+
+[node name="RoomTracker" type="Node" parent="." node_paths=PackedStringArray("world", "player", "words", "objects", "homing")]
+script = ExtResource("RoomTracker")
+world = NodePath("../World")
+player = NodePath("../Player")
+words = NodePath("../WordSystem")
+objects = NodePath("../ObjectSystem")
+homing = NodePath("../Homing")
+
+[node name="RoomCamera" type="Node" parent="." node_paths=PackedStringArray("tracker", "player")]
+process_physics_priority = -1
+script = ExtResource("RoomCamera")
+tracker = NodePath("../RoomTracker")
+player = NodePath("../Player")
+
+[node name="MapRecorder" type="Node" parent="." node_paths=PackedStringArray("tracker", "words")]
+script = ExtResource("MapRecorder")
+tracker = NodePath("../RoomTracker")
+words = NodePath("../WordSystem")
+
+[node name="Life" type="Node" parent="." node_paths=PackedStringArray("world", "tracker", "words", "objects", "homing", "player")]
+script = ExtResource("Life")
+world = NodePath("../World")
+tracker = NodePath("../RoomTracker")
+words = NodePath("../WordSystem")
+objects = NodePath("../ObjectSystem")
+homing = NodePath("../Homing")
+player = NodePath("../Player")
+
+[node name="Layer" type="CanvasLayer" parent="Life"]
+layer = 100
+
+[node name="Fade" type="ColorRect" parent="Life/Layer"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MapScreen" parent="." node_paths=PackedStringArray("tracker", "recorder", "words", "world", "objects") instance=ExtResource("map")]
+tracker = NodePath("../RoomTracker")
+recorder = NodePath("../MapRecorder")
+words = NodePath("../WordSystem")
+world = NodePath("../World")
+objects = NodePath("../ObjectSystem")

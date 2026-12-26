@@ -1,6 +1,7 @@
 extends RefCounted
 ## Writes small valid levels folders for tests. Preloaded, no class_name.
 
+const Objects := preload("res://tests/object_fixture.gd")
 const ROCK := Color8(128, 128, 128)
 
 
@@ -34,24 +35,15 @@ static func write_valid(dir: String, grid_w := 3, screen_h := 32) -> void:
 
 
 static func save_room(dir: String, room: Room) -> void:
-	for child: Node in room.get_children():
-		_set_owner(child, room)
+	LevelLoader.own_nodes(room)
 	var packed := PackedScene.new()
 	assert(packed.pack(room) == OK)
 	assert(ResourceSaver.save(packed, room_tscn(dir, String(room.room_id()))) == OK)
 
 
-static func _set_owner(node: Node, owner: Node) -> void:
-	node.owner = owner
-	for child: Node in node.get_children():
-		_set_owner(child, owner)
-
-
 static func edit_room(dir: String, id: String, edit: Callable) -> void:
 	var path := room_tscn(dir, id)
-	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
-	assert(packed != null)
-	var room := packed.instantiate() as Room
+	var room := LevelLoader.load_room_scene(path)
 	assert(room != null)
 	edit.call(room)
 	save_room(dir, room)
@@ -63,11 +55,11 @@ static func _write_room(dir: String, id: StringName, screens: Rect2i, wall_col: 
 	var room := Room.new()
 	room.name = String(id)
 	room.screens = screens
-	var entrance := RoomEntrance.new()
+	var entrance: RoomEntrance = Objects.make("entrance")
 	entrance.name = String(entrance_id)
 	entrance.position = Vector2(entrance_pos)
 	room.add_child(entrance)
-	var word := RoomWord.new()
+	var word: RoomWord = Objects.make("word")
 	word.name = "Word"
 	word.text = word_text
 	word.position = Vector2(20, 4)

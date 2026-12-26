@@ -1,0 +1,7 @@
+# The chasm can't be crossed with COYOTE 1, running or jumping: a clean death.
+start C-04 crawl
+begin deaths=1
+never area C-04 422 60 58 30
+walk 350
+leap 356 430
+expect deaths 1

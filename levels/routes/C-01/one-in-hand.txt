@@ -1,0 +1,12 @@
+# With 1 in hand nothing can be jumped: out of the hollow at the door's foot all the same.
+start C-01 start
+begin
+walk 136
+grab 1
+walk 24
+shot foot
+walk 60
+walk 160
+walk 300
+expect near 300 151 6
+expect hands 1

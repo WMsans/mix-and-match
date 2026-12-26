@@ -3,19 +3,19 @@ extends Node
 ## Lost words go home: a loose word that sits in lava, deep liquid or buried, or leaves the world,
 ## fades out, reappears at its home and fades in. Words at home, in a slot or anchored are never lost.
 
-const LOST_AFTER := 2.0
+@export var lost_after := 2.0
 ## Liquid cells above a word that drown it.
-const DEPTH := 32
-const FADE := 0.2
+@export var drown_depth := 32
+@export var fade_time := 0.2
 ## A word this close to its home centre is at home.
 const HOME_RADIUS := 2.0
+@export var home_radius := HOME_RADIUS
 ## A different word this close to the home centre is in the way.
-const OCCUPIED := 4.0
-const GLYPH_ALPHA := 0.3
+@export var occupied_radius := 4.0
 
 ## Set before adding.
-var world: PixelWorld
-var words: WordSystem
+@export var world: PixelWorld
+@export var words: WordSystem
 ## Words whose centre is outside this are lost at once; zero = no limit.
 var world_rect := Rect2i()
 ## Only words with their centre in this are checked; zero = every word.
@@ -23,16 +23,8 @@ var room_rect := Rect2i()
 
 var _fades := {}  # Word -> seconds since send_home
 var _lost := {}  # Word -> seconds it has been drowned or buried
-var _glyphs := {}  # Word -> Node2D drawing its text at home
 var _class := {}  # material name -> PixelMaterial.CLASS_*
 var _held := {}  # liquid material name -> true while a rule holds it SOLID
-
-
-class Glyph extends Node2D:
-	var text: StringName
-
-	func _draw() -> void:
-		Word.draw_tile(self, Vector2.ZERO, String(text), false, false)
 
 
 func _ready() -> void:
@@ -56,12 +48,12 @@ static func home_centre(word: Word) -> Vector2:
 
 ## True from `send_home` until the word is placed at home and unpaused.
 func is_homing(word: Word) -> bool:
-	return _fades.get(word, 2.0 * FADE) < FADE
+	return _fades.get(word, 2.0 * fade_time) < fade_time
 
 
 func is_safe(word: Word) -> bool:
 	return (word.carried or word.slot != null or words.is_fixed_group(words.group_of(word))
-		or word.global_position.distance_to(home_centre(word)) <= HOME_RADIUS)
+		or word.global_position.distance_to(home_centre(word)) <= home_radius)
 
 
 ## The word must be in the tree.
@@ -80,7 +72,7 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(tile) or not tile is Word:
 			continue
 		var w: Word = tile
-		_glyph(w)
+		w.home_glyph.visible = not w.is_inside_tree() or w.global_position.distance_to(home_centre(w)) > home_radius
 		if w.carried or not w.is_inside_tree() or is_homing(w) or is_safe(w):
 			_lost.erase(w)
 		elif world_rect.size != Vector2i.ZERO and not world_rect.has_point(Vector2i(w.global_position.floor())):
@@ -89,10 +81,6 @@ func _physics_process(delta: float) -> void:
 			_lost.erase(w)
 		elif _is_lost(w, delta):
 			send_home(w)
-	for k in _glyphs.keys():
-		if not is_instance_valid(k):
-			_glyphs[k].queue_free()
-			_glyphs.erase(k)
 
 
 func _in_room(w: Word) -> bool:
@@ -113,10 +101,10 @@ func _step_fades(delta: float) -> void:
 		var before: float = _fades[w]
 		var t := before + delta
 		_fades[w] = t
-		if before < FADE and t >= FADE:
+		if before < fade_time and t >= fade_time:
 			_place(w)
-		w.modulate.a = (1.0 - t / FADE) if t < FADE else minf((t - FADE) / FADE, 1.0)
-		if t >= 2.0 * FADE:
+		w.modulate.a = (1.0 - t / fade_time) if t < fade_time else minf((t - fade_time) / fade_time, 1.0)
+		if t >= 2.0 * fade_time:
 			_fades.erase(w)
 
 
@@ -125,7 +113,7 @@ func _place(w: Word) -> void:
 	var centre := home_centre(w)
 	for tile in words.tiles():
 		if is_instance_valid(tile) and tile is Word and tile != w and not tile.carried and tile.is_inside_tree() \
-				and tile.global_position.distance_to(centre) <= OCCUPIED:
+				and tile.global_position.distance_to(centre) <= occupied_radius:
 			words.unlink_all(tile)
 			tile.teleport(_aside(tile, centre))
 			tile.linear_velocity = Vector2.ZERO
@@ -163,7 +151,7 @@ func _is_lost(w: Word, delta: float) -> bool:
 				return true
 			buried = buried and _blocks(m)
 	var drowned := true
-	for y in range(box.position.y - DEPTH, box.position.y):
+	for y in range(box.position.y - drown_depth, box.position.y):
 		if _class.get(world.get_material_at(Vector2i(at.x, y))) != PixelMaterial.CLASS_LIQUID:
 			drowned = false
 			break
@@ -171,22 +159,9 @@ func _is_lost(w: Word, delta: float) -> bool:
 		_lost.erase(w)
 		return false
 	_lost[w] = _lost.get(w, 0.0) + delta
-	return _lost[w] >= LOST_AFTER
+	return _lost[w] >= lost_after
 
 
 func _blocks(material: StringName) -> bool:
 	var c: int = _class.get(material, -1)
 	return c == PixelMaterial.CLASS_SOLID or c == PixelMaterial.CLASS_POWDER or (c == PixelMaterial.CLASS_LIQUID and _held.has(material))
-
-
-## A faint copy of the word's text at its home while the word is elsewhere.
-func _glyph(w: Word) -> void:
-	var g: Glyph = _glyphs.get(w)
-	if not g:
-		g = Glyph.new()
-		g.text = w.text
-		g.modulate.a = GLYPH_ALPHA
-		g.position = home_centre(w)
-		add_child(g)
-		_glyphs[w] = g
-	g.visible = not w.is_inside_tree() or w.global_position.distance_to(home_centre(w)) > HOME_RADIUS

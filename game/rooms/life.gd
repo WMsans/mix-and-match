@@ -3,27 +3,27 @@ extends Node
 ## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room.
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
-const RESTART_HOLD := 0.5
-const FADE := 0.3
-## Seconds after a death in which nothing kills; the fade's length.
-const GRACE := FADE
+@export var restart_hold := 0.5
+@export var fade_time := 0.3
 
 ## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
 var levels_dir := ""
-var world: PixelWorld
+@export var world: PixelWorld
 var map: RoomMap
-var tracker: RoomTracker
-var words: WordSystem
-var objects: ObjectSystem
-var homing: Homing
-var player: Player
+@export var tracker: RoomTracker
+@export var words: WordSystem
+@export var objects: ObjectSystem
+@export var homing: Homing
+@export var player: Player
 
 var snapshot: RoomSnapshot
+## Deaths since the game started (playtests count them).
+var deaths := 0
 
 var _hold := 0.0  # seconds `reload` has been held; -1 once this hold restarted
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
-var _fade: ColorRect
+@onready var _fade: ColorRect = $Layer/Fade
 var _grace := 0.0
 var _pending: Tween  # the fade; its end takes the new entry snapshot
 
@@ -31,15 +31,6 @@ var _pending: Tween  # the fade; its end takes the new entry snapshot
 func _ready() -> void:
 	tracker.room_entered.connect(_on_room_entered)
 	objects.player_crushed.connect(func() -> void: _crushed = true)
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	_fade = ColorRect.new()
-	_fade.color = Color.BLACK
-	_fade.modulate.a = 0.0
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(_fade)
-	add_child(layer)
 
 
 ## The respawn point is the room's entrance nearest the crossing.
@@ -56,7 +47,7 @@ func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 
 ## Counts of the words, crates built and doors and lifts: a save fits only a world with the same ones.
 func shape() -> Array:
-	return [words.tiles().size(), objects.crates_built, objects.sliders().size()]
+	return [words.tiles().size(), objects.all_crates().size(), objects.sliders().size()]
 
 
 ## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
@@ -85,12 +76,12 @@ func state() -> Dictionary:
 	for w in snapshot.layout:
 		layout[tiles.find(w)] = snapshot.layout[w]
 	var out_crates := {}  # id -> rect, or "gone"
-	for id in objects.crates_built:
-		out_crates[id] = "gone"
+	for c in objects.all_crates():
+		out_crates[c.id] = "gone"
 	for c in objects.crates():
 		out_crates[c.id] = c.rect()
 	for e: Array in snapshot.crates:
-		out_crates[e[3]] = e[1]
+		out_crates[e[0].id] = e[1]
 	var out_sliders := {}  # index -> [rect, speed, target]
 	var sliders := objects.sliders()
 	for i in sliders.size():
@@ -112,17 +103,13 @@ func apply_state(state: Dictionary) -> void:
 		var at: Variant = state.words[i]
 		RoomSnapshot.put(words, w, Homing.home_centre(w) if at is String else at)
 	for id: int in state.crates:
-		var crate: Crate = null
-		for c in objects.crates():
-			if c.id == id:
-				crate = c
-		if crate == null:
+		if id >= objects.all_crates().size():
 			continue
+		var crate := objects.all_crates()[id]
 		var rect: Variant = state.crates[id]
 		if rect is Rect2i:
-			crate.teleport(Vector2(rect.position) + Vector2(rect.size) / 2.0)
-			crate.linear_velocity = Vector2.ZERO
-		else:
+			objects.put_crate(crate, Vector2(rect.position) + Vector2(rect.size) / 2.0)
+		elif crate in objects.crates():
 			objects.remove_crate(crate)
 	var sliders := objects.sliders()
 	for i: int in state.sliders:
@@ -183,8 +170,9 @@ func _has_lava(box: Rect2i) -> bool:
 ## The player dies: the piece in hand goes home, the player comes back at the nearest safe entrance (or
 ## at the nearest one after the room is put back to its entry), and that counts as entering the room.
 func die() -> void:
+	deaths += 1
 	_crushed = false
-	_grace = GRACE
+	_grace = fade_time  # nothing kills while it fades
 	var room := tracker.current
 	if not player.carried.is_empty():
 		var piece := player.carried
@@ -204,7 +192,7 @@ func die() -> void:
 		_pending.kill()
 	_fade.modulate.a = 1.0
 	_pending = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_pending.tween_property(_fade, "modulate:a", 0.0, FADE)
+	_pending.tween_property(_fade, "modulate:a", 0.0, fade_time)
 	# once the homing words are placed, so the snapshot has them home and not where they were dropped
 	_pending.tween_callback(func() -> void:
 		if tracker.current == room:
@@ -221,7 +209,7 @@ func _physics_process(delta: float) -> void:
 		_hold = 0.0
 	elif _hold >= 0.0:
 		_hold += delta
-		if _hold >= RESTART_HOLD:
+		if _hold >= restart_hold:
 			_hold = -1.0
 			restart()
 

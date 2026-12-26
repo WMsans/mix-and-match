@@ -18,7 +18,7 @@ const SPLASH_SPEED := 60.0  # cells/s: entering liquid faster than this throws a
 const KNOCK_SPEED := 2.0  # cells/tick: powder knocked out of the hitbox
 const UNSTICK_UP := 64  # cells a buried character may rise
 const UNSTICK_SIDE := 32  # cells it may then move sideways
-const EDGE := 0.0001  # a box edge on a cell boundary covers no extra cell
+const EDGE := 1.0 / 256.0  # a box edge on a cell boundary covers no extra cell (BOX_EDGE in the engine)
 
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 const SOLID := PixelWorld.RAY_SOLID
@@ -124,6 +124,12 @@ func _on_bodies_stepped() -> void:
 		# The batched queries take and return the same space, global, so these pass through.
 		prev[i] = character.get_previous_position()
 		cur[i] = character.get_body_position()
+		if character.air_walking:
+			# Level with the floor it left, to the cell: the solver's hair of sag would catch on a ledge ahead.
+			var fall := Vector2(character._frame)
+			var feet := prev[i].dot(fall) + absf(sizes[i].dot(fall)) / 2.0
+			prev[i] += fall * (roundf(feet) - feet)
+			cur[i] += fall * (prev[i] - cur[i]).dot(fall)
 
 	# 1. From where each box started the tick to where Box2D moved it, x first then y, one
 	#    cell per sub-step: nothing tunnels, and a blocked box ends flush against the cells.
@@ -196,34 +202,55 @@ func _on_bodies_stepped() -> void:
 			sides[step_owner[j]] = again_sides[j]
 
 	# 3. Floor snap. A box that was on the floor, is not moving away from it and has no floor
-	#    now probes 1..step_height cells towards it; the nearest blocked offset drops it onto the
-	#    floor, so it walks down slopes and small steps instead of hopping.
+	#    now follows the ground it passed over, one cell of walking at a time: while each cell
+	#    drops at most step_height (ground it could walk back up) it lands on the floor at the end,
+	#    so it walks down slopes and small steps at any speed. A deeper drop is a ledge: it leaves
+	#    the floor. Without follow_slopes only the end is probed, step_height deep.
 	var down := PackedVector2Array()
 	var down_sizes := PackedVector2Array()
 	var down_owner := PackedInt32Array()
-	var down_height := PackedInt32Array()
+	var down_cells := PackedInt32Array()  # cells walked, per owner
+	var down_raise := PackedInt32Array()  # how far this tick's step-up lifted it off the floor it left
 	for i: int in count:
 		var f := _characters[i].floor_dir
 		if not _characters[i]._was_on_floor or f == Vector2i.ZERO or (cur[i] - prev[i]).dot(Vector2(f)) < 0.0 \
 				or sides[i] & SIDE_DIRS.find_key(f) != 0:
 			continue
-		for k: int in range(1, _characters[i].step_height + 1):
-			down.append(pos[i] + Vector2(f) * k)
-			down_sizes.append(sizes[i])
-			down_owner.append(i)
-			down_height.append(k)
+		var walk := _across(f)
+		var moved := (pos[i] - prev[i]).dot(walk) if _characters[i].follow_slopes else 0.0
+		var cells := maxi(ceili(absf(moved)), 1)
+		var raised := maxi(roundi((prev[i] - pos[i]).dot(Vector2(f))), 0) if _characters[i].follow_slopes else 0
+		# blocked k cells down is a drop of k - 1, so following a drop of step_height probes one more
+		var reach := _characters[i].step_height + int(_characters[i].follow_slopes)
+		down_owner.append(i)
+		down_cells.append(cells)
+		down_raise.append(raised)
+		for c: int in range(1, cells + 1):
+			var at: Vector2 = pos[i] - walk * signf(moved) * (cells - c)
+			for k: int in range(1, raised + reach * c + 1):
+				down.append(at + Vector2(f) * k)
+				down_sizes.append(sizes[i])
 	if not down.is_empty():
 		var blocked: PackedByteArray = _world.probe_boxes(down, down_sizes, BLOCKS)
-		for c: int in blocked.size():
-			if blocked[c] == 0:
-				continue
-			var i := down_owner[c]
-			var f := _characters[i].floor_dir
-			var floor_bit: int = SIDE_DIRS.find_key(f)
-			if sides[i] & floor_bit != 0:
-				continue  # a shorter candidate already snapped this one
-			pos[i] = _snapped(pos[i], sizes[i], f, down_height[c])
-			sides[i] = sides[i] | floor_bit
+		var first := 0  # the current cell's first probe
+		for j: int in down_owner.size():
+			var i := down_owner[j]
+			var reach := _characters[i].step_height + int(_characters[i].follow_slopes)
+			var depth := down_raise[j]  # from the box's end height to the floor under the cell before
+			var on_ground := true
+			for c: int in range(1, down_cells[j] + 1):
+				var probes := down_raise[j] + reach * c
+				if on_ground:
+					var k := 1
+					while k <= depth + reach and blocked[first + k - 1] == 0:
+						k += 1
+					on_ground = k <= depth + reach
+					depth = k - 1
+				first += probes
+			if on_ground:
+				var f := _characters[i].floor_dir
+				pos[i] = _snapped(pos[i], sizes[i], f, depth + 1)
+				sides[i] = sides[i] | SIDE_DIRS.find_key(f)
 
 	# 4. What is in each box now: solid cells mean it is buried, powder gets knocked out,
 	#    liquid is measured for the submersion and the splash.

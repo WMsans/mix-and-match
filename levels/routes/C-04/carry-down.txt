@@ -1,0 +1,24 @@
+# DOWN carried up to C-05 is no trap: push the stopper, go down the chute and put it back; the piston comes down.
+start C-04 w
+begin
+walk 209
+jump 219
+keys jump 5
+grab DOWN
+until room C-05
+until still C-04/Piston
+keys right 100
+until ground
+wait 30
+walk 313
+until ground
+wait 20
+expect room C-04
+expect hands DOWN
+walk 244
+walk 206
+throw up
+wait 30
+expect slot C-04/Down C-04/Slot
+until still C-04/Piston
+expect object C-04/Piston 214 76
