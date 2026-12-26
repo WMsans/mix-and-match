@@ -26,7 +26,7 @@ wonder how to get there *(director)*.
 - Reworking `C-01`–`C-04`, which the director has played and tuned. The only changes there are the
   openings the finished region needs: `C-01`'s west edge (to `C-18`) and drop grate from `CL-5a`,
   `C-02`'s ceiling grate from `CL-5b`, `C-04`'s east crawlway to `CL-4a`, and the way back in
-  `C-04` (see Open question). Nothing else in them moves.
+  `C-04` (done, see below). Nothing else in them moves.
 - Turning saves back on. `game/main.gd` clears the save at every launch for now, and stays so.
 
 ## Anti-goals
@@ -107,8 +107,8 @@ NW, NE and S get corners inside their own rings by the same rules.
 ## Build order
 
 **0. Groundwork**
-- Two of the 23 routes fail: `C-03/coyote-two` and `C-04/stopper`. Find out why. `C-04/stopper` fails
-  because the director's fix removed the ledge the stopper landed on; see Open question. For `C-03`,
+- Two of the 23 routes failed: `C-03/coyote-two` and `C-04/stopper`. Find out why. `C-04/stopper` is
+  fixed. For `C-03`,
   fix the route if it is out of date; if the room no longer keeps its doc's promise, make the
   smallest change to the room and report it.
 - Put all 29 rooms in the world with their openings agreed with their neighbours, and their
@@ -149,12 +149,12 @@ Two small tools come before group 2, because neither exists:
   object, and the lit state is part of the saved state (checked by a test, since
   saves are off in play).
 
-## Open question (for the director)
+## `C-04`'s way back (done)
 
-`C-04`'s way back to `C-05` is gone. Drop `DOWN*` in `C-05`, push the stopper, fall into `C-04`:
-the piston stays up, `DOWN*` is out of reach, and no jump gets back.
-Proposed: rock steps of at most 44 cells in the return chute. They don't rely on where the stopper
-lands, and the stopper still seals the top until it is pushed, so the piston puzzle can't be skipped.
+The stopper used to land against a wall where the player could not pull it out, and removing its
+ledge left no way back up. Now a pit in the floor catches the stopper for good, and a fixed ledge
+makes the climb, so the way back never depends on where the stopper lies. *(The director asked for
+steps, as long as the room can be beaten.)*
 
 ## Constraints
 

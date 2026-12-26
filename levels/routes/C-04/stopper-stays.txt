@@ -1,0 +1,10 @@
+# The stopper in its pit can't be pushed on, right or left, so it never becomes a step out of the chasm's pit.
+start C-04 crawl
+set C-05/Stopper 278 354
+begin
+keys left 60
+jump 256
+until ground
+keys right 90
+wait 20
+expect object C-05/Stopper 278 354
