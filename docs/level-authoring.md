@@ -87,7 +87,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   too high to walk onto in time; `C-05`, and `C-11` at 48).
 - All doors run at the same speed: never set `top_speed` or `accel` on one. To shut a doorway sooner, make it lower. A Top-open gate
   stops a walker once it is lower than the player (16), so its own height counts: in a doorway `17c` high, 12 in from the edge, that is
-  after `0.2 s`, just before they get there (`C-02`); in one `18c` high it is a tick too late, and in one `52c` high they are crushed.
+  from about `0.12 s` on, just before they get there (`C-02`; it is fully shut after about `0.5 s`); in one `18c` high it is a tick too late, and in one `52c` high they are crushed.
   Hang rock from the roof down to the doorway and put the gate's pocket in it. A player who dashes in, or ducks under it while it
   shuts, can still be crushed. A word in hand takes no room.
 - Keep the entrance marker clear of a gate.

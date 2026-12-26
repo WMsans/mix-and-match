@@ -1,5 +1,5 @@
 # DOOR turned positive while the player was W of C-11 (by setup: the gate still stands open): walking in from C-12, the gate
-# is shut before the player is there. They stay W of it and can go back; a restart there puts them E of it.
+# is too high a step before the player is there. They stay W of it and can go back; a restart there puts them E of it.
 start C-12 pit
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

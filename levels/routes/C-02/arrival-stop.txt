@@ -1,5 +1,5 @@
-# DOOR was flipped to -1 in C-11, so the E gate starts to close as the player walks in from C-03. Stopping in the doorway is
-# safe (at x=464 the gate came down on this very stop), and so is the place a restart puts the player. The way back is open.
+# DOOR was flipped to -1 in C-11, so the E gate starts to close as the player walks in from C-03. It is lower than they are
+# before they reach it, so stopping on the way in is safe, and so is the place a restart puts them. The way back is open.
 start C-03 w
 put C-11/Down C-11/Slot
 put C-02/Down C-08/Slot
