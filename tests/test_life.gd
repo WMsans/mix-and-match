@@ -5,6 +5,7 @@ extends RefCounted
 const Objects := preload("res://tests/object_fixture.gd")
 const Fixture := preload("res://tests/level_fixture.gd")
 const S := preload("res://tests/test_snapshot.gd")
+const T := preload("res://tests/world_fixture.gd")
 const MAIN := preload("res://game/main.tscn")
 
 const H := S.H
@@ -719,7 +720,7 @@ func test_a_lift_over_the_edge_counts_at_once() -> bool:
 	var lift := Objects.add_slider(main.tracker.objects, &"LIFT", Rect2i(22, 110, 20, 4), RoomObject.Axis.V, false, Vector2i(-76, 0), &"A")
 	main.player.teleport(Vector2(32, 102))
 	await _frames(10)
-	main.tracker.objects.apply(preload("res://tests/world_fixture.gd").table(["GRAVITY IS DOWN", "LIFT IS UP"]))
+	main.tracker.objects.apply(T.table(["GRAVITY IS DOWN", "LIFT IS UP"]))
 	var ticks := 0
 	while main.player.position.y > 92.0 and ticks < 200:
 		await tree.physics_frame
@@ -772,5 +773,167 @@ func test_starting_in_a_room_is_arriving() -> bool:
 			await tree.physics_frame
 		Input.action_release("reload")
 		ok = _expect(at.size(), 1, "resumed" if resume else "started") and ok
+		main.free()
+	return ok
+
+
+## A word thrown straight down under the feet is a floor for a moment, in the air of the upper room.
+func test_a_word_thrown_down_in_a_peek_is_not_arriving() -> bool:
+	var ok := true
+	var floors := 0
+	for before: int in [10, 14, 18]:  # ticks `reload` is held before the jump
+		for throw_at: int in range(2, 20, 3):  # ticks into B
+			var s := await _stacked("user://lv/life_throw")
+			var main: Node = s[0]
+			var w := Objects.add_word(main.tracker.words, &"UP", Vector2(90, H + 40), &"A")
+			main.player.teleport(Vector2(32, H + FLOOR - 8))
+			_take(main, w)
+			s[1].clear()
+			await _frames(5)
+			Input.action_press("reload")
+			await _frames(before)
+			main.player.velocity = Vector2(0, -540)
+			var in_b := 0
+			for i in 60:
+				await tree.physics_frame
+				if main.tracker.current == &"B":
+					in_b += 1
+					floors += 1 if main.player.is_on_floor() and s[1].is_empty() else 0
+					if in_b == throw_at:
+						Input.action_press("move_down")
+						Input.action_press("grab")
+			for a: String in ["reload", "move_down", "grab"]:
+				Input.action_release(a)
+			ok = _expect(s[1].all(func(p: Vector2) -> bool: return p.y > H), true, "held %d before, thrown at %d: %s" % [before, throw_at, s[1]]) and ok
+			main.free()
+	return _expect(floors > 0, true, "the word was underfoot in B") and ok
+
+
+## Thrown down, a word can bounce back and rise under the player for a quarter of a second, over the edge as well.
+func test_riding_a_flying_word_is_not_arriving() -> bool:
+	var ok := true
+	var ridden := 0
+	for before: int in range(8, 26, 3):
+		var s := await _stacked("user://lv/life_word_ride")
+		var main: Node = s[0]
+		var w := Objects.add_word(main.tracker.words, &"UP", Vector2(24, H + FLOOR - 16), &"A")
+		main.player.teleport(Vector2(32, H + FLOOR - 24))
+		await _frames(10)
+		Input.action_press("reload")
+		await _frames(before)
+		w.linear_velocity = Vector2(0, -540)
+		main.player.velocity = Vector2(0, -540)
+		for i in 60:
+			await tree.physics_frame
+			ridden += 1 if main.tracker.current == &"B" and main.player.is_on_floor() and s[1].is_empty() else 0
+		Input.action_release("reload")
+		ok = _expect(s[1].all(func(p: Vector2) -> bool: return p.y > H), true, "held %d before: %s" % [before, s[1]]) and ok
+		main.free()
+	return _expect(ridden > 10, true, "on the word in B for %d ticks" % ridden) and ok
+
+
+## Neither a wall brushed nor a ceiling bumped in the upper room is a place to stay.
+func test_brushing_a_wall_or_ceiling_is_not_arriving() -> bool:
+	var ok := true
+	for what: String in ["wall", "ceiling"]:
+		var s := await _stacked("user://lv/life_brush")
+		var main: Node = s[0]
+		main.world.fill_rect(Rect2i(36, 20, 4, 40) if what == "wall" else Rect2i(20, 36, 24, 4), &"rock")
+		main.player.teleport(Vector2(32, H + FLOOR - 8))
+		await _frames(5)
+		Input.action_press("reload")
+		await _frames(12)
+		main.player.velocity = Vector2(0, -540)
+		var brushed := 0
+		for i in 60:
+			if i == 8 and what == "wall":
+				Input.action_press("move_right")
+			elif i in range(10, 22) and what == "ceiling":
+				main.player.velocity = Vector2(0, -100)  # pressed against it
+			await tree.physics_frame
+			if main.tracker.current == &"B":
+				brushed += 1 if ((&"WALL" in main.player.touching()) if what == "wall" else main.player.is_on_ceiling()) else 0
+		Input.action_release("reload")
+		Input.action_release("move_right")
+		ok = _expect(brushed > 0, true, what + " touched in B") and ok
+		ok = _expect(s[1].size() == 1 and s[1][0].y > H, true, "%s: restarted at %s" % [what, s[1]]) and ok
+		main.free()
+	return ok
+
+
+func test_climbing_over_an_edge_does_not_delay_the_restart() -> bool:
+	var s := await _stacked("user://lv/life_climb")
+	var main: Node = s[0]
+	main.world.fill_rect(Rect2i(36, 20, 4, H + 20), &"rock")  # a wall through the hole
+	main.player.set_rules(T.table(["GRAVITY IS DOWN", "DASH IS 1", "DASH IS CLIMB"]))
+	main.player.teleport(Vector2(32, H + 30))
+	await tree.physics_frame
+	Input.action_press("dash")
+	Input.action_press("move_up")
+	for i in 60:
+		if main.player.position.y > H + 12:
+			await tree.physics_frame
+	var from: StringName = main.tracker.current
+	await _hold([&"reload"], 32, tree)
+	Input.action_release("dash")
+	Input.action_release("move_up")
+	var ok := _expect(from, &"A", "pressed in A") and _expect(s[1].size() == 1 and s[1][0].y < H, true, "restarted in B after 0.5 s: %s" % [s[1]])
+	main.free()
+	return ok
+
+
+## Never touching anything, back and forth between the rooms: the time in the air adds up.
+func test_the_air_of_several_rooms_adds_up() -> bool:
+	var s := await _stacked("user://lv/life_juggle")
+	var main: Node = s[0]
+	var ticks := 0
+	while s[1].is_empty() and ticks < 600:
+		if ticks == 45:  # in B
+			Input.action_press("reload")
+		main.player.teleport(Vector2(46, 40 if ticks / 40 % 2 else H + 30))
+		main.player.velocity = Vector2.ZERO
+		await tree.physics_frame
+		ticks += 1
+	Input.action_release("reload")
+	var ok := _expect(s[1].size(), 1, "restarted")
+	main.free()
+	return ok
+
+
+## Peeks from the ground don't add up, not even when the player is off it again at once.
+func test_peeks_do_not_add_up() -> bool:
+	var s := await _stacked("user://lv/life_peeks")
+	var main: Node = s[0]
+	main.player.teleport(Vector2(32, H + FLOOR - 8))
+	await _frames(5)
+	Input.action_press("reload")
+	await _frames(16)  # and some 8 more before the first crossing
+	var peeks := 0
+	var was := &"A"
+	for i in 400:
+		if main.player.is_on_floor() and main.player.velocity.y >= 0.0:
+			main.player.velocity = Vector2(0, -540)
+		await tree.physics_frame
+		peeks += 1 if main.tracker.current == &"B" and was == &"A" else 0
+		was = main.tracker.current
+	Input.action_release("reload")
+	var ok := _expect(peeks > 7, true, "%d peeks" % peeks) and _expect(s[1], [], "no restart")
+	main.free()
+	return ok
+
+
+## Resting on a word or a crate that lies in the upper room is arriving, as on its floor.
+func test_landing_on_a_word_or_crate_is_arriving() -> bool:
+	var ok := true
+	for what: String in ["word", "crate"]:
+		var s := await _stacked("user://lv/life_onto")
+		var main: Node = s[0]
+		if what == "word":
+			Objects.add_word(main.tracker.words, &"UP", Vector2(46, FLOOR - 16), &"B")
+		else:
+			Objects.add_crate(main.tracker.objects, Rect2i(46, FLOOR - 16, 16, 16), &"wood", &"B")
+		main.player.teleport(Vector2(54, FLOOR - 30))
+		await _hold([&"reload"], 50, tree)
+		ok = _expect(s[1].size() == 1 and s[1][0].y < H, true, "%s: %s" % [what, s[1]]) and ok
 		main.free()
 	return ok

@@ -269,8 +269,9 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   other rooms stay. Words you entered carrying return to your hands if still in the room;
   room-native words return to their entry positions even if held. Death respawn counts as a
   new entry **(proposal)**: if you die while holding restart, it goes back to the moment of
-  death. The hold only counts once you have arrived in a room (stood, swum or climbed there,
-  or floated in it for a while), so a jump that peeks over its edge can't restart beyond it.
+  death. The hold only counts once you have arrived in a room (stood, swum or climbed for a
+  moment, a word in flight not counting, or been in the air for a while), so a jump that
+  peeks over its edge can't restart beyond it.
 - **Stand still and keep holding** after the restart, and every loose word in the room goes
   home (§3.1): not the one in your hands, nor words in a slot or snapped to an anchored
   word. This is how a word thrown out of reach comes back. It also changes the room's entry

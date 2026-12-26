@@ -108,6 +108,10 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   pit (words fall through and pile up under it, so for 8 words to stay below it, it must be more than 128 above the floor); and on
   the launch side a neck, 22 high and reaching 16 out past the edge (the player fits, but not on or over a word). Put the way out
   of the water far from the ledge. The Centre doc's §0.7 has the sizes of the step-gap pool.
+- A jump that peeks over a room's top edge enters that room for a moment, and falling back enters the lower one again: a restart
+  then uses the lower room's entrance nearest the crossing. So a room with a gated entrance near its top edge must not be open to
+  a peek. Put no lava, crusher, or crushing door or lift just over an edge where a peek can reach it: a death there respawns in the
+  upper room, past the gate.
 - Play a gate with 8 words, also thrown in as fast as you can. Give mock-up words a home somewhere else: a word at its home is
   never lost.
 - In a gate route, also press jump twice and jump late, in the fall past the edge: a jump not used on the edge still works in the

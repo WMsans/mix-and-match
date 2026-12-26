@@ -10,9 +10,11 @@ const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"mov
 @export var restart_hold := 0.5
 ## Seconds to go on holding after the restart until the loose words go home.
 @export var home_hold := 1.0
-## A room is arrived in once the player has stood, swum or climbed there, or been in it this long: before that the
-## restart hold waits, or a jump that peeks over an edge could restart beyond it.
+## A room is arrived in once the player has stood, swum or climbed for `grip_time`, or been in it for `arrive_time`:
+## before that the restart hold waits, or a jump that peeks over an edge could restart beyond it.
 @export var arrive_time := 1.5
+## More than a brush with something in passing. Counted across edges: walking over one is arriving at once.
+@export var grip_time := 0.1
 @export var fade_time := 0.3
 
 ## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
@@ -30,7 +32,9 @@ var snapshot: RoomSnapshot
 var deaths := 0
 
 var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player moved or left the room
-var _here := INF  # seconds in the current room without arriving; INF once arrived, as after every respawn
+var _here := INF  # seconds since the crossing without arriving; INF once arrived, as after every respawn
+var _grip := 0.0  # seconds the player has stood, swum or climbed without a break
+var _touched := false  # whether they did at all since the crossing
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 @onready var _fade: ColorRect = $Layer/Fade
@@ -50,7 +54,9 @@ func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 	if _hold >= restart_hold:
 		_hold = INF
 	if snapshot and snapshot.room != id:  # not the start of the game, nor the room a save resumes in
-		_here = 0.0
+		if _here == INF or _touched:  # with nothing to hold on to anywhere, the time in several rooms adds up
+			_here = 0.0
+		_touched = false
 	var feet := crossing + Vector2(0, 8)
 	var best := INF
 	for e in map.entrances(id):
@@ -233,7 +239,9 @@ func _physics_process(delta: float) -> void:
 	if _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
 		die()
 	_here += delta
-	if _here >= arrive_time or player.has_hold():
+	_grip = _grip + delta if player.has_hold() else 0.0
+	_touched = _touched or _grip > 0.0
+	if _here >= arrive_time or _grip > grip_time - delta / 2.0:
 		_here = INF
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0

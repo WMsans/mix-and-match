@@ -60,6 +60,8 @@ const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &
 ## Sideways throws leave along throw_side (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
 ## WordSystem.THROW_FLOAT): about 140 cells.
 @export var throw_speed := 460.0
+## A word underfoot faster than this is in flight, and nothing to stand on for good (see has_hold).
+@export var flying_speed := 10.0
 @export var throw_side := Vector2(1, -0.4)
 ## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
 @export var throw_recoil := 111.0
@@ -343,9 +345,16 @@ func can_look() -> bool:
 	return _state == State.NORMAL and &"GROUND" in touching()
 
 
-## Standing on something, swimming or climbing: held by what is here, not only passing in the air.
+## Standing on something, swimming or climbing: held by what is here, not only passing in the air, as on a flying word.
 func has_hold() -> bool:
-	return is_on_floor() or _state == State.CLIMB or get_submerged_fraction() >= swim_depth
+	return (is_on_floor() and not _on_flying_word()) or _state == State.CLIMB or get_submerged_fraction() >= swim_depth
+
+
+func _on_flying_word() -> bool:
+	var feet := Rect2(position - Vector2(body_size) / 2.0 + gravity_frame * 3.0, body_size)
+	return words != null and words.tiles().any(func(t: Node2D) -> bool:
+		return (t is Word and not t.carried and t.is_inside_tree() and t.linear_velocity.length() > flying_speed
+			and feet.intersects(Rect2(t.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE))))
 
 
 ## The walking keys along _walk_axis.
