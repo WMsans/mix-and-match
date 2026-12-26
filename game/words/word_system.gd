@@ -401,10 +401,14 @@ func piece_layout(piece: Array[Word]) -> Dictionary:
 	return out
 
 
-## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits.
-func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
+## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits. From the player's `hands` (the
+## hitbox) it only goes where they could have moved it, around `crates` too; false, nothing let go, when there is
+## no such place. Without `hands` it always lets go.
+func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> bool:
 	var layout := piece_layout(piece)
-	var at := free_spot(layout.values(), centre)
+	var at := free_spot(layout.values(), centre, hands, crates)
+	if not at.is_finite():
+		return false
 	for w in piece:
 		w.holder.add_child(w)  # the same place as before, or its welds would not find it
 		w.global_position = at + layout[w]
@@ -413,28 +417,87 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 		# a body joins on its next physics frame; velocity set before that is lost
 		w.float_time = throw_float
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
+	return true
 
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
-## FREE_SEARCH, else `centre`.
+## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
+## themselves, else Vector2.INF.
 ## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
-func free_spot(offsets: Array, centre: Vector2) -> Vector2:
+func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = []) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
 			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
 				if x * x + y * y <= FREE_SEARCH * FREE_SEARCH:
 					_search.append(Vector2(x, y))
 		_search.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+	if not hands.has_area():
+		for s in _search:
+			if _fits(offsets, centre + s):
+				return centre + s
+		return centre
+	var starts := [[centre, FREE_SEARCH]]
+	# then in hand by each of its words: a long piece may only fit farther off, and a gap as wide as a word takes
+	# it on whole cells only
+	for o: Vector2 in offsets:
+		starts.append([(hands.get_center() - o).round(), Word.SIZE.x])
+	for start: Array in starts:
+		var seen := {}
+		for s in _search:
+			if s.length() > start[1]:
+				break
+			if _reaches(s, offsets, start[0], hands, crates, seen):
+				return start[0] + s
+	return Vector2.INF
+
+
+## Every offset's word rect is free of terrain and grates with the piece at `at`.
+func _fits(offsets: Array, at: Vector2) -> bool:
+	var centres := PackedVector2Array()
 	var sizes := PackedVector2Array()
-	for o in offsets:
+	for o: Vector2 in offsets:
+		centres.append(at + o)
 		sizes.append(Vector2(Word.SIZE))
-	for s in _search:
-		var centres := PackedVector2Array()
-		for o: Vector2 in offsets:
-			centres.append(centre + s + o)
-		if not world.probe_boxes(centres, sizes, BLOCKING).has(1):
-			return centre + s
-	return centre
+	return not world.probe_boxes(centres, sizes, BLOCKING).has(1)
+
+
+## The piece fits at `from` + `s`, and so it does on some way there from a place against `hands`, cell by cell and
+## never turning back. `seen`: the shifts already answered.
+func _reaches(s: Vector2, offsets: Array, from: Vector2, hands: Rect2, crates: Array[Rect2i], seen: Dictionary) -> bool:
+	if seen.has(s):
+		return seen[s]
+	var at := from + s
+	seen[s] = false
+	if not _fits(offsets, at) or not _clear_of(offsets, at, hands, crates):
+		return false
+	var d := hands.get_center() - at
+	seen[s] = (offsets.any(func(o: Vector2) -> bool: return _against(hands, at + o))
+			or (absf(d.x) >= 1.0 and _reaches(s + Vector2(signf(d.x), 0), offsets, from, hands, crates, seen))
+			or (absf(d.y) >= 1.0 and _reaches(s + Vector2(0, signf(d.y)), offsets, from, hands, crates, seen)))
+	return seen[s]
+
+
+## What a probe of the cells at `at` can't tell: no word is in a crate, or has its middle past a one-way grate
+## that is closed to it from the hands' height.
+func _clear_of(offsets: Array, at: Vector2, hands: Rect2, crates: Array[Rect2i]) -> bool:
+	for o: Vector2 in offsets:
+		var c := at + o
+		var box := Rect2i(Vector2i((c - Vector2(Word.SIZE) / 2.0).round()), Word.SIZE)
+		if crates.any(func(r: Rect2i) -> bool: return r.intersects(box)):
+			return false
+		if c.y < hands.get_center().y:  # one-way grates let through downward only
+			var hit := world.raycast(Vector2(c.x, hands.get_center().y), c, PixelWorld.RAY_SOLID)
+			# no material: a grate; no normal: the hands are inside it, on their way down
+			if hit and hit.material == &"" and hit.normal != Vector2i.ZERO:
+				return false
+	return true
+
+
+## A word at `c` overlaps `hands` or shares part of a side with them; a shared corner is not enough.
+func _against(hands: Rect2, c: Vector2) -> bool:
+	const E := 0.1
+	var box := Rect2(c - Vector2(Word.SIZE) / 2.0, Word.SIZE)
+	return hands.grow_individual(E, -E, E, -E).intersects(box) or hands.grow_individual(-E, E, -E, E).intersects(box)
 
 
 func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struck: Word) -> void:

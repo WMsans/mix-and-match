@@ -906,8 +906,8 @@ func _update_duck(delta: float) -> void:
 		if (down and straight and _state == State.NORMAL and is_on_floor() and _fall_speed() >= 0.0
 				and _lift <= 0.0 and not _duck_blocked):
 			if not carried.is_empty():  # Celeste's Drop: only this duck, not a dash slide's or an ultra's
-				_set_down()
-				_drop_swallow = buffer_time
+				if _set_down():
+					_drop_swallow = buffer_time
 			_duck()
 		return
 	if is_on_floor() and gravity != Vector2i.ZERO:
@@ -923,13 +923,25 @@ func _update_duck(delta: float) -> void:
 		_unduck()
 
 
-## Sets the carried piece down beside the player, on the facing side.
-func _set_down() -> void:
-	var piece := carried
+## Sets the carried piece down beside the player, on the facing side; false if it stays in hand.
+func _set_down() -> bool:
+	var side := _walk_axis() * facing
+	return _release(position + side * _flush(side), Vector2.ZERO)
+
+
+## Lets go of the carried piece at `at`, or at the nearest place it can be moved to from here; false, still in
+## hand, when there is none.
+func _release(at: Vector2, v: Vector2) -> bool:
+	var crates: Array[Rect2i] = []
+	if objects:
+		for c in objects.crates():
+			if c.body_collision:
+				crates.append(c.rect())
+	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates):
+		return false
 	carried = []
 	_held.queue_redraw()
-	var side := _walk_axis() * facing
-	words.release(piece, position + side * _flush(side), Vector2.ZERO)
+	return true
 
 
 ## Dash direction in world axes, in 8 directions (Celeste): the rule's (gravity frame), else the held one
@@ -1139,15 +1151,13 @@ func _grab_or_release() -> void:
 	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
 		_set_down()
 		return
-	var piece := carried
-	carried = []
-	_held.queue_redraw()
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
+	var recoil := Vector2.ZERO
 	if aim.y == 0.0:
 		aim = Vector2(aim.x * throw_side.x, throw_side.y)
 		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
-			velocity -= to_world(Vector2(aim.x, 0)) * throw_recoil
+			recoil = to_world(Vector2(aim.x, 0)) * throw_recoil
 	elif aim.y < 0.0 and aim.x != 0.0:
 		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
 	# a word thrown down from above the head would hit the player, so it starts below the feet (and
@@ -1156,7 +1166,8 @@ func _grab_or_release() -> void:
 	if aim.y > 0.0:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
-	words.release(piece, at, to_world(aim.normalized()) * throw_speed)
+	if _release(at, to_world(aim.normalized()) * throw_speed):
+		velocity -= recoil
 
 
 ## How far from the player's centre a word's centre sits flush against the hitbox along world axis `d`

@@ -178,7 +178,7 @@ The path crosses a corner of a room the player can't properly enter yet; the cam
 
 | Corner | Ground | In plain view |
 | --- | --- | --- |
-| `CL-2b`, from `C-06` | `x=388..480, y=50..150`, closed on the W by a grate (`x=372..392`, from the roof to the floor), because `UP*` is carried here. The grate is `20c` thick and the floor under it more than `30c`: a word thrown down past the feet starts at the nearest free spot, which may be behind anything thinner | Loose `IS`, more than `20c` from the path |
+| `CL-2b`, from `C-06` | `x=388..480, y=50..150`, closed on the W by a grate (`x=372..392`, from the roof to the floor), because `UP*` is carried here. The grate is `20c` thick and the floor under it more than `30c`, from when a released word could start behind anything thinner; now it can't, and `4c` holds too | Loose `IS`, more than `20c` from the path |
 | `CORE-2`, from `CL-3a` | `x=0..124, y=0..30`: a slope to a grated catwalk, floor 28 | `GRAVITY* IS DOWN*`; both loose words more than `20c` from the catwalk |
 | `CORE-1`, from `CL-3b` | `x=356..480, y=0..30`: the same, mirrored | The three seals, all W of it |
 
