@@ -1,7 +1,7 @@
 # With DOWN left in place the gate can't be passed: not on foot, not by jump, dash or climb.
 start C-02 w
 begin
-never area C-02 474 0 6 270
+never area C-02 462 0 18 270
 walk 150
 leap 152 236
 walk 384
@@ -13,5 +13,5 @@ dash up-right
 climb right 60
 climb up 60
 jump right
-expect near 460 150 12
-expect object C-02/Gate 464 98
+expect near 448 150 4
+expect object C-02/Gate 452 133

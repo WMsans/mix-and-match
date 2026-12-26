@@ -39,9 +39,9 @@ position = Vector2(112, 114)
 text = &"DOWN"
 
 [node name="Gate" parent="." unique_id=948709057 instance=ExtResource("4_urfat")]
-position = Vector2(464, 98)
-size = Vector2i(8, 52)
-track = Vector2i(-52, 0)
+position = Vector2(452, 133)
+size = Vector2i(8, 17)
+track = Vector2i(-17, 0)
 
 [node name="Spring" parent="." unique_id=945117318 instance=ExtResource("5_xquvg")]
 position = Vector2(178, 170)
@@ -51,4 +51,4 @@ rate = 30.0
 position = Vector2(16, 150)
 
 [node name="e" parent="." unique_id=1232478563 instance=ExtResource("6_d7lhv")]
-position = Vector2(452, 150)
+position = Vector2(468, 150)

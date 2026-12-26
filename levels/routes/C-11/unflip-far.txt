@@ -5,7 +5,7 @@ set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-05/Stopper 277 84
 set C-05/Gate 28 134
-set C-02/Gate 464 98
+set C-02/Gate 452 133
 set C-11/Gate 48 218
 put C-11/Down C-11/Slot
 put C-02/Down C-08/Slot
@@ -68,6 +68,6 @@ expect room C-03
 walk -20
 expect room C-02
 until still C-02/Gate
-expect object C-02/Gate 464 46
+expect object C-02/Gate 452 116
 walk 440
 expect near 440 150
