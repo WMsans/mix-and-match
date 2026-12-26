@@ -1,0 +1,20 @@
+# With 1 in hand, so no jump: the slab can't be reached, and the E bank walks back out of the bowl.
+start C-10 w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+set C-11/Gate 24 190
+put C-01/One hands
+begin
+expect gone JUMP IS 1
+walk -20
+expect room C-11
+walk 270
+expect near 270 262
+walk left
+expect near 252 252 6
+walk 500
+expect room C-10

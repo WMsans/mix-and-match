@@ -1,0 +1,36 @@
+# The shelf: UP out of the low cave, thrown into JUMP IS _, sends a jump straight up beside the sentence, on to the shelf.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+set C-11/Gate 24 190
+begin
+walk 306
+until ground
+walk 276
+until ground
+walk 384
+grab UP
+shot cave
+walk 112
+throw left
+until live JUMP IS UP
+expect slot C-09/Up C-09/Slot
+walk 104
+keys jump 34
+keys jump+left 16
+keys left 10
+until ground
+expect near 80 130 20
+walk 24
+expect near 24 129
+shot shelf
+walk 130
+until ground
+expect near 130 218
+walk 88
+grab UP
+until gone JUMP IS UP

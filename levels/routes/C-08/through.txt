@@ -1,0 +1,18 @@
+# From the lift over the mound and the gallery W to C-09, and back down to the lift.
+start C-08 floor
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+walk 210
+leap 206 160
+expect near 160 142 10
+walk -20
+expect room C-09
+expect near 460 142
+walk 500
+expect room C-08
+walk 240
+until ground
+walk 100
+expect near 100 230

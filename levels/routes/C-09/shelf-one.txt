@@ -1,0 +1,33 @@
+# The shelf with JUMP IS 1: from the upper ledge, off the E bank, from beside it pressed twice, and off the bridge at a run. None reaches it.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 464 46
+set C-05/Gate 6 106
+set C-11/Gate 24 190
+begin
+never area C-09 0 60 92 69
+walk 346
+keys left 8
+keys left+jump 20
+keys left 20
+until ground
+walk 104
+leap 280 100
+until ground
+walk 104
+keys jump 20
+keys jump+left 14
+until ground
+walk 104
+keys jump 16
+keys left 2
+keys jump+left 20
+until ground
+walk 180
+leap 130 90
+until ground
+walk 104
+expect near 104 218
