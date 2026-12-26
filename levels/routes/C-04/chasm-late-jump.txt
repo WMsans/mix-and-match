@@ -1,6 +1,6 @@
 # Nor by a jump late in the air-walk: the grace lets it go off, but the low roof stops it at once.
 # Each `expect` proves the jump fired: it gives up the air-walk, so 12 ticks on the player is elsewhere
-# than without it (87, 103, 107, 123 by feet).
+# than without it (87, 103, 107, 123, 90 by feet).
 start C-04 crawl
 begin
 never area C-04 422 60 58 30
@@ -42,6 +42,17 @@ expect near 340 84 6
 keys right 23
 keys right+jump 12
 expect near 412 98 2
+keys right 40
+until ground
+expect near 400 144 24
+walk 310
+leap 310 345
+until ground
+walk 340
+expect near 340 84 6
+keys right 15
+keys right+jump 12
+expect near 395 95 2
 keys right 40
 until ground
 expect near 400 144 24

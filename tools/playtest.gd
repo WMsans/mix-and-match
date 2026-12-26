@@ -4,6 +4,9 @@ extends SceneTree
 ##   godot --path . -s res://tools/playtest.gd -- [--levels <dir>] <route file>
 ## It reads and writes no save: main keeps one only when it is the current scene.
 
+var main: Node
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()  # main reads --levels itself
 	if args.is_empty() or not FileAccess.file_exists(args[-1]):
@@ -11,7 +14,7 @@ func _initialize() -> void:
 		return
 	var route := Route.parse(FileAccess.get_file_as_string(args[-1]))
 	route.steps.clear()
-	var main: Node = load("res://game/main.tscn").instantiate()
+	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
 	if main.life == null:

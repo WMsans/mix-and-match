@@ -116,6 +116,9 @@ func _play(route: String, open := false, lava := false) -> Dictionary:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	main.levels_dir = DIR
 	tree.root.add_child(main)
+	# as play_child and playtest have it: the game has ticked, so the world's start room is already entered
+	await tree.physics_frame
+	await tree.process_frame
 	var parsed := Route.parse(route)
 	if not parsed.errors.is_empty():
 		printerr(parsed.errors)
@@ -222,6 +225,19 @@ func test_an_added_word_goes_home() -> bool:
 	var ok := _expect([out.ok, out.text], [true, ""], "lost in lava")
 	out = await _play("start A w\nadd 1 hands\nbegin deaths=1\nwalk right\nexpect deaths 1\nexpect hands empty\nuntil home A/Added1\nwalk 8\nkeys grab 2\nwait 20\nexpect hands 1", true, true)
 	return ok and _expect([out.ok, out.text], [true, ""], "dying with it in hand")
+
+
+## The game has ticked before the setup: restarting the world's start room (A) must not forget the setup.
+func test_a_restart_keeps_the_setup() -> bool:
+	var ok := true
+	for route: String in ["start A w\nadd 1 hands\nbegin\nrestart\nwait 20\nexpect hands 1",
+			"start A w\nput A/One hands\nbegin\nrestart\nwait 20\nexpect hands 1",
+			"start A w\nadd 1 A/Slot\nbegin\nrestart\nwait 20\nexpect slot A/Added1 A/Slot\nexpect live JUMP IS 1",
+			"start A w\nput A/One A/Slot\nbegin\nrestart\nwait 20\nexpect slot A/One A/Slot\nexpect live JUMP IS 1",
+			"start B e\nadd 1 hands\nbegin\nrestart\nwait 20\nexpect hands 1\nexpect room B"]:
+		var out := await _play(route)
+		ok = _expect([out.ok, out.text], [true, ""], route.c_escape()) and ok
+	return ok
 
 
 func test_add_mistakes() -> bool:

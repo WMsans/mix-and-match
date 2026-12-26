@@ -25,7 +25,7 @@ var _nevers: Array[Dictionary] = []  # {line, room, area: Rect2i in world cells 
 var _deaths_seen := 0
 
 
-## `main` has just been added to the tree and hasn't ticked. Returns {ok, step: line number, tick,
+## `main` has just been added to the tree; it may have ticked. Returns {ok, step: line number, tick,
 ## text: what went wrong, at: the feet in world cells, room, live: sentences, path}.
 func run(main: Node, route: Route) -> Dictionary:
 	_main = main
@@ -49,6 +49,9 @@ func run(main: Node, route: Route) -> Dictionary:
 	if _failed == "":
 		line = 0
 		_place()
+		# The game may have entered the start room before the setup, and `restart` would go back to that. Entering
+		# again on the next tick takes the entry snapshot of the room as the setup left it.
+		_main.tracker.current = &""
 		await _settle()
 	for step in route.steps:
 		if _failed != "":
