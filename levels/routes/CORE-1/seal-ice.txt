@@ -8,8 +8,8 @@ until live ICE IS WATER
 wait 240
 expect cell 198 190 air
 expect cell 198 202 air
-expect cell 122 190 rock
-expect cell 306 190 wood
+expect cell 122 190 rock_seal
+expect cell 306 190 wood_seal
 shot open
 walk left
 expect near 326 204 6

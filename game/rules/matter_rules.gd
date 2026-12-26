@@ -8,6 +8,11 @@ const MOVERS: Array[StringName] = [&"water", &"sand", &"lava"]
 const GASES: Array[StringName] = [&"steam", &"smoke", &"fire"]
 ## Held hot by their material data; NOT HOT lets them cool.
 const NATIVE_HOT: Array[StringName] = [&"lava", &"fire"]
+## The Core's seals: matter with no heat or fire data of its own. `build` gives each only the sentences that
+## open it, so no other rule reaches one.
+const ROCK_SEAL := &"rock_seal"
+const ICE_SEAL := &"ice_seal"
+const WOOD_SEAL := &"wood_seal"
 const HOT_TEMP := 1500
 const COLD_TEMP := -50
 ## Per second; a coasting body (net direction still) slows by this: a throw coasts THROW_SPEED / this = 140 cells.
@@ -75,6 +80,10 @@ static func build(table: RuleTable) -> MatterRules:
 		if off.has("%s WEAK" % word):
 			m._not_weak[name] = true
 		m.materials[name] = rule
+	# ROCK IS WEAK + a hit or ROCK IS SAND; ICE IS WATER; WOOD IS HOT, which makes it plain wood that burns
+	m.materials[ROCK_SEAL] = {"weak": m.materials[&"rock"].weak, "into": _only(m.materials[&"rock"].into, &"sand")}
+	m.materials[ICE_SEAL] = {"into": _only(m.materials[&"ice"].into, &"water")}
+	m.materials[WOOD_SEAL] = {"into": [&"wood"] if _held(on, &"WOOD") == HOT_TEMP else []}
 	for gas in GASES:
 		m.materials[gas] = {"direction": net(Vector2.ZERO, -gravity_sum, false)}
 
@@ -90,6 +99,11 @@ static func _held(on: Dictionary, word: StringName) -> int:
 	var hot := on.has("%s HOT" % word)
 	var cold := on.has("%s COLD" % word)
 	return HOT_TEMP if hot and not cold else COLD_TEMP if cold and not hot else 0
+
+
+## `target` alone if `into` has it, else nothing.
+static func _only(into: Array, target: StringName) -> Array:
+	return [target] if target in into else []
 
 
 static func _add(into: Dictionary, key: StringName, value: StringName) -> void:

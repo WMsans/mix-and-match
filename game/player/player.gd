@@ -54,7 +54,8 @@ const MAX_SPEED := 960.0
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEED sentence names.
 const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
-		&"door": &"DOOR", &"lift": &"LIFT"}
+		&"door": &"DOOR", &"lift": &"LIFT",
+		MatterRules.ROCK_SEAL: &"ROCK", MatterRules.ICE_SEAL: &"ICE", MatterRules.WOOD_SEAL: &"WOOD"}
 @export_group("Carry and throw")
 @export var grab_reach := 20.0
 ## Sideways throws leave along throw_side (Celeste's Theo throw, 22 degrees up) and fly like Theo (see

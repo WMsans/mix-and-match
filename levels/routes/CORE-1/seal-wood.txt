@@ -7,9 +7,9 @@ begin
 until live WOOD IS HOT
 wait 420
 expect cell 306 190 air
-expect cell 198 190 ice
-expect cell 212 178 ice
-expect cell 122 190 rock
+expect cell 198 190 ice_seal
+expect cell 212 178 ice_seal
+expect cell 122 190 rock_seal
 shot open
 walk left
 expect near 218 204 6

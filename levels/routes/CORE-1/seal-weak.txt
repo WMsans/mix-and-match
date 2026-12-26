@@ -75,5 +75,5 @@ keys right 25
 walk 160
 expect near 160 204 6
 shot open
-expect cell 198 190 ice
-expect cell 306 190 wood
+expect cell 198 190 ice_seal
+expect cell 306 190 wood_seal

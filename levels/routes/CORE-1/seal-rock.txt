@@ -8,8 +8,8 @@ until live ROCK IS SAND
 walk 70
 wait 240
 expect cell 122 190 air
-expect cell 198 190 ice
-expect cell 306 190 wood
+expect cell 198 190 ice_seal
+expect cell 306 190 wood_seal
 shot open
 walk right
 expect near 177 204 6

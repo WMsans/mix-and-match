@@ -1,0 +1,27 @@
+# WORD IS HOT, which lights plain wood that a word touches: a second WORD, thrown down against the wood seal while
+# the sentence lies behind the player, lights nothing.
+start CORE-1 e
+add WORD hands
+add IS hands
+add WORD hands
+add IS hands
+add HOT hands
+begin
+until live WORD IS HOT
+walk 335
+throw right
+wait 60
+walk right
+grab WORD alone
+expect hands WORD
+expect live WORD IS HOT
+walk left
+expect near 326 204 6
+throw down
+wait 300
+expect live WORD IS HOT
+shot hot
+expect cell 321 200 wood_seal
+expect cell 321 190 wood_seal
+expect cell 306 190 wood_seal
+expect word CORE-1/Added1 337 196 6
