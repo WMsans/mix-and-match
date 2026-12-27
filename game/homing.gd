@@ -95,22 +95,44 @@ func home_sentence_words(subject: StringName) -> Array[Word]:
 	return out
 
 
-## The words whose going home adds more `UP` than `DOWN` to what `subject` IS: what they give there less what they give now.
+## The words to send home when `subject` should go up: each that gives it more `UP` than `DOWN` there compared to now, and each
+## that holds it down where it is, if that isn't its home (then also one that weighs more there: the player knows where it is).
 func words_raising(subject: StringName) -> Array[Word]:
 	var tiles := words.tiles()
-	var gain := {}  # index -> UPs won
-	var count := func(sentences: Array[Sentence], sign: int) -> void:
-		for s in sentences:
-			if s.subject == subject and not s.negated and RuleTable.DIRS.has(s.value):
-				for i in s.tiles:
-					gain[i] = gain.get(i, 0) - sign * int(RuleTable.DIRS[s.value].y)
-	count.call(RuleTable.build(_home_sentences()).active, 1)
-	count.call(words.rules.active, -1)
+	var now := _pull(words.rules.active, subject)
+	var home := _pull(RuleTable.build(_home_sentences()).active, subject)
 	var out: Array[Word] = []
-	for i: int in gain:
-		if gain[i] > 0 and tiles[i] is Word:
+	for i in tiles.size():
+		if tiles[i] is Word and not is_at_home(tiles[i]) and (now.get(i, 0) < 0 or home.get(i, 0) > now.get(i, 0)):
 			out.append(tiles[i])
 	return out
+
+
+## Tile index -> the `UP`s less the `DOWN`s it gives `subject` in `sentences`.
+static func _pull(sentences: Array[Sentence], subject: StringName) -> Dictionary:
+	var out := {}
+	for s in sentences:
+		if s.subject == subject and not s.negated and RuleTable.DIRS.has(s.value):
+			for i in s.tiles:
+				out[i] = out.get(i, 0) - int(RuleTable.DIRS[s.value].y)
+	return out
+
+
+## Loose `DOWN`s out of `JUMP`'s sentences, one for each `UP` that `going` takes out of them: they cancelled, and the `DOWN`
+## alone would leave the player without a jump.
+func jump_downs_for(going: Array[Word]) -> Array[Word]:
+	var tiles := words.tiles()
+	var downs: Array[Word] = []
+	var owed := 0
+	for s in words.rules.active:
+		if s.subject != &"JUMP" or s.negated or s.value not in [&"UP", &"DOWN"]:
+			continue
+		var goes := Array(s.tiles).any(func(i: int) -> bool: return tiles[i] is Word and tiles[i] in going and not is_at_home(tiles[i]))
+		if goes:
+			owed += 1 if s.value == &"UP" else -1
+		elif s.value == &"DOWN" and tiles[s.tiles[-1]] is Word:
+			downs.append(tiles[s.tiles[-1]])
+	return downs.slice(0, maxi(owed, 0))
 
 
 ## The word must be in the tree.

@@ -1188,8 +1188,8 @@ const DOOR_SLOT := Vector2(152, 28)  # centres of B's two slots, after its DOOR 
 const LIFT_SLOT := Vector2(184, 44)
 
 
-## A main where LIFT is 0: a loose UP in its slot after LIFT IS and an anchored LIFT IS DOWN, in A. B has DOOR IS _ and LIFT IS _.
-func _lift_heart(dir: String, edit_a := Callable()) -> Node:
+## A main where LIFT is 0: a loose UP in its slot after LIFT IS and an anchored LIFT IS DOWN, in A. B has DOOR IS _ and LIFT IS _, or two of `b`.
+func _lift_heart(dir: String, edit_a := Callable(), b: Array = [&"DOOR", &"LIFT"]) -> Node:
 	Fixture.write_valid(dir, 3, H)
 	var slot_at := func(room: Room, at: Vector2) -> void:
 		var slot: RoomSlot = Objects.make("slot")
@@ -1209,8 +1209,8 @@ func _lift_heart(dir: String, edit_a := Callable()) -> Node:
 			edit_a.call(room))
 	Fixture.edit_room(dir, "B", func(room: Room) -> void:
 		room.get_node("Word").free()
-		S._add_words(room, [&"DOOR", &"IS"], Vector2(0, 4), true)
-		S._add_words(room, [&"LIFT", &"IS"], Vector2(16, 36), true)
+		S._add_words(room, [b[0], &"IS"], Vector2(0, 4), true)
+		S._add_words(room, [b[1], &"IS"], Vector2(16, 36), true)
 		slot_at.call(room, Vector2(16 * 2, 4))
 		slot_at.call(room, Vector2(48, 36)))
 	var main := MAIN.instantiate()
@@ -1255,7 +1255,8 @@ func test_long_hold_raises_a_low_lift() -> bool:
 	return ok
 
 
-## What wouldn't raise LIFT stays in the other room: a LIFT's own DOWN, loose or in another LIFT slot, and a DOWN that isn't in one.
+## What doesn't hold LIFT down stays in the other room: a LIFT's own DOWN and any other, loose or in a DOOR slot. In another LIFT slot
+## LIFT's own DOWN goes home too, though it weighs as much there.
 ## With LIFT above 0 everything there stays.
 func test_long_hold_leaves_what_would_not_raise_the_lift() -> bool:
 	var ok := true
@@ -1284,7 +1285,7 @@ func test_long_hold_leaves_what_would_not_raise_the_lift() -> bool:
 		ok = _expect(_lift_sum(main) > 0, c[2], what + ": LIFT") and ok
 		await _hold([&"reload"], LONG, tree)
 		await _frames(FADE + 5)
-		ok = _expect(_is_home(down), false, what + ": stays") and ok
+		ok = _expect(_is_home(down), c[0] == LIFT_SLOT and not c[2], what + ": home") and ok
 		main.free()
 	return ok
 
@@ -1304,6 +1305,46 @@ func test_low_lift_and_the_up_in_hand() -> bool:
 		await _frames(FADE + 5)
 		ok = _expect([up.carried, _is_home(up)], [not let_go, let_go], "let go %s: in hand, home" % let_go) and ok
 		main.free()
+	return ok
+
+
+## [UPs, DOWNs in JUMP slots, JUMP's direction before and after]. The first UP's home is a LIFT slot and LIFT is low: it goes home and
+## takes one DOWN along, so the jump goes no lower than before. Without a DOWN it goes alone.
+func test_an_up_out_of_jump_takes_a_down_along() -> bool:
+	var ok := true
+	var none := Vector2.ZERO
+	for c: Array in [[1, 1, none, none], [1, 0, Vector2.UP, none], [2, 1, Vector2.UP, Vector2.UP], [1, 2, Vector2.DOWN, Vector2.DOWN]]:
+		for room: StringName in [&"A", &"B"]:
+			var what := "%d UP, %d DOWN, player in %s" % [c[0], c[1], room]
+			var main := await _lift_heart("user://lv/life_jump_pair", func(r: Room) -> void:
+				S._add_words(r, [&"UP" if c[0] == 2 else &"DOWN"], Vector2(80, FLOOR - 16), false)
+				S._add_words(r, [&"JUMP", &"IS"], Vector2(24, 42), true)
+				var slot: RoomSlot = Objects.make("slot")
+				slot.name = "Jump"
+				slot.position = Vector2(56, 42)
+				r.add_child(slot), [&"JUMP", &"JUMP"])
+			var stand: Array[Word] = []
+			for text: StringName in [&"UP", &"DOWN"]:
+				var those: Array = main.tracker.words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == text)
+				those.sort_custom(func(a: Word, b: Word) -> bool: return a.home_pos.y < b.home_pos.y)  # the LIFT slot's UP first
+				stand.append_array(those.slice(0, c[0] if text == &"UP" else c[1]))
+			var free: Array = main.tracker.words.slots().filter(func(s: WordSlot) -> bool: return s.global_position != Vector2(116, 34))  # all but UP's home
+			ok = _expect(stand[0].home_pos.y < FLOOR - 16, true, what + ": the LIFT's UP is among them") and ok
+			var up := stand[0]
+			for i in stand.size():
+				_move(main, stand[i], free[i].global_position)
+			await _stand_in(main, room)
+			await _enter_again(main)
+			var dir := func() -> Vector2: return main.player.rules.button(&"JUMP").direction
+			ok = _expect([dir.call(), _lift_sum(main)], [c[2], -1], what + ": before") and ok
+			await _hold([&"reload"], LONG, tree)
+			await _frames(FADE + 5)
+			ok = _expect([dir.call(), _is_home(up)], [c[3], true], what + ": after") and ok
+			var left := stand.filter(func(w: Word) -> bool: return w.slot in free).size()
+			ok = _expect(left, stand.size() - 1 - mini(c[1], 1), what + ": the others stay") and ok
+			await _restarted(main)
+			ok = _expect(dir.call(), c[3], what + ", restarted") and ok
+			main.free()
 	return ok
 
 

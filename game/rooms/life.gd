@@ -175,9 +175,10 @@ func restart() -> void:
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
 ## What the player may need to get on goes home from any room and out of any sentence, unless it is in hand: with no
 ## gravity the words of the gravity sentence, with no number for `JUMP` those of its sentence (a `JUMP` that has one but
-## goes `DOWN` has all it can get), and while the lifts don't go up each word that would raise them by going home. Of
-## those, the ones the restart put back into the hands go too: they were let go as the hold began, and a player who
-## can't leave the room would never be rid of them.
+## goes `DOWN` has all it can get), and while the lifts don't go up what holds them down or would raise them at home.
+## An `UP` that leaves a `JUMP` sentence takes a `DOWN` out of another along. Of all those, the ones the restart put back
+## into the hands go too: they were let go as the hold began, and a player who can't leave the room would never be rid
+## of them.
 func send_words_home() -> void:
 	var anywhere: Array[Word] = []
 	if player.gravity == Vector2i.ZERO:
@@ -186,6 +187,7 @@ func send_words_home() -> void:
 		anywhere.append_array(homing.home_sentence_words(&"JUMP"))
 	if ObjectRules.build(words.rules).lift_dir.y >= 0:
 		anywhere.append_array(homing.words_raising(&"LIFT"))
+	anywhere.append_array(homing.jump_downs_for(anywhere))
 	var piece := player.carried
 	if piece.any(func(w: Word) -> bool: return w in anywhere and w not in _kept):
 		player.carried = []

@@ -285,8 +285,11 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   - no net `GRAVITY` direction: the words of the gravity sentence (those whose home is one of its slots);
   - no number in any live `JUMP IS _`: the words of `JUMP`'s sentence, `1*`. A `JUMP` that has its number but goes `DOWN`
     has all it can get;
-  - `LIFT` not above 0: each word that raises the sum by going home, so an `UP*` out of its `LIFT` crossing, or another
-    sentence's `DOWN` in a `LIFT IS _`. A `LIFT`'s own `DOWN*` that was pulled stays out: at home it would lower them.
+  - `LIFT` not above 0: what holds it down or would raise it at home. So an `UP*` out of its `LIFT` crossing, and any `DOWN` in a
+    `LIFT IS _` that isn't its home. A `LIFT`'s own `DOWN*` that was pulled and stands in no other `LIFT` sentence stays out.
+
+  An `UP` that this takes out of a `JUMP IS _` takes a `DOWN` out of another along, if one stands there: the two cancelled,
+  and the `DOWN` alone would take the jump away.
 
   A word in hand stays there. In hand means as the hold begins: one the player carried into the room and let go before the
   hold goes home as well, though the restart puts it back into their hands. A `DOOR`, `LIFT` or `JUMP` whose sentence loses

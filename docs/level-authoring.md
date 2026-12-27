@@ -127,7 +127,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   hang 15 cells over it, and a stack can lean out 15 more per word. A height gate must hold for up to 8 words, at every place near
   the gap where a word can rest (launch floor, its edge, banks, ramps, the pool). Getting past it with 9 or more is an accepted
   sequence break, as long as it can't trap the player.
-- `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes the word out from another room. So a
+- `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes the word out from another room (but a `DOWN`
+  goes home with an `UP` that the long restart takes out of another such slot, `C-07/up-in-jump`). So a
   room with such a slot (`C-09`, `C-12`, `C-16`, `C-17`) must not let a player whose jump is gone walk away from the slot to a place they
   can't walk back from. `C-09` has a step on the way out: too high to walk up, also off two words (40), an easy jump, and a
   ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
@@ -145,8 +146,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   live `JUMP` sentence would come home from any room too. Before placing one, check what that gives away: the word can't be
   lost, but neither can it be left behind elsewhere as part of a solution, and its recall is a way to change a rule from afar.
 - A place left only by a lift needs an entrance out of the lift's reach: while `LIFT` isn't above 0, the long restart sends home, from
-  anywhere, each word that raises it by going home, and the lift leaves a moment later (`C-07/up-dry-hurry`). It doesn't take a
-  `LIFT`'s own `DOWN*` out of another `LIFT IS _`, since that lowers the sum.
+  anywhere, what holds it down or would raise it at home, and the lift leaves a moment later (`C-07/up-dry-hurry`). A `LIFT`'s own `DOWN*`
+  goes home out of another `LIFT IS _` too, and weighs `2` there: its home must be in reach of whoever needs the lift (`C-07/lift-down-own`).
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.
