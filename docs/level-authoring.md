@@ -44,7 +44,7 @@ one it left. The camera shows the later room meanwhile.
 2. Where a loose word can be carried in, use a grate, not distance: a word thrown out of reach doesn't go home by
    itself, only when the player stands still and holds restart longer, which sends all the room's loose words home
    (this room's only; in zero G also every word of the gravity sentence that isn't in hand, from any room and out of any
-   sentence, and one carried in and let go before the hold).
+   sentence, and one carried in and let go before the hold; the same for `1*` while `JUMP` has no number).
 3. The later room's main prize or lock is in plain view, with no rock in front of it.
 4. Crossing at a run takes at least 1.5 seconds, about 190 cells of path.
 5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine only if the way back is
@@ -139,6 +139,9 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   what takes the jump away, and the long restart sends a lost `UP` home (`C-16/up-lost`). Where the guard is a single room that
   can't be left without a jump (`C-09`, `C-12`), an ordinary restart puts the word back in the slot as well; where it spans two
   rooms, one walk over the edge makes the loss the new start.
+- A lost number needs no such guard: while `JUMP` has none, the long restart sends `1*` home from anywhere but the hands, and the
+  jump is back wherever the player stands (`C-02/jump-lost`). This goes for a loose word whose home is a slot of a live `JUMP`
+  sentence, so not for `UP` or a `NEED` word that starts beside its slot.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.

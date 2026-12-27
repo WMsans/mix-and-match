@@ -993,6 +993,218 @@ func test_gravity_let_go_in_the_room_it_was_carried_into() -> bool:
 	return ok
 
 
+# --- no jump ------------------------------------------------------------------------------------
+
+const ONE_HOME := Vector2(76, 34)  # centres: 1's slot after A's JUMP IS, and the slot after B's COYOTE IS
+const COYOTE_SLOT := Vector2(176, 28)
+
+
+## A main where JUMP's only number is the loose 1 in its slot after JUMP IS, in A. B has COYOTE IS _. Gravity is anchored.
+func _jump_heart(dir: String, edit_a := Callable()) -> Node:
+	Fixture.write_valid(dir, 3, H)
+	var slot_at := func(room: Room, at: Vector2) -> void:
+		var slot: RoomSlot = Objects.make("slot")
+		slot.name = "Slot%d" % at.x
+		slot.position = at
+		room.add_child(slot)
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.get_node("Word").anchored = true
+		S._add_words(room, [&"GRAVITY", &"IS", &"DOWN"], Vector2(80, 4), true)
+		S._add_words(room, [&"JUMP", &"IS"], Vector2(36, 26), true)
+		S._add_words(room, [&"1"], Vector2(68, 26), false)
+		S._add_words(room, [&"UP"], Vector2(100, FLOOR - 16), false)
+		slot_at.call(room, Vector2(68, 26))
+		if edit_a.is_valid():
+			edit_a.call(room))
+	Fixture.edit_room(dir, "B", func(room: Room) -> void:
+		room.get_node("Word").free()
+		S._add_words(room, [&"COYOTE", &"IS"], Vector2(8, 20), true)
+		slot_at.call(room, Vector2(40, 20)))
+	var main := MAIN.instantiate()
+	main.levels_dir = dir
+	tree.root.add_child(main)
+	await _frames(10)
+	return main
+
+
+func _stand_in(main: Node, room: StringName) -> void:
+	main.player.respawn(Vector2(184 if room == &"B" else 8, FLOOR))
+	await _frames(80)
+
+
+func _one(main: Node) -> Word:
+	return S._word(main, &"1", &"A")
+
+
+func _charges(main: Node) -> int:
+	return main.player.rules.button(&"JUMP").charges
+
+
+## [where 1 is, the player's room]: in the other room's COYOTE sentence, or loose, from this room and the next.
+func test_jumpless_long_hold_recalls_the_number_from_any_room() -> bool:
+	var ok := true
+	for c: Array in [[COYOTE_SLOT, &"A"], [COYOTE_SLOT, &"B"], [Vector2(150, FLOOR - 8), &"A"], [Vector2(60, FLOOR - 8), &"B"]]:
+		var what := "1 at %s, player in %s" % c
+		var main := await _jump_heart("user://lv/life_jump")
+		var one := _one(main)
+		ok = _expect(_charges(main), 1, what + ": at the start") and ok
+		var up := S._word(main, &"UP", &"A")
+		_move(main, up, Vector2(50, FLOOR - 8))
+		_move(main, one, c[0])
+		await _stand_in(main, c[1])
+		await _enter_again(main)
+		ok = _expect([_charges(main), main.tracker.current], [0, c[1]], what + ": no jump, room") and ok
+		ok = _expect(S._has(main, "COYOTE IS 1"), c[0] == COYOTE_SLOT, what + ": COYOTE") and ok
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(FADE)
+		ok = _expect(_charges(main), 0, what + ": the short restart leaves it") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect([_is_home(one), _charges(main), S._has(main, "COYOTE IS 1")], [true, 1, false], what + ": home, jump, COYOTE") and ok
+		if c[1] == &"B":
+			ok = _expect(_is_home(up), false, what + ": another room's other word stays") and ok
+		var state: Dictionary = bytes_to_var(var_to_bytes(main.life.state()))
+		for room: StringName in [c[1], &"B", &"A"]:
+			await _stand_in(main, room)
+			await _restarted(main)
+			ok = _expect([_is_home(one), _charges(main)], [true, 1], what + ", restarted in %s" % room) and ok
+		main.free()
+		var loaded := MAIN.instantiate()
+		loaded.levels_dir = "user://lv/life_jump"
+		tree.root.add_child(loaded)
+		loaded.life.apply_state(state)
+		await _frames(10)
+		await _restarted(loaded)
+		ok = _expect([_is_home(_one(loaded)), _charges(loaded)], [true, 1], what + ", resumed") and ok
+		loaded.free()
+	return ok
+
+
+## In hand as the hold begins it stays; let go before, it goes, though the restart hands it back.
+func test_jumpless_long_hold_and_the_number_in_hand() -> bool:
+	var ok := true
+	for let_go: bool in [false, true]:
+		var main := await _jump_heart("user://lv/life_jump_hand")
+		var one := _one(main)
+		_take(main, one)
+		await _stand_in(main, &"B")
+		if let_go:
+			main.player.carried = [] as Array[Word]
+			main.tracker.words.release([one] as Array[Word], Vector2(150, FLOOR - 8), Vector2.ZERO)
+			await _frames(20)
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect([one.carried, _charges(main)], [not let_go, 1 if let_go else 0], "let go %s: in hand, jump" % let_go) and ok
+		main.free()
+	return ok
+
+
+## JUMP has another number: 1 stays in COYOTE, from both rooms. Also when a DOWN takes the height away, for 1 wouldn't give it back.
+func test_long_hold_with_a_jump_leaves_the_number() -> bool:
+	var ok := true
+	for down: bool in [false, true]:
+		for room: StringName in [&"A", &"B"]:
+			var main := await _jump_heart("user://lv/life_jump_has", func(r: Room) -> void:
+				S._add_words(r, [&"2"], Vector2(20, FLOOR - 16), false)
+				if down:
+					S._add_words(r, [&"JUMP", &"IS", &"DOWN"], Vector2(80, 26), true))
+			_move(main, _one(main), COYOTE_SLOT)
+			await _frames(5)
+			var two := S._word(main, &"2", &"A")
+			_move(main, two, ONE_HOME)
+			await _stand_in(main, room)
+			await _enter_again(main)
+			await _hold([&"reload"], LONG, tree)
+			await _frames(FADE + 5)
+			var what := "DOWN %s, player in %s: " % [down, room]
+			ok = _expect([_charges(main), S._has(main, "JUMP IS DOWN")], [2, down], what + "JUMP") and ok
+			ok = _expect([S._has(main, "COYOTE IS 1"), two.slot != null], [true, true], what + "1 and 2 stay") and ok
+			main.free()
+	return ok
+
+
+## DOWN live and no number: 1 comes home, the jump goes down as before it was taken. At home already, nothing moves.
+func test_jumpless_long_hold_with_down_live() -> bool:
+	var ok := true
+	for away: bool in [true, false]:
+		var main := await _jump_heart("user://lv/life_jump_down", func(r: Room) -> void:
+			S._add_words(r, [&"JUMP", &"IS", &"DOWN"], Vector2(80, 26), true))
+		var one := _one(main)
+		if away:
+			_move(main, one, COYOTE_SLOT)
+		await _stand_in(main, &"B")
+		await _hold([&"reload"], LONG - 1, tree)
+		var fading: bool = main.life.homing.is_homing(one)
+		await _frames(FADE + 5)
+		ok = _expect([fading, _is_home(one), _charges(main), main.player.rules.button(&"JUMP").direction], [away, true, 1, Vector2.DOWN], "away %s" % away) and ok
+		main.free()
+	return ok
+
+
+## Another word in 1's slot is pushed out beside it, and can be taken from the floor.
+func test_jumpless_long_hold_with_the_slot_taken() -> bool:
+	var main := await _jump_heart("user://lv/life_jump_taken")
+	var up := S._word(main, &"UP", &"A")
+	_move(main, _one(main), COYOTE_SLOT)
+	await _frames(5)
+	_move(main, up, ONE_HOME)
+	await _stand_in(main, &"B")
+	var ok := _expect([up.slot != null, _charges(main)], [true, 0], "UP in the slot, no jump")
+	await _hold([&"reload"], LONG, tree)
+	await _frames(FADE + 5)
+	ok = _expect([_is_home(_one(main)), _charges(main), up.slot], [true, 1, null], "1 has its slot back") and ok
+	await _stand_in(main, &"A")
+	ok = _expect(up.global_position.y > FLOOR - 12, true, "UP fell to the floor: %s" % up.global_position) and ok
+	main.free()
+	return ok
+
+
+## Weightless and without a jump: both sentences get their words back at once.
+func test_weightless_and_jumpless_long_hold() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		var main := await _gravity_heart("user://lv/life_jump_float", func(r: Room) -> void:
+			S._add_words(r, [&"JUMP", &"IS"], Vector2(36, 34), true)
+			S._add_words(r, [&"1"], Vector2(68, 34), false)
+			var slot: RoomSlot = Objects.make("slot")
+			slot.name = "One"
+			slot.position = Vector2(68, 34)
+			r.add_child(slot))
+		var had := _charges(main)
+		_move(main, S._word(main, &"GRAVITY", &"A"), IN_A)
+		_move(main, _one(main), IN_B)
+		await _float_in(main, room)
+		await _enter_again(main)
+		await _frames(100)
+		ok = _expect([had, _charges(main), main.player.gravity], [1, 0, Vector2i.ZERO], "%s: both lost" % room) and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _gravity_back(main, String(room)) and _expect(_charges(main), 1, "%s: jump" % room) and ok
+		main.free()
+	return ok
+
+
+## As in zero G: a death in the hold doesn't stop it, moving over an edge does.
+func test_death_or_leaving_in_a_jumpless_hold() -> bool:
+	var ok := true
+	for leave: bool in [false, true]:
+		var main := await _jump_heart("user://lv/life_jump_death")
+		var one := _one(main)
+		_move(main, one, COYOTE_SLOT)
+		await _stand_in(main, &"A")
+		Input.action_press("reload")
+		await _frames(60)
+		if leave:
+			main.player.teleport(Vector2(184, FLOOR - 8))
+		else:
+			main.life.die()
+		await _frames(LONG - 60 + 2 * FADE)
+		Input.action_release("reload")
+		ok = _expect([_is_home(one), main.tracker.current], [not leave, &"B" if leave else &"A"], "leave %s: 1 home, room" % leave) and ok
+		main.free()
+	return ok
+
+
 # --- arriving in a room ---------------------------------------------------------------------
 
 const UPPER := Vector2(56, FLOOR - 8)  # the player's centre at the upper room's entrance

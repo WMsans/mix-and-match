@@ -1,7 +1,8 @@
 class_name Life
 extends Node
 ## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
-## and holding it longer, standing still, sends the room's loose words home (in zero G also the gravity sentence's).
+## and holding it longer, standing still, sends the room's loose words home (in zero G also the gravity sentence's,
+## without a jump also `JUMP`'s).
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
 ## After the restart these end the hold: nobody gets anywhere before the words go home.
@@ -173,12 +174,16 @@ func restart() -> void:
 
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
 ## With no gravity, so does every word of the gravity sentence that isn't in hand, from any room and out of any other
-## sentence: a floating player may not get to them. Of those, the ones the restart put back into the hands go too: they
-## were let go as the hold began, and a player who can't leave the room would never be rid of them.
+## sentence: a floating player may not get to them. The same for `JUMP`'s sentence while no number gives `JUMP` a charge
+## (a `JUMP` that has one but goes `DOWN` isn't that: another number wouldn't help). Of those, the ones the restart put
+## back into the hands go too: they were let go as the hold began, and a player who can't leave the room would never be
+## rid of them.
 func send_words_home() -> void:
 	var anywhere: Array[Word] = []
 	if player.gravity == Vector2i.ZERO:
 		anywhere = homing.home_sentence_words(&"GRAVITY")
+	if player.rules.button(&"JUMP").charges == 0:
+		anywhere.append_array(homing.home_sentence_words(&"JUMP"))
 	var piece := player.carried
 	if piece.any(func(w: Word) -> bool: return w in anywhere and w not in _kept):
 		player.carried = []
@@ -191,7 +196,7 @@ func send_words_home() -> void:
 		if not rest.is_empty():
 			player.carried = words.grab(rest[0], true)
 			player.respawn(player.position + Vector2(0, 8))  # drawn in hand
-	var going: Array[Word] = []  # all picked before any goes: what hangs on a gravity word in a slot isn't loose yet
+	var going: Array[Word] = []  # all picked before any goes: what hangs on one of `anywhere` in a slot isn't loose yet
 	for t in words.tiles():
 		if t is Word and t.is_inside_tree() and (not homing.is_at_home(t) if t in anywhere
 				else not homing.is_safe(t) and snapshot.rect.has_point(Vector2i(t.global_position.floor()))):
