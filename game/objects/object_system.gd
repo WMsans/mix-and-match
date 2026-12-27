@@ -32,6 +32,7 @@ var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
 var _all_crates: Array[Crate] = []
 var _springs: Array[RoomSpring] = []
+var _beacons: Array[RoomBeacon] = []
 var _crushers: Array[Rect2i] = []
 var _grates: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
@@ -44,9 +45,11 @@ var _mat_ids := {}  # material name -> cell material id, as get_cells stores it
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_tick)
+	if words:
+		words.objects = self
 
 
-## Takes over an object placed in the tree as part of `room`, at its place in the world. Others (lights) are
+## Takes over an object placed in the tree as part of `room`, at its place in the world. Plain lights are
 ## left alone.
 func adopt(node: RoomObject, room: StringName) -> void:
 	if node is RoomDoor or node is RoomLift:
@@ -55,6 +58,9 @@ func adopt(node: RoomObject, room: StringName) -> void:
 		_adopt_crate(node, room)
 	elif node is RoomSpring:
 		_adopt_spring(node, room)
+	elif node is RoomBeacon:
+		node.room = room
+		_beacons.append(node)
 	elif node is RoomCrusher:
 		_crushers.append(_rect_of(node))
 	elif node is RoomGrate:
@@ -110,6 +116,10 @@ func _adopt_spring(node: RoomSpring, room: StringName) -> void:
 	node.cell = Vector2i(node.global_position)
 	node.room = room
 	_springs.append(node)
+
+
+func beacons() -> Array[RoomBeacon]:
+	return _beacons
 
 
 func crushers() -> Array[Rect2i]:
@@ -178,6 +188,9 @@ func _tick() -> void:
 			_slide(s, delta)
 	_run_crates()
 	_run_springs(delta)
+	for b in _beacons:
+		if current_room == &"" or b.room == current_room:
+			b.run(world, delta)
 	_slow_pushing_player()
 
 
@@ -344,7 +357,7 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		var box := _box(b)
 		if box.intersects(Rect2(s.rect)):
 			continue  # already inside it: crushed, or stuck where it was placed
-		if box.intersects(ahead):
+		if box.intersects(ahead) and not (b == player and _put_beside(s, step)):
 			pushed.append(b)
 		else:
 			rest.append(b)
@@ -378,9 +391,46 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 			_carry(pushed[j], step, s.rect)
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
 	for j in riders.size():
-		if not blocked[j]:
-			riders[j].teleport(riders[j].global_position + Vector2(step))
+		if not blocked[j] and not (riders[j] == player and step == _floor and _stands(player.global_position)):
+			_move(riders[j], riders[j].global_position + Vector2(step), step)
 	return true
+
+
+## A player whom `s` presses towards the floor they stand on is moved clear of it sideways, or it would take that footing
+## from them: when less than a cell of them is in its way, or when they stand by less than half a cell on what is beside
+## it, which on whole cells their box misses. False when there is no room, or when it's a crush.
+func _put_beside(s: ObjectSlider, step: Vector2i) -> bool:
+	if step != _floor or not _stands(player.global_position):
+		return false
+	var at := player.global_position
+	var size := Vector2(player.body_size)
+	var across := Vector2(step.y, step.x).abs()
+	var off := (at - Rect2(s.rect).get_center()).dot(across)
+	var over := (size + Vector2(s.rect.size)).dot(across) / 2.0 - absf(off)  # how much of the box is in the way
+	var to := at + across * signf(off) * over
+	if world.probe_boxes([to], [size], PixelWorld.RAY_SOLID)[0] != 0:
+		return false
+	if over >= 1.0:
+		var there := Rect2(to - size / 2.0, size).grow(-1.0)
+		if (_stands(_box(player).get_center()) or not _stands(to)
+				or bodies().any(func(b: PixelRigidBody) -> bool: return b != player and there.intersects(_box(b)))):
+			return false
+	player.teleport(to)
+	return true
+
+
+## The player's box, centred at `at`, has solid cells right under it.
+func _stands(at: Vector2) -> bool:
+	return world.probe_boxes([at + Vector2(_floor)], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0
+
+
+## Puts `b` at `to`, one `step` on. What was found free is its box on whole cells: a player a fraction off them can
+## have a column of the shaft's rim in the way, and then goes on to those cells.
+func _move(b: PixelRigidBody, to: Vector2, step: Vector2i) -> void:
+	if b == player and world.probe_boxes([to], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0:
+		var across := Vector2(step.y, step.x).abs()
+		to += across * (_box(b).get_center() - b.global_position).dot(across)
+	b.teleport(to)
 
 
 ## A rider with only part of its box over the slider's edge meets the rim of the shaft: moves it sideways, by
@@ -400,7 +450,8 @@ func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
 	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]  # knows a one-way grate
 	for i in blocked.size():
 		if blocked[i] == 0 and stopped[i] == 0:
-			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
+			# on the whole cells that were probed: a fraction off them it would be a column inside the rim
+			b.teleport(b.global_position + across * (centres[i] - b.global_position).dot(across))
 			return true
 	return false
 
@@ -416,7 +467,7 @@ func _carry(b: PixelRigidBody, step: Vector2i, rect: Rect2i) -> void:
 		p.x = minf(p.x, rect.position.x - half.x) if step.x < 0 else maxf(p.x, rect.end.x + half.x)
 	else:
 		p.y = minf(p.y, rect.position.y - half.y) if step.y < 0 else maxf(p.y, rect.end.y + half.y)
-	b.teleport(p)
+	_move(b, p, step)
 	var toward := b.linear_velocity.dot(d)
 	if toward < 0.0:
 		b.linear_velocity -= d * toward

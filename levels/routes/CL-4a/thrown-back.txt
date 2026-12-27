@@ -1,0 +1,70 @@
+# Gate: a word thrown back or up on the run doesn't throw the player over the first gap (64) with COYOTE 1.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+add SAND hands
+begin
+expect live JUMP IS 1
+expect gone COYOTE IS 2
+expect hands SAND
+never area CL-4a 142 0 338 84
+never room CL-4b
+walk 54
+keys right 8
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 10
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 12
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 8
+keys up+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 10
+keys up+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 12
+keys up+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36

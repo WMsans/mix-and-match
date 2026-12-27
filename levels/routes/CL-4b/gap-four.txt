@@ -1,0 +1,91 @@
+# Gate: from the pillar COYOTE 4 doesn't cross the 109, run or jumped late, with the second 1 in hand all the time.
+# Let go of on the way: thrown-gap-four; ducked: ducked-gap-four.
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+begin
+never area CL-4b 380 0 100 120
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 100
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 54
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 59
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 61
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 63
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 67
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+restart
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 228
+keys right 71
+keys right+jump 20
+keys right 40
+until ground
+expect near 370 267 70
+expect hands 1

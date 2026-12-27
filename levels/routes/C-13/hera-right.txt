@@ -1,0 +1,24 @@
+# Down the W hole on to C-14's NW ledge with right held all the way, empty-handed:
+# nothing in the walls catches the player.
+start C-13 balcony
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+leap 194 130
+until ground
+walk 100
+until ground
+keys left 22
+keys right 100
+wait 30
+expect room C-14
+shot end
+expect near 98 134 20

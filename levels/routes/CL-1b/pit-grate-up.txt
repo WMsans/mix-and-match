@@ -1,0 +1,62 @@
+# Gate: JUMP IS UP doesn't get back up the chute out of the pit, off the floor and off 3 words piled under it (by setup), the most that
+# fit there with the player on top: the grate in it lets nothing up.
+start CL-1b stair
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+put CL-1a/Up CL-1b/Slot
+put C-07/LiftWord 303 188
+put C-10/LiftWord 303 172
+put C-13/Lift 303 156
+begin
+walk 109
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 214 16
+walk 76
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 142 16
+walk 72
+keys jump 4
+keys jump+right 24
+until ground
+expect near 125 106 28
+walk 206
+expect near 206 110 4
+keys jump 8
+keys jump+left 14
+until ground
+expect near 190 88 8
+walk left
+grab UP
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 92
+walk 240
+throw left
+wait 40
+walk 303
+until ground
+never area CL-1b 176 0 156 118
+expect near 303 148 10
+keys jump 30
+wait 30
+expect near 303 148 10
+keys jump 30
+wait 30
+expect near 303 148 10
+walk 326
+until ground
+walk 322
+keys jump 16
+keys jump+left 20
+wait 60
+expect near 303 170 40

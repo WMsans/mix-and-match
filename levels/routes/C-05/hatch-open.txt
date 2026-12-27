@@ -1,0 +1,30 @@
+# The hatch's stopper, pushed from CL-2a, lies in the bowl in the gate's ledge: over it to the shaft and back to the
+# gate, and from its top a jump leads up into the hatch again. Both ways are open both ways.
+start CL-2a gate
+begin
+walk 410
+jump 428
+walk 470
+keys right 40
+wait 60
+expect room C-05
+keys right+jump 14
+keys right 8
+until ground
+walk 124
+wait 20
+expect near 124 134
+jump 108
+until ground
+jump 78
+until ground
+walk 62
+until ground
+keys jump 2
+keys jump+left 14
+keys left 24
+until ground
+expect room CL-2a
+expect near 460 90 20
+walk 540
+expect room C-05

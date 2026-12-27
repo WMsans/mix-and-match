@@ -1,0 +1,14 @@
+# GRAVITY pulled standing still: a jump goes straight up and comes back, and the word goes back in from there.
+start CORE-2 heart
+begin
+grab GRAVITY
+expect gone GRAVITY IS DOWN
+keys jump 3
+wait 40
+keys jump 3
+wait 40
+expect near 228 201 4
+throw up
+wait 40
+expect live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW

@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_xguhp"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_kbewj"]
+[ext_resource type="PackedScene" path="res://game/objects/spring/spring.tscn" id="2_nlcij"]
+[ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="3_2kgk7"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="4_il4lo"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="5_ntacw"]
+
+[node name="C-07" type="Node2D" unique_id=1708848547]
+script = ExtResource("1_xguhp")
+screens = Rect2i(9, 3, 1, 1)
+
+[node name="Spring" parent="." unique_id=909386869 instance=ExtResource("2_nlcij")]
+position = Vector2(290, 150)
+
+[node name="Lift" parent="." unique_id=1679566930 instance=ExtResource("3_2kgk7")]
+position = Vector2(56, 144)
+size = Vector2i(24, 6)
+track = Vector2i(-184, 0)
+
+[node name="JumpNeeds" parent="." unique_id=1357295235 instance=ExtResource("4_il4lo")]
+position = Vector2(100, 197)
+text = &"JUMP"
+anchored = true
+
+[node name="Needs" parent="." unique_id=1414136615 instance=ExtResource("4_il4lo")]
+position = Vector2(116, 197)
+text = &"NEED"
+anchored = true
+
+[node name="Slot" parent="." unique_id=2023802802 instance=ExtResource("5_ntacw")]
+position = Vector2(132, 197)
+
+[node name="LiftWord" parent="." unique_id=217138700 instance=ExtResource("4_il4lo")]
+position = Vector2(148, 216)
+text = &"LIFT"
+
+[node name="low" parent="." unique_id=454267874 instance=ExtResource("2_kbewj")]
+position = Vector2(94, 232)
+
+[node name="landing" parent="." unique_id=63618141 instance=ExtResource("2_kbewj")]
+position = Vector2(100, 144)
+
+[node name="ledge" parent="." unique_id=1633367111 instance=ExtResource("2_kbewj")]
+position = Vector2(430, 62)

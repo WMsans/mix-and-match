@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_04gxx"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_mefvs"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_mv5u1"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_wfgsr"]
+
+[node name="CL-3a" type="Node2D" unique_id=253121822]
+script = ExtResource("1_04gxx")
+screens = Rect2i(7, 3, 1, 1)
+
+[node name="LiftIs" parent="." unique_id=1214234676 instance=ExtResource("2_mv5u1")]
+position = Vector2(250, 190)
+text = &"LIFT"
+anchored = true
+
+[node name="Is" parent="." unique_id=1058735128 instance=ExtResource("2_mv5u1")]
+position = Vector2(266, 190)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=571734269 instance=ExtResource("3_wfgsr")]
+position = Vector2(282, 190)
+
+[node name="LiftWord" parent="." unique_id=1551602631 instance=ExtResource("2_mv5u1")]
+position = Vector2(412, 166)
+text = &"LIFT"
+
+[node name="top" parent="." unique_id=1654416155 instance=ExtResource("2_mefvs")]
+position = Vector2(392, 36)
+
+[node name="corner" parent="." unique_id=586706551 instance=ExtResource("2_mefvs")]
+position = Vector2(176, 224)

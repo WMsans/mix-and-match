@@ -1,0 +1,20 @@
+# The switch flips LIFT. As the player arrives, C-04's DOWN pulled (here it lies in a slot where it makes no rule): LIFT is
+# +1 and C-04's piston stands at the top. It stays there until UP is pulled from the crossing; then it takes the player down.
+start C-06 floor
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+begin
+walk 338
+grab UP
+expect hands UP
+walk 200
+until room C-05
+until ground
+walk 143
+wait 60
+until ground
+walk 226
+until room C-04
+until still C-04/Piston
+expect object C-04/Piston 214 76
+expect hands UP

@@ -9,7 +9,8 @@ const ASIDE := Vector2(-10000, -10000)
 var room: StringName
 var rect: Rect2i
 var cells: PackedByteArray
-var words := {}  # Word -> centre
+var words := {}  # Word -> centre, or null: on its way home as the player entered, so it is at home
+var flying: Array[Word] = []  # those of `words` in flight as the player entered: back in the air they are no ground
 var crates := []  # [Crate, Rect2i]
 var sliders := {}  # ObjectSlider -> [rect, speed, target]
 var carried: Array[Word] = []
@@ -19,14 +20,19 @@ var layout := {}  # carried word -> centre offset from carried[0], as piece_layo
 
 
 static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words: WordSystem, objects: ObjectSystem,
-		p_carried: Array[Word], p_respawn: Vector2) -> RoomSnapshot:
+		p_carried: Array[Word], p_respawn: Vector2, homing: Homing) -> RoomSnapshot:
 	var s := RoomSnapshot.new()
 	s.room = p_room
 	s.rect = map.rect(p_room)
 	s.cells = world.get_cells(s.rect)
 	for t in p_words.tiles():
-		if t is Word and not t.carried and t.is_inside_tree() and s._inside(t.global_position):
-			s.words[t] = t.global_position
+		if t is Word and not t.carried and t.is_inside_tree():
+			if homing.is_homing(t):
+				s.words[t] = null
+			elif s._inside(t.global_position):
+				s.words[t] = t.global_position
+				if t.flight > 0.0:
+					s.flying.append(t)
 	for c in objects.crates():
 		if s._inside(c.global_position):
 			s.crates.append([c, c.rect()])
@@ -41,7 +47,7 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 
 
 ## Words homing is fading are left to it.
-func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, player: Player, homing: Homing = null) -> void:
+func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, player: Player, homing: Homing) -> void:
 	# A slider's cells outside the room are not in `cells`: move them by hand.
 	for sl: ObjectSlider in sliders:
 		if not sl.gone and not rect.encloses(sl.rect):
@@ -64,11 +70,19 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		player.carried = []
 		p_words.release(held, player.position, Vector2.ZERO)
 	var here := func(w: Variant) -> bool:
-		return (is_instance_valid(w) and not (homing and homing.is_homing(w)) and w.is_inside_tree()
+		return (is_instance_valid(w) and not homing.is_homing(w) and w.is_inside_tree()
 			and (w in held or _inside(w.global_position)))
+	var homed: Array[Word] = []
 	for w in words:  # untyped: a freed key would error on a typed loop variable
 		if here.call(w):
-			put(p_words, w, words[w])
+			if words[w] == null:
+				homed.append(w)
+			else:
+				put(p_words, w, words[w])
+				if w in flying:
+					p_words.start_flight(w)
+	for w in homed:  # last: they push aside whatever lies in their place
+		homing.place(w)
 	var back: Array[Word] = []
 	for w in carried:
 		if here.call(w):
@@ -84,7 +98,16 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		for w in back:
 			if not w.carried:
 				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
+				p_words.start_flight(w)
 	player.respawn(respawn)
+
+
+## From here on `w` was at home as the player entered, wherever it was before.
+func set_home(w: Word) -> void:
+	words[w] = null
+	flying.erase(w)
+	carried.erase(w)
+	layout.erase(w)
 
 
 ## The parts of `r` outside the room; a slider moves along one axis, so it can stick out at two ends.
@@ -112,4 +135,5 @@ static func put(p_words: WordSystem, w: Word, centre: Vector2) -> void:
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO
 	w.thrown = false
+	w.flight = 0.0
 	w.knocked_at = null

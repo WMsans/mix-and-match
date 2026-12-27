@@ -1,0 +1,23 @@
+# From the pit no jump reaches the far bank: from its floor, from its east wall, and from the way out.
+start C-04 crawl
+begin
+never area C-04 422 60 58 30
+keys right 70
+until ground
+walk right
+jump right
+jump right
+walk 380
+leap 392 440
+until ground
+walk 352
+jump 440
+until ground
+walk 338
+jump 440
+until ground
+walk 330
+jump 440
+until ground
+walk right
+expect near 414 144 8

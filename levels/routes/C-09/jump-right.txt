@@ -1,0 +1,44 @@
+# RIGHT in JUMP IS _: every jump goes E, and none gets up the step W of it, nor out over the ledges E.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+add RIGHT hands
+begin
+never room C-10
+never area C-09 0 120 40 98
+walk 306
+until ground
+walk 276
+until ground
+walk 104
+throw left
+until live JUMP IS RIGHT
+walk left
+expect near 52 218
+jump left
+walk left
+expect near 52 218
+walk 74
+keys left 6
+keys left+jump 20
+keys left 30
+until ground
+walk left
+walk 200
+keys left+jump 20
+keys left 60
+until ground
+walk 380
+keys left 10
+keys left+jump 30
+until ground
+walk left
+expect near 52 218
+walk 88
+grab RIGHT
+expect gone JUMP IS RIGHT

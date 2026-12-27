@@ -1,0 +1,35 @@
+# JUMP IS 2 clears the step-gap: along the gallery to C-13's balcony, and back down into the pool.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 386
+jump 366
+leap 360 318
+expect near 318 162
+walk 300
+keys left 57
+keys left+jump 14
+keys left 6
+keys left+jump 14
+until ground
+expect near 110 84 45
+shot gallery
+walk -20
+expect room C-13
+expect near 460 84
+walk 500
+expect room C-12
+walk 200
+walk 340
+walk 361
+expect near 361 200

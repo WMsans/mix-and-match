@@ -1,0 +1,88 @@
+# The first 1 thrown into the first pit, and then into the second: fetched, carried out up the shelves both times, and put in
+# the slot from the island.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+begin
+walk 40
+keys right 60
+until ground
+walk 200
+jump 160
+until ground
+grab 1
+walk 206
+until ground
+walk 146
+keys left 14
+wait 30
+throw left
+until ground
+wait 100
+shot pit1
+walk 96
+grab 1
+walk 14
+keys jump 12
+keys jump+right 12
+until ground
+expect near 34 198 8
+walk 34
+keys jump 12
+keys jump+left 12
+until ground
+expect near 14 160 9
+walk 14
+keys jump 12
+keys jump+right 12
+until ground
+expect near 34 122 8
+walk 32
+keys jump 12
+keys jump+left 12
+until ground
+expect near 14 84 12
+expect hands 1
+keys right 72
+until ground
+walk 264
+keys right 14
+wait 45
+throw right
+until ground
+wait 100
+shot pit2
+walk 366
+grab 1
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 198 8
+walk 230
+keys jump 12
+keys jump+left 12
+until ground
+expect near 208 160 9
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 122 8
+walk 228
+keys jump 12
+keys jump+left 12
+until ground
+expect near 212 84 12
+walk 198
+throw up
+wait 40
+expect slot CL-4a/One CL-4a/Slot

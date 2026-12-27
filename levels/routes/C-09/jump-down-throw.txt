@@ -1,0 +1,85 @@
+# DOWN in JUMP IS _, then C-09's own UP thrown down in the hop a held jump gives, beside the step to C-10: the word must not
+# throw the player up over it. Four lengths of the hop, then down and left from a little way back.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down hands
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+never room C-10
+walk 306
+until ground
+walk 276
+until ground
+walk 104
+throw left
+until live JUMP IS DOWN
+walk 384
+grab UP
+walk left
+wait 20
+keys left+jump 20
+keys left 12
+expect near 52 212 2
+keys left+jump 11
+keys down+grab 2
+expect hands empty
+keys left 40
+until ground
+walk left
+expect near 52 215 4
+grab UP
+walk left
+wait 20
+keys left+jump 20
+keys left 12
+expect near 52 212 2
+keys left+jump 12
+keys down+grab 2
+expect hands empty
+keys left 40
+until ground
+walk left
+expect near 52 215 4
+grab UP
+walk left
+wait 20
+keys left+jump 20
+keys left 12
+expect near 52 212 2
+keys left+jump 14
+keys down+grab 2
+expect hands empty
+keys left 40
+until ground
+walk left
+expect near 52 215 4
+grab UP
+walk left
+wait 20
+keys left+jump 20
+keys left 12
+expect near 52 212 2
+keys left+jump 15
+keys down+grab 2
+expect hands empty
+keys left 40
+until ground
+walk left
+expect near 52 215 4
+grab UP
+walk left
+wait 20
+keys right 6
+keys left+jump 15
+wait 3
+keys down+left+grab 2
+expect hands empty
+keys left+jump 30
+keys left 20
+until ground
+walk left
+expect near 52 215 4

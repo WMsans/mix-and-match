@@ -20,6 +20,8 @@ const EVERY_STEP := """
 start A w
 put A/Word A/Slot
 put B/Word hands
+add 3 hands
+add COYOTE A/Slot
 set A/Lift 10 20
 begin deaths=1
 walk 40   # so are trailing ones
@@ -39,6 +41,7 @@ grab JUMP alone
 throw up-left
 setdown
 restart
+restart long
 keys left+jump 12
 wait 5
 until ground
@@ -54,10 +57,14 @@ expect live GRAVITY IS DOWN
 expect gone JUMP IS 2
 expect slot A/Word A/Slot
 expect home A/Word
+expect word A/Word 10 20
+expect word A/Word 10 20 4
 expect hands JUMP IS
 expect hands empty
 expect object A/Lift 10 20
 expect cell 4 30 rock
+expect lit A/Beacon
+expect dark A/Beacon
 expect deaths 0
 never room C
 never area A 0 0 10 10
@@ -68,7 +75,7 @@ shot end
 func test_every_step_parses() -> bool:
 	var r := Route.parse(EVERY_STEP)
 	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.deaths, 1, "allowed deaths")
-		and _expect([r.setup.size(), r.steps.size()], [4, 40], "steps"))
+		and _expect([r.setup.size(), r.steps.size()], [6, 45], "steps"))
 
 
 func test_mistakes_are_named_by_line() -> bool:
@@ -100,7 +107,7 @@ func _play(route: String, open := false, lava := false) -> Dictionary:
 	var lines: Array[String] = ["paint B air rect 0 0 20 92", "add A word 60 20 text=GRAVITY anchored=true", "add A word 76 20 text=IS anchored=true",
 			"add A word 92 20 text=DOWN anchored=true", "add A word 60 40 text=JUMP anchored=true", "add A word 76 40 text=IS anchored=true",
 			"add A slot 92 40 --name Slot", "add A word 20 76 text=1 --name One", "remove A Word", "remove B Word"]
-	if not route.contains("One") and not route.contains("grab"):
+	if not route.contains("One") and not route.contains("grab 1"):
 		lines.append("remove A One")  # a loose word is solid: it would stand in the way
 	if not open:
 		lines.append("paint A rock rect 110 30 6 62")
@@ -114,6 +121,9 @@ func _play(route: String, open := false, lava := false) -> Dictionary:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	main.levels_dir = DIR
 	tree.root.add_child(main)
+	# as play_child and playtest have it: the game has ticked, so the world's start room is already entered
+	await tree.physics_frame
+	await tree.process_frame
 	var parsed := Route.parse(route)
 	if not parsed.errors.is_empty():
 		printerr(parsed.errors)
@@ -192,14 +202,72 @@ func test_words_by_hand_and_by_setup() -> bool:
 	out = await _play("start A w\nput A/One A/Slot\nbegin\nexpect slot A/One A/Slot\nexpect live JUMP IS 1\nnever area A 0 0 128 60\njump\nexpect room A")
 	ok = ok and _expect([out.ok, out.step], [false, 7], "the slotted word lets the player jump: %s" % out.text)
 	out = await _play("start A w\nput A/One hands\nbegin\nexpect hands 1\nthrow right\nexpect hands empty\nwait 60")
-	return ok and _expect([out.ok, out.text], [true, ""], "starting with a word in hand")
+	ok = ok and _expect([out.ok, out.text], [true, ""], "starting with a word in hand")
+	out = await _play("start A w\nput A/One 90 84\nbegin\nexpect word A/One 90 84 1\nwait 30\nexpect word A/One 90 84 1")
+	return ok and _expect([out.ok, out.text], [true, ""], "a word laid on the floor")
 
 
 func test_unknown_names_fail_before_playing() -> bool:
 	for pair: Array in [["start A nowhere\nbegin\nexpect room A", "room A has no entrance 'nowhere'"], ["start A w\nput A/Two hands\nbegin\nexpect room A", "room A has no word 'Two'"],
-			["start A w\nbegin\nwait 5\nexpect object A/Lift 1 1", "room A has no door, lift or crate 'Lift'"], ["start Z w\nbegin\nexpect room Z", "no room 'Z'"]]:
+			["start A w\nbegin\nwait 5\nexpect object A/Lift 1 1", "room A has no door, lift or crate 'Lift'"], ["start A w\nbegin\nwait 5\nexpect lit A/Lift", "room A has no beacon 'Lift'"],
+			["start Z w\nbegin\nexpect room Z", "no room 'Z'"]]:
 		var out := await _play(pair[0])
 		if not (_expect([out.ok, out.text], [false, pair[1]], "names") and _expect(out.tick, 0, "before the first tick")):
+			return false
+	return true
+
+
+## `add` makes a word no room holds; it is named <start room>/Added1, 2, ... for the later steps.
+func test_an_added_word() -> bool:
+	# A has no loose 1 here: the added one is what the player holds, and its sentence words count.
+	var out := await _play("start A w\nadd 3 hands\nbegin\nexpect hands 3\nexpect gone JUMP IS 3\nthrow right\nexpect hands empty")
+	var ok := _expect([out.ok, out.text], [true, ""], "into the hands")
+	out = await _play("start A w\nadd 1 A/Slot\nbegin\nexpect slot A/Added1 A/Slot\nexpect live JUMP IS 1")
+	return ok and _expect([out.ok, out.text], [true, ""], "into a slot")
+
+
+## Its home is the free spot nearest the start entrance: lost in lava, or held by a player who dies, it
+## comes back there.
+func test_an_added_word_goes_home() -> bool:
+	var out := await _play("start A w\nadd 1 hands\nbegin\nwalk 30\nsetdown\nuntil home A/Added1\nexpect home A/Added1\nexpect deaths 0", true, true)
+	var ok := _expect([out.ok, out.text], [true, ""], "lost in lava")
+	out = await _play("start A w\nadd 1 hands\nbegin deaths=1\nwalk right\nexpect deaths 1\nexpect hands empty\nuntil home A/Added1\nwalk 8\nkeys grab 2\nwait 20\nexpect hands 1", true, true)
+	return ok and _expect([out.ok, out.text], [true, ""], "dying with it in hand")
+
+
+## The game has ticked before the setup: restarting the world's start room (A) must not forget the setup.
+func test_a_restart_keeps_the_setup() -> bool:
+	var ok := true
+	for route: String in ["start A w\nadd 1 hands\nbegin\nrestart\nwait 20\nexpect hands 1",
+			"start A w\nput A/One hands\nbegin\nrestart\nwait 20\nexpect hands 1",
+			"start A w\nadd 1 A/Slot\nbegin\nrestart\nwait 20\nexpect slot A/Added1 A/Slot\nexpect live JUMP IS 1",
+			"start A w\nput A/One A/Slot\nbegin\nrestart\nwait 20\nexpect slot A/One A/Slot\nexpect live JUMP IS 1",
+			"start B e\nadd 1 hands\nbegin\nrestart\nwait 20\nexpect hands 1\nexpect room B"]:
+		var out := await _play(route)
+		ok = _expect([out.ok, out.text], [true, ""], route.c_escape()) and ok
+	return ok
+
+
+func test_a_long_restart_sends_words_home() -> bool:
+	var route := "start A w\nbegin\ngrab 1\nwalk 60\nsetdown\nwalk 8\nwait 20\n%s\nwait 20\nexpect home A/One"
+	var out := await _play(route % "restart long")
+	return _expect([out.ok, out.text], [true, ""], "restart long")
+
+
+func test_where_a_word_lies() -> bool:
+	var ok := true
+	for pair: Array in [["expect word A/One 28 84", ""], ["expect word A/One 25 84 4", ""], ["expect word A/One 24 84 3", "it is at (28, 84)"],
+			["grab 1\nexpect word A/One 28 84", "it is in hand"], ["expect word A/Nope 28 84", "room A has no word 'Nope'"]]:
+		var out := await _play("start A w\nbegin\n# One lies at 28 84\n" + pair[0])
+		ok = _expect([out.ok, out.text], [pair[1] == "", pair[1]], pair[0]) and ok
+	return ok
+
+
+func test_add_mistakes() -> bool:
+	for pair: Array in [["add JMUP hands", "no word 'JMUP' in the game"], ["add 1 A/Nope", "room A has no slot 'Nope'"],
+			["add 1 Z/Slot", "no room 'Z'"]]:
+		var out := await _play("start A w\n%s\nbegin\nexpect room A" % pair[0])
+		if not _expect([out.ok, out.step, out.text, out.tick], [false, 2, pair[1], 0], pair[0]):
 			return false
 	return true
 

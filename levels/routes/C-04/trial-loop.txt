@@ -1,0 +1,100 @@
+# The whole trial loop in one go, with 2 in C-03 (by setup; COYOTE 3) and JUMP IS 1: C-04's chasm, both gaps of CL-4a with its 1 in
+# between, both gaps of CL-4b with its 1 thrown up from the pillar, the bridge, CL-4c's stairs, and the drop into C-05.
+start C-04 crawl
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+begin
+walk 345
+keys right 72
+until room CL-4a
+walk 14
+keys right 22
+until ground
+walk 60
+expect near 60 84 4
+keys right 48
+until ground
+walk 200
+jump 160
+until ground
+grab 1
+walk 206
+until ground
+walk 198
+throw up
+until live COYOTE IS 1
+wait 20
+expect slot CL-4a/One CL-4a/Slot
+keys right 100
+until ground
+expect near 400 84 20
+keys right 40
+until room CL-4b
+walk 38
+grab 1
+walk 70
+keys right 78
+walk 246
+expect near 246 120 5
+throw up
+wait 40
+expect slot CL-4b/One CL-4b/Slot
+keys right 80
+until ground
+expect near 400 120 20
+walk 432
+jump 456
+expect near 456 82 6
+jump 404
+until ground
+expect near 404 45 10
+walk 300
+walk 246
+walk 60
+keys left 60
+until room CL-4a
+walk 450
+walk 398
+keys jump+left 20
+keys left 10
+until ground
+walk 340
+expect room CL-4c
+expect near 340 258 5
+walk 324
+keys jump 12
+keys jump+left 14
+keys left 6
+until ground
+expect near 290 216 20
+walk 270
+jump 250
+expect near 250 176 6
+walk 200
+walk 158
+jump 138
+expect near 138 136 6
+walk 108
+jump 90
+expect near 90 98 6
+walk 70
+jump 52
+expect near 52 66 6
+walk 44
+jump 32
+expect near 32 40 8
+walk 16
+until ground
+expect near 16 62 4
+keys left 90
+until ground
+expect room C-05
+walk 330

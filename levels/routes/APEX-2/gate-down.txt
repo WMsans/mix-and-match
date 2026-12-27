@@ -1,0 +1,15 @@
+# With gravity DOWN the beacon stays dark: the fluid lies in the basin, and nothing the player throws moves it.
+# Setup: DOWN in hand.
+start APEX-2 in
+put APEX-2/Down hands
+begin
+never area APEX-2 20 0 440 160
+wait 30
+throw up
+wait 120
+wait 300
+expect live GRAVITY IS DOWN
+expect cell 240 140 radiant
+expect cell 45 92 air
+expect cell 435 92 air
+expect dark APEX-2/Beacon

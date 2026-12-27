@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_sxj11"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_vftw2"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_hoypy"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_fmw47"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="5_3ep4g"]
+
+[node name="CL-4a" type="Node2D" unique_id=189321346]
+script = ExtResource("1_sxj11")
+screens = Rect2i(10, 6, 1, 1)
+
+[node name="w" parent="." unique_id=959787645 instance=ExtResource("2_vftw2")]
+position = Vector2(14, 84)
+
+[node name="e" parent="." unique_id=2047283041 instance=ExtResource("2_vftw2")]
+position = Vector2(466, 84)
+
+[node name="top" parent="." unique_id=502859397 instance=ExtResource("2_vftw2")]
+position = Vector2(452, 32)
+
+[node name="Coyote" parent="." unique_id=1317112965 instance=ExtResource("3_hoypy")]
+position = Vector2(158, 50)
+text = &"COYOTE"
+anchored = true
+
+[node name="Is" parent="." unique_id=1988123601 instance=ExtResource("3_hoypy")]
+position = Vector2(174, 50)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=314761282 instance=ExtResource("4_fmw47")]
+position = Vector2(190, 50)
+
+[node name="One" parent="." unique_id=1974411884 instance=ExtResource("3_hoypy")]
+position = Vector2(152, 28)
+text = &"1"
+
+[node name="Grate1" parent="." unique_id=623027062 instance=ExtResource("5_3ep4g")]
+position = Vector2(73, 86)
+size = Vector2i(69, 2)
+drop = true
+
+[node name="Grate2" parent="." unique_id=1819128570 instance=ExtResource("5_3ep4g")]
+position = Vector2(274, 86)
+size = Vector2i(90, 2)
+drop = true

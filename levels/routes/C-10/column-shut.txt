@@ -1,0 +1,27 @@
+# The column without LIFT in the sentence: jumps at its face, pressed twice, held in from above the slot, end on the floor.
+start C-10 w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+never area C-10 0 0 104 90
+walk 128
+keys jump 12
+keys jump+left 14
+keys left 4
+keys left+jump 14
+keys left 4
+keys left+jump 14
+until ground
+leap 190 120
+until ground
+walk 128
+keys jump+left 20
+keys jump+left 14
+climb up 60
+until ground
+expect near 122 218 14

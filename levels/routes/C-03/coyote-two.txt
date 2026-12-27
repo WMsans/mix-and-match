@@ -1,15 +1,26 @@
-# 1 in the empty place makes COYOTE 2: no jump, but a run from the first crest carries over the next two valleys.
+# 1 in the empty place makes COYOTE 2 and no jump: the hall is still a walk, east and back, through the three open valleys.
 start C-03 w
 put C-01/One hands
 begin
-never area C-03 172 158 44 60
-never area C-03 246 172 66 60
 walk 92
 throw left
 wait 60
 expect slot C-01/One C-03/Slot
+# The table lists the two as two sentences of 1, which add; the slot check above is what tells them apart from the standing one.
+expect live COYOTE IS 1
 expect gone JUMP IS 1
-walk 157
-keys right 70
+walk 132
+expect near 132 168 8
+walk 194
+expect near 194 186 14
+walk 278
+expect near 278 200 14
+walk 460
+expect near 460 150 4
+walk 278
+expect near 278 200 14
+walk 194
+expect near 194 186 14
+walk 14
+expect near 14 150 4
 expect gone JUMP IS 1
-expect near 356 150 16

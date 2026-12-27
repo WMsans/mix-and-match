@@ -1,0 +1,36 @@
+# GRAVITY let go in CL-2b, and the player pushes off the floor of CORE-2 on the way W, out of the lane,
+# and restarts there: they come back beside the
+# corridor's W tooth, and a push off it goes E to CL-2b, where the long restart sends the word home.
+# The stopper is in its bowl already: first-pull-* play the first pull, with it still in the corridor.
+start CORE-2 w
+set CORE-2/Stopper 516 216
+begin
+walk 150
+wait 20
+keys right 34
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+until room CL-2b
+wait 100
+expect near 176 201 6
+throw left
+wait 60
+expect hands empty
+keys jump 3
+until room CORE-2
+wait 30
+keys jump 3
+wait 90
+expect room CORE-2
+restart
+expect near 444 198 4
+expect gone GRAVITY IS DOWN
+keys jump 3
+until room CL-2b
+wait 100
+restart long
+until home CORE-2/Gravity
+until live GRAVITY IS DOWN
+expect room CL-2b
+until ground

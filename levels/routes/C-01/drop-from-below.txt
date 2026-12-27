@@ -1,0 +1,57 @@
+# The drop from CL-5a is one-way: the grate holds against flight (NOT by setup in C-01's slot) from below.
+start C-01 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+add NOT C-01/NotSlot
+begin
+expect live JUMP NEED NOT GROUND
+never room CL-5a
+walk 384
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+keys jump 6
+keys left 1
+keys jump 6
+keys right 1
+expect near 384 18 6

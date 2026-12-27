@@ -1,0 +1,18 @@
+# Standing on the shelf right under the lift while it comes down: it stops 38 cells above, and the player walks out and up on to it.
+start C-07 low
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+leap 91 52
+walk 58
+expect near 58 188
+until still C-07/Lift
+expect object C-07/Lift 56 144
+expect near 58 188
+expect deaths 0
+shot under
+walk 28
+jump 68
+expect near 68 144

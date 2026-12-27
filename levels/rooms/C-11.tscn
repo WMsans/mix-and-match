@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3cprg"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_2l8ce"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_snnqh"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_ixhd8"]
+[ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_bywh7"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="6_ixhd8"]
+
+[node name="C-11" type="Node2D" unique_id=190176272]
+script = ExtResource("1_3cprg")
+screens = Rect2i(6, 2, 1, 1)
+
+[node name="DoorAcross" parent="." unique_id=512907586 instance=ExtResource("2_snnqh")]
+position = Vector2(88, 184)
+text = &"DOOR"
+anchored = true
+
+[node name="IsAcross" parent="." unique_id=1043909033 instance=ExtResource("2_snnqh")]
+position = Vector2(104, 184)
+text = &"IS"
+anchored = true
+
+[node name="DoorDown" parent="." unique_id=1867971769 instance=ExtResource("2_snnqh")]
+position = Vector2(120, 152)
+text = &"DOOR"
+anchored = true
+
+[node name="IsDown" parent="." unique_id=1721881936 instance=ExtResource("2_snnqh")]
+position = Vector2(120, 168)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=463760196 instance=ExtResource("3_ixhd8")]
+position = Vector2(120, 184)
+
+[node name="Down" parent="." unique_id=249654325 instance=ExtResource("2_snnqh")]
+position = Vector2(232, 236)
+text = &"DOWN"
+
+[node name="Gate" parent="." unique_id=1634548829 instance=ExtResource("4_bywh7")]
+position = Vector2(48, 218)
+size = Vector2i(8, 28)
+track = Vector2i(-28, 0)
+
+[node name="e" parent="." unique_id=2070552642 instance=ExtResource("2_2l8ce")]
+position = Vector2(460, 218)
+
+[node name="w" parent="." unique_id=665027629 instance=ExtResource("2_2l8ce")]
+position = Vector2(74, 218)
+
+[node name="Skylight" parent="." unique_id=978986171 instance=ExtResource("6_ixhd8")]
+position = Vector2(240, 16)
+color = Color(0.2, 0.24, 0.3, 1)
+radius = 200.0

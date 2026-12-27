@@ -1,0 +1,10 @@
+# The bowl the hatch's stopper falls into holds nobody. JUMP IS 1 is live, but this route never jumps: in by the gate
+# and out E over the crest, all at a walk.
+start CL-2a gate
+begin
+walk 540
+expect room C-05
+expect near 60 146 3
+walk 124
+wait 20
+expect near 124 134 4

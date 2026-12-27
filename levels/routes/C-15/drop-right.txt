@@ -1,0 +1,29 @@
+# Down from C-14 and down the drop to C-16 with right held in both holes: caught in no wall.
+start C-14 main
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk 290
+keys right 100
+until room C-15
+until ground
+expect near 344 14 6
+walk 296
+until ground
+walk 340
+until ground
+walk 30
+until ground
+walk 100
+until ground
+expect near 106 240 16
+keys right 120
+until room C-16
+until ground
+expect near 290 225 40

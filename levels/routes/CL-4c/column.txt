@@ -1,0 +1,46 @@
+# LIFT, fetched from the hollow under the hall, makes JUMP NEED LIFT: the column is climbed to the roof, which is rock, and back
+# down. The way W doesn't need it.
+start CL-4c in
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+put CL-4b/One CL-4b/Slot
+begin
+walk 114
+grab LIFT
+walk 324
+keys jump 12
+keys jump+left 14
+keys left 6
+until ground
+walk 270
+jump 250
+walk 245
+throw up
+wait 30
+expect live JUMP NEED LIFT
+never area CL-4c 150 0 70 29
+walk 200
+keys jump 10
+keys jump+left 10
+keys left 6
+keys jump+left 16
+keys left 4
+keys jump+left 16
+keys left 4
+keys jump+left 16
+keys left 4
+keys jump+left 16
+shot column
+keys left 4
+keys jump+left 16
+until ground
+expect near 196 176 40

@@ -1,0 +1,53 @@
+# Off the passage into the shaft behind C-17's ROCK wall, down to its floor, and out again with JUMP IS UP.
+start C-16 passage
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+begin
+walk 426
+until ground
+walk 418
+until ground
+walk 440
+until room C-17
+until ground
+walk 432
+until ground
+walk 420
+expect near 420 84 8
+shot floor
+walk 434
+keys jump+right 30
+keys right 14
+until ground
+expect near 454 62 14
+walk 456
+keys left 12
+keys jump+left 30
+keys left 12
+until ground
+expect near 414 18 14
+walk 419
+keys right 9
+keys jump+right 30
+keys right 12
+until ground
+expect room C-16
+expect near 458 244 14
+walk 462
+keys left 8
+keys jump+left 30
+keys left 12
+until ground
+expect near 420 200 12
+walk 424
+keys jump+right 30
+keys right 14
+until ground
+expect near 448 112 12

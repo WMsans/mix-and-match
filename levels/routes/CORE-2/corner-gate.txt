@@ -1,0 +1,57 @@
+# With JUMP IS BLINK, 48 cells through anything but bedrock and grates, the player can't leave CORE-2's half of
+# the catwalk into the Core: at the grate's W end, in its middle, at its E end and up the slope.
+start CORE-2 corner
+add BLINK C-09/Slot
+begin
+expect live JUMP IS BLINK
+never area CORE-2 0 34 480 236
+never area CORE-1 0 34 480 236
+never area CORE-2 126 0 354 270
+never area CORE-1 0 0 354 270
+walk 12
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 12
+keys down+right+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 50
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 94
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 94
+keys down+left+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 94
+keys down+right+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 94
+keys right+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 112
+keys down+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 112
+keys down+right+jump 4
+wait 24
+until ground
+expect room CORE-2
+walk 40
+expect near 40 28 4

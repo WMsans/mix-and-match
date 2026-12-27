@@ -1,0 +1,23 @@
+# 1 out of the sentence and thrown up at the way over the door: it falls back to the door's foot, and the player walks there, takes it and puts it back.
+start C-01 start
+begin
+walk 136
+grab 1
+expect gone JUMP IS 1
+never room C-18
+walk 24
+walk 20
+throw up
+wait 120
+walk left
+grab 1
+walk 24
+walk 20
+throw up-left
+wait 120
+walk right
+grab 1
+walk 150
+throw left
+until live JUMP IS 1
+expect slot C-01/One C-01/Slot

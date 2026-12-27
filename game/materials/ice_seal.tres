@@ -1,0 +1,13 @@
+[gd_resource type="PixelMaterial" format=3]
+
+[ext_resource type="Texture2D" uid="uid://bbbv5g6w0rec5" path="res://textures/db32/blocks/ice_icicles.png" id="1_tex"]
+[ext_resource type="Texture2D" uid="uid://o3ogfrwb2ulj" path="res://textures/db32/blocks/coral_block_cauliflower.png" id="2_crust"]
+
+[resource]
+name = &"ice_seal"
+density = 0.9
+color = Color(0.45, 0.72, 0.85, 1)
+texture = ExtResource("1_tex")
+crust_texture = ExtResource("2_crust")
+light_opacity = 0.5
+collision_solid = true

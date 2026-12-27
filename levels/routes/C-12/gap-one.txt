@@ -1,0 +1,42 @@
+# The step-gap with JUMP IS 1: from the edge, late, and pressed twice. None reaches the gallery.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+never area C-12 0 0 150 83
+never room C-13
+walk 386
+jump 366
+leap 360 318
+expect near 318 162
+walk 300
+keys left 52
+keys left+jump 14
+keys left 6
+keys left+jump 14
+keys left 26
+expect near 110 230 50   # under the gallery's edge, in the pool
+walk 340
+walk 366
+leap 360 318
+walk 300
+keys left 60
+keys left+jump 14
+keys left 12
+keys left+jump 14
+keys left 26
+expect near 110 230 50   # under the gallery's edge, in the pool
+walk 340
+walk 366
+leap 360 318
+walk 300
+keys left 66
+keys left+jump 14
+keys left 40
+expect near 110 230 50   # under the gallery's edge, in the pool

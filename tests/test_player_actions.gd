@@ -361,6 +361,75 @@ func test_blink_refuses_bedrock() -> bool:
 	return true
 
 
+## A player as `_setup` makes it, with grates: [rect, drop] each.
+func _setup_grates(grates: Array, px := 240.0, py := 0.0) -> Player:
+	var player := await _setup(["JUMP IS 1", "JUMP IS BLINK"], px)
+	var words := WordSystem.new()
+	words.world = player.get_world_node()
+	tree.root.add_child(words)
+	var objects := ObjectSystem.new()
+	objects.world = words.world
+	objects.words = words
+	objects.player = player
+	tree.root.add_child(objects)
+	for g: Array in grates:
+		Objects.add_grate(objects, g[0], g[1], &"r")
+	player.objects = objects
+	if py != 0.0:
+		player.teleport(Vector2(px, py))
+	await Fixture.frames(tree, 20)
+	return player
+
+
+## The box of a player standing at y 192 covers rows 184-199: a grate anywhere across its path refuses the
+## blink, even one the centre line misses, and a one-way grate too.
+func test_blink_refuses_grates() -> bool:
+	for g: Array in [[Rect2i(260, 100, 4, 100), false], [Rect2i(260, 100, 4, 100), true], [Rect2i(260, 180, 4, 8), false],
+			[Rect2i(270, 198, 2, 2), true]]:
+		var player := await _setup_grates([g])
+		var x0 := player.position.x
+		var fewest := await _fewest_jump_charges(player)
+		if absf(player.position.x - x0) > 0.5 or fewest != 1:
+			printerr("blinked through the grate %s (x %.1f -> %.1f)" % [g, x0, player.position.x])
+			return false
+		for child in tree.root.get_children():
+			child.free()
+	return true
+
+
+## A crate's cells on the centre line count towards blink_through like rock, once each: 20 of them, or 12
+## behind 8 of rock, refuse the blink; 16, or 12 around 4 of rock, let it through. Landing inside one is refused.
+func test_blink_counts_crates() -> bool:
+	for c: Array in [[Rect2i(256, 180, 20, 20), Rect2i(), false], [Rect2i(268, 180, 12, 20), Rect2i(260, 100, 8, 100), false],
+			[Rect2i(282, 180, 20, 20), Rect2i(), false], [Rect2i(256, 180, 16, 20), Rect2i(), true],
+			[Rect2i(256, 180, 12, 20), Rect2i(268, 100, 4, 100), true]]:
+		var player := await _setup_grates([])
+		if c[1].has_area():
+			player.get_world_node().fill_rect(c[1], &"rock")
+		Objects.add_crate(player.objects, c[0], &"wood", &"r")
+		await Fixture.frames(tree, 5)
+		var x0 := player.position.x
+		var fewest := await _fewest_jump_charges(player)
+		if absf(player.position.x - x0 - (48.0 if c[2] else 0.0)) > 1.0 or fewest != (0 if c[2] else 1):
+			printerr("crate %s, rock %s: x %.1f -> %.1f, fewest charges %d" % [c[0], c[1], x0, player.position.x, fewest])
+			return false
+		for child in tree.root.get_children():
+			child.free()
+	return true
+
+
+## Grates the box only runs along, under the feet or over the head, don't stop it; nor does one past the landing.
+func test_blink_runs_along_grates() -> bool:
+	var player := await _setup_grates([[Rect2i(200, 170, 120, 4), false], [Rect2i(200, 150, 120, 4), true],
+			[Rect2i(330, 100, 4, 100), false]], 240.0, 162.0)
+	var x0 := player.position.x
+	var fewest := await _fewest_jump_charges(player)
+	if absf(player.position.x - x0 - 48.0) > 1.0 or fewest != 0:
+		printerr("no blink along the grates: x %.1f -> %.1f, at y %.1f" % [x0, player.position.x, player.position.y])
+		return false
+	return true
+
+
 ## A loose JUMP IS 2 on the floor ahead (not wired to the player's rules): dashing into JUMP knocks
 ## it loose.
 func test_dash_knocks_word() -> bool:

@@ -1,0 +1,25 @@
+# Home Puzzle #1 can't be skipped with the long restart: running for the lift while holding it, and dropping UP beside it, sends
+# no word home. Timed so that the player stands on the lift when UP would come home.
+start C-07 low
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+begin
+never room C-08
+keys restart 31
+keys restart+left+jump 8
+keys restart+left 10
+keys restart+left+jump 2
+keys restart+jump 7
+keys restart+jump+right 8
+keys restart+right 3
+keys restart 14
+expect near 68 144 14
+keys restart+down+grab 2
+expect hands empty
+keys restart 60
+expect room C-07
+expect word C-06/Up 78 136 4
+until ground
+expect near 68 144 14
+expect object C-07/Lift 56 144

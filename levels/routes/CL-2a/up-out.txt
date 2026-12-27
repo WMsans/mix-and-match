@@ -1,0 +1,17 @@
+# With JUMP IS UP the way out of the alcove is straight up beside the ledge.
+start CL-2a gate
+add JUMP hands
+add IS hands
+add UP hands
+begin
+setdown
+expect live JUMP IS UP
+walk 340
+until ground
+walk 354
+expect near 354 206 8
+keys jump 16
+keys jump+right 14
+keys right 20
+until ground
+expect near 385 134 20

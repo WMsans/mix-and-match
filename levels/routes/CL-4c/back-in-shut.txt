@@ -1,0 +1,32 @@
+# Gate: from C-05 there is no way in. A player who stands in the exit under the grate (by setup: 8 words and JUMP IS UP can pile
+# up to it), with JUMP IS UP, jumps, also off a word, and throws the word: the grate holds from below.
+start CL-4c out
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put C-16/Up C-16/Slot
+put C-18/Door hands
+begin
+expect live JUMP IS UP
+never area CL-4c 0 0 480 41
+never area CL-4c 30 0 450 270
+keys jump 40
+until ground
+walk 12
+keys jump 40
+walk 20
+throw up
+wait 40
+keys jump 40
+wait 20
+keys jump+left 10
+keys right 10
+keys jump+right 40
+wait 20
+expect near 14 62 24

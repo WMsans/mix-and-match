@@ -1,0 +1,27 @@
+# The ROCK wall stands: run at, jumped at and climbed with JUMP IS 2, it lets nobody behind it.
+start C-17 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+never area C-17 404 0 76 108
+never room C-16
+expect live JUMP IS 2
+jump 350
+walk right
+expect near 378 106 6
+jump right
+keys right+jump 14
+keys right 4
+keys right+jump 14
+keys right 30
+climb right 30
+until ground
+expect near 378 106 6

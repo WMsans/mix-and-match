@@ -1,0 +1,36 @@
+# DOOR turned positive while the player was W of C-11 (by setup: the gate still stands open): walking in from C-12, the gate
+# is too high a step before the player is there. They stay W of it and can go back; a restart there puts them E of it.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+expect object C-11/Gate 48 218
+walk 386
+jump 366
+leap 366 412
+walk 470
+keys right 60
+wait 5
+expect room C-11
+expect object C-11/Gate 48 190
+expect near 44 218 5
+walk 10
+expect near 10 218
+walk right
+expect near 44 218 5
+walk -20
+expect room C-12
+walk 500
+expect room C-11
+walk right
+expect near 44 218 5
+restart
+wait 20
+expect room C-11
+expect object C-11/Gate 48 190
+expect near 74 218

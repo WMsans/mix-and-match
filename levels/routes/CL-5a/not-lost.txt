@@ -1,0 +1,49 @@
+# As after the solution, with NOT lost and home again (all by setup): NOT is back on its altar and both UPs stand: DOOR +1, CL-5a's gate shut. A DOWN (by setup in the W cave) in UP's place
+# opens it (-1), pulled out again it leaves it open (0), and the vault is still open: NOT in hand a second time.
+start CL-5a hole
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+put CL-5a/Up CL-5a/Slot
+put CL-5b/Up CL-5b/Slot
+set CL-5b/Vault 404 194
+set CL-5a/Gate 422 182
+put C-12/Down 70 222
+begin
+walk 150
+grab UP
+walk 200
+throw right
+wait 60
+expect object CL-5a/Gate 422 182
+walk 90
+grab DOWN
+walk 150
+throw up
+wait 40
+expect slot C-12/Down CL-5a/Slot
+expect object CL-5a/Gate 422 208
+walk 160
+walk 150
+grab DOWN
+wait 10
+expect object CL-5a/Gate 422 208
+leap 255 300
+walk right
+until room CL-5b
+walk 60
+throw left
+wait 20
+expect object CL-5b/Vault 404 194
+walk 195
+jump 240
+walk 430
+jump 448
+grab NOT
+expect hands NOT

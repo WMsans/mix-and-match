@@ -1,0 +1,21 @@
+# After the ending, GRAVITY IS LEFT hanging in the niche: from the far W a jump off the step brings the player back to it,
+# and they take LEFT out. (They float then; this is not a way back down.)
+# Setup: the sentence hangs in the niche already.
+start APEX-2 in
+add LEFT C-09/Slot
+put CORE-2/Gravity APEX-2/Niche
+put CL-2b/Is 182 193
+put APEX-2/Added1 182 209
+begin
+wait 90
+keys jump+up 5
+keys up 14
+wait 40
+expect near 141 251 10
+keys jump 6
+keys jump+up 12
+keys left+grab 2
+wait 5
+expect hands LEFT
+expect gone GRAVITY IS LEFT
+expect lit APEX-2/Beacon

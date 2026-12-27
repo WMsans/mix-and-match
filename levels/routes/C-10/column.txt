@@ -1,0 +1,47 @@
+# LIFT from the ledge over the stairs, thrown into JUMP NEED _: the bolted column can be climbed to the hollow at its top.
+# The hollow can be walked out of, and the way down is a drop.
+start C-10 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+walk 330
+leap 326 372
+expect near 372 178
+walk 392
+grab LIFT
+shot ledge
+walk 342
+until ground
+walk 310
+until ground
+walk 124
+throw left
+until live JUMP NEED LIFT
+walk 136
+keys jump 12
+keys jump+left 12
+keys left 8
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 14
+until ground
+walk 30
+until ground
+expect near 30 85 10
+shot top
+walk 146
+wait 30
+until ground
+expect near 146 214 8

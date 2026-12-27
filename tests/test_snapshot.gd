@@ -31,6 +31,10 @@ func _frames(n: int) -> void:
 ## Fixture world with GRAVITY IS DOWN anchored in A and A's loose word pinned; `edit_a` / `edit_b` add
 ## more to rooms A and B.
 func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
+	return _start_in(tree, dir, edit_a, edit_b)
+
+
+static func _start_in(in_tree: SceneTree, dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 	Fixture.write_valid(dir, 3, H)
 	Fixture.edit_room(dir, "A", func(room: Room) -> void:
 		room.get_node("Word").anchored = true
@@ -41,7 +45,7 @@ func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 		Fixture.edit_room(dir, "B", edit_b)
 	var main := MAIN.instantiate()
 	main.levels_dir = dir
-	tree.root.add_child(main)
+	in_tree.root.add_child(main)
 	return main
 
 
@@ -191,6 +195,7 @@ func test_restart_carried_piece_missing_middle() -> bool:
 	var other: Word = piece[2] if in_hand and player.carried[0] == piece[0] else piece[0]
 	var ok := (_expect(in_hand, true, "one of LIFT and UP in hand: %s" % [player.carried])
 		and _expect(other.is_inside_tree() and not other.carried, true, "the other set down")
+		and _expect(other.flight > 0.0, true, "no ground while it falls")
 		and _expect(other.global_position.distance_to(Vector2(184, FLOOR - 24)) < 34.0, true, "by the respawn point: %s" % other.global_position)
 		and _expect(piece[1].global_position, Vector2(60, 20), "IS left where it is"))
 	await _frames(5)

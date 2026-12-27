@@ -1,0 +1,107 @@
+# C-02's DOWN went home again on the way and C-11's is in: DOOR -3, so UP* in the crossing gives -1 and the vault stays shut. The way out is there:
+# the floor-door is open. Over C-18's door to C-02, and DOWN out of its crossing: DOOR is +1 with UP*. On from there: door-three-back.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+walk 130
+until ground
+walk 172
+wait 2
+grab UP
+walk 90
+jump 66
+expect near 66 68 8
+jump 104
+expect near 104 24 8
+walk 100
+keys jump+right 25
+until room CL-1b
+keys right 10
+until ground
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+walk 161
+throw up
+wait 10
+expect slot CL-1a/Up CL-1b/Slot
+wait 90
+expect object CL-1b/Vault 174 92
+shot shut
+walk 90
+until ground
+walk 90
+until room CL-1a
+until ground
+walk 84
+until ground
+walk 110
+walk 316
+until room C-18
+until ground
+walk 150
+jump 118
+expect near 118 150 6
+walk 104
+grab DOOR
+walk 150
+until ground
+walk 432
+throw up
+wait 20
+expect live JUMP NEED DOOR
+expect slot C-18/Door C-18/Slot
+walk 460
+keys jump+right 16
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+until ground
+expect room C-01
+walk 28
+until ground
+walk 160
+walk 500
+until room C-02
+walk 116
+wait 5
+grab DOWN
+until still C-02/Gate
+expect object C-02/Gate 452 116

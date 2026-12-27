@@ -7,6 +7,10 @@ extends RefCounted
 const HELP := """Setup, before `begin`:
   start <room> <entrance>
   put <room>/<word> <room>/<slot>      put <room>/<word> hands
+  put <room>/<word> <x> <y>            (loose, its centre in cells of the start room)
+  add <WORD> <room>/<slot>             add <WORD> hands
+      (a loose word no room holds; later steps name it <start room>/Added1, Added2, ...; its home is the
+      free spot nearest the start entrance)
   set <room>/<door, lift or crate> <x> <y>
   begin [deaths=N]                     (from here on, only key presses; N deaths are allowed)
 Moves:
@@ -14,16 +18,18 @@ Moves:
   jump [left|right] [short]            (until landing)
   jump <x>    leap <from x> <to x>     (steer to x; leap: run up and jump at from x)
   dash <dir>    duck <ticks>    climb <dir> <ticks>    look <dir> <ticks>
-  grab [WORD] [alone]    throw <dir>    setdown    restart
+  grab [WORD] [alone]    throw <dir>    setdown
+  restart [long]                       (long: held on until the room's loose words go home)
   keys <key+key> <ticks>               (left right up down jump dash grab look restart)
 Waits (each step fails after 10 seconds):
   wait <ticks>    until ground    until live|gone <SENTENCE>    until room <room>
   until home <room>/<word>    until still <room>/<door or lift>
 Checks:
   expect room <room>    expect near <x> <y> [distance]   (the player's feet)
+  expect word <room>/<word> <x> <y> [distance]           (a loose word's centre, in cells of the player's room)
   expect live|gone <SENTENCE>    expect slot <room>/<word> <room>/<slot>    expect home <room>/<word>
   expect hands <WORD ...>|empty    expect object <room>/<node> <x> <y>
-  expect cell <x> <y> <material>    expect deaths <n>
+  expect cell <x> <y> <material>    expect lit|dark <room>/<beacon>    expect deaths <n>
   never room <room>    never area <room> <x> <y> <w> <h>   (from here to the end)
 Picture:
   shot <name>
@@ -36,7 +42,8 @@ const KEYS := {"left": &"move_left", "right": &"move_right", "up": &"move_up", "
 
 const SETUP_FORMS := {
 	"start": ["<room> <entrance>"],
-	"put": ["<path> hands", "<path> <path>"],
+	"put": ["<path> hands", "<path> <x> <y>", "<path> <path>"],
+	"add": ["<WORD> hands", "<WORD> <path>"],
 	"set": ["<path> <x> <y>"],
 }
 ## In a form, <...> takes a value by its name and anything else is itself. The first form that fits wins.
@@ -51,12 +58,13 @@ const FORMS := {
 	"grab": ["", "alone", "<WORD>", "<WORD> alone"],
 	"throw": ["<dir>"],
 	"setdown": [""],
-	"restart": [""],
+	"restart": ["", "long"],
 	"keys": ["<key+key> <ticks>"],
 	"wait": ["<ticks>"],
 	"until": ["ground", "live <SENTENCE>", "gone <SENTENCE>", "room <room>", "home <path>", "still <path>"],
 	"expect": ["room <room>", "near <x> <y>", "near <x> <y> <distance>", "live <SENTENCE>", "gone <SENTENCE>",
-		"slot <path> <path>", "home <path>", "hands empty", "hands <WORDS>", "object <path> <x> <y>", "cell <x> <y> <material>",
+		"slot <path> <path>", "home <path>", "word <path> <x> <y>", "word <path> <x> <y> <distance>",
+		"hands empty", "hands <WORDS>", "object <path> <x> <y>", "lit <path>", "dark <path>", "cell <x> <y> <material>",
 		"deaths <n>"],
 	"never": ["room <room>", "area <room> <x> <y> <w> <h>"],
 	"shot": ["<name>"],

@@ -1,0 +1,35 @@
+# JUMP NEED LIFT makes the bolted pillar a ladder, up to the hollow under the balcony's floor, which has no way on. Down again
+# and out E.
+start C-13 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+never area C-13 0 0 480 85
+leap 448 390
+walk 372
+grab LIFT
+walk 320
+throw left
+until live JUMP NEED LIFT
+shot sentence
+walk 240
+keys jump+right 30
+keys jump+right 30
+keys right+up 120
+wait 30
+expect near 278 126 10
+shot hollow
+walk 240
+until ground
+wait 10
+expect near 240 206 14
+walk 390
+leap 394 456
+walk 500
+expect room C-12

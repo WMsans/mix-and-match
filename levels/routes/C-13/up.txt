@@ -1,0 +1,30 @@
+# From C-14's floor up the stairwell to C-13 and out E to C-12.
+start C-14 main
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+leap 294 356
+expect near 356 240 8
+jump 380
+expect near 380 196 8
+leap 402 446
+expect near 446 152 10
+leap 428 392
+expect near 392 108 14
+leap 398 434
+expect near 434 64 14
+leap 428 392
+expect near 392 20 14
+leap 398 434
+expect room C-13
+expect near 434 246 14
+leap 432 456
+expect near 456 206 14
+walk 500
+expect room C-12

@@ -1,0 +1,13 @@
+# The switch by itself: pull UP from the floor, throw it back in.
+start C-06 floor
+begin
+walk 338
+grab UP
+expect hands UP
+wait 20
+throw up
+wait 30
+expect slot C-06/Up C-06/Slot
+walk 368
+walk 252
+expect near 252 228

@@ -1,0 +1,40 @@
+# From C-16's floor down the ramp, over the basin's lip, down the ledges and E along the floor as far as it is open; then back up
+# to C-16's sentence. JUMP IS 1.
+start C-16 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk 112
+expect room C-17
+expect near 112 100 6
+jump 96
+jump 74
+expect near 74 60 6
+shot lip
+walk 42
+until ground
+expect near 80 148 60
+walk 466
+expect near 466 192 6
+shot e
+walk 60
+jump 34
+expect near 34 190 8
+jump 62
+expect near 58 148 8
+leap 54 24
+expect near 24 104 8
+jump 70
+expect near 70 60 8
+walk 112
+until ground
+walk 300
+expect room C-16
+walk 340
+expect near 340 200

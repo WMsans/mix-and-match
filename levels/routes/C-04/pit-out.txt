@@ -1,0 +1,13 @@
+# From the pit back west, walking all the way with 1 in hand, so no jump: under the crawlway's lip, up into the hall.
+start C-04 crawl
+put C-01/One hands
+begin
+expect gone JUMP IS 1
+keys right 70
+until ground
+expect near 390 144 30
+shot pit
+walk 340
+shot under
+walk 250
+expect near 250 84 6

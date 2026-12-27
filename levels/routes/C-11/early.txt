@@ -1,0 +1,45 @@
+# DOOR -1 as the player arrives, since C-02's DOWN is home again: the W gate stands open and nobody needs the switch. DOWN thrown
+# in all the same (-3) changes nothing, nor does pulling it out (-1): open before, between and after, on both sides.
+start C-10 w
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-05/Stopper 277 84
+set C-05/Gate 28 134
+set C-02/Gate 452 133
+set C-11/Gate 48 218
+begin
+walk -20
+expect room C-11
+expect live DOOR IS DOWN
+until still C-11/Gate
+expect object C-11/Gate 48 218
+walk 270
+jump 226
+leap 208 164
+walk 8
+expect near 8 218
+walk 164
+walk 226
+until ground
+grab DOWN
+leap 208 164
+walk 138
+throw left
+expect hands empty
+wait 30
+expect slot C-11/Down C-11/Slot
+until still C-11/Gate
+expect object C-11/Gate 48 218
+walk 8
+expect near 8 218
+walk 128
+grab DOWN
+until still C-11/Gate
+expect object C-11/Gate 48 218
+expect live DOOR IS DOWN
+walk 8
+expect near 8 218
+walk 500
+expect room C-10
+expect hands DOWN

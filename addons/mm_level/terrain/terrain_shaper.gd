@@ -10,8 +10,8 @@ extends RefCounted
 
 enum { AIR, ROCK, BUILT, FILL }  # what a sketch cell is; BUILT keeps its edge, FILL is loose or liquid
 
-const BUILT_NAMES: Array[StringName] = [&"wood", &"door", &"lift"]
-const FILL_NAMES: Array[StringName] = [&"water", &"lava", &"sand"]
+const BUILT_NAMES: Array[StringName] = [&"wood", &"wood_seal", &"door", &"lift"]
+const FILL_NAMES: Array[StringName] = [&"water", &"lava", &"sand", &"radiant"]
 ## The player's box, and the tallest step it walks up.
 const PLAYER := Vector2i(8, 16)
 const STEP := 3

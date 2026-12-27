@@ -1,0 +1,26 @@
+# From the W, DOWN can't be thrown into JUMP IS _: not off the top of the step, nor from its foot. The jump stays. Carried on past the
+# sentence and thrown from the E it can, but then the player is on the side where it can be taken out again.
+start C-10 e
+put C-02/Down hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+walk 500
+expect room C-09
+walk 44
+throw down-right
+wait 80
+expect word C-02/Down 58 210 8
+walk 74
+until ground
+grab DOWN
+walk 64
+throw right
+wait 80
+expect hands empty
+expect gone JUMP IS DOWN
+expect live JUMP IS 1

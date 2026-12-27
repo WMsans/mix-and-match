@@ -1,0 +1,24 @@
+# No gravity, the three words apart and out of reach: the long restart fetches GRAVITY home, and the player falls and
+# walks E to the foot of the NE doorway.
+# Setup: the words where a knock could leave them.
+start APEX-1 w
+add RIGHT C-09/Slot
+put CORE-2/Gravity 300 60
+put CL-2b/Is 150 100
+put APEX-1/Added1 400 90
+begin
+wait 100
+expect gone GRAVITY IS DOWN
+restart long
+until live GRAVITY IS DOWN
+until ground
+wait 60
+grab RIGHT
+walk 60
+throw left
+wait 20
+walk 222
+grab UP
+walk 420
+expect near 420 247 8
+expect deaths 0

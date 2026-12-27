@@ -1,0 +1,23 @@
+# With JUMP IS 2 the player can't leave the corner into the rest of the room either: up the grate, and off the upper floor.
+start CL-2b low
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+never area CL-2b 0 0 388 270
+walk left
+keys jump+left 16
+keys left 4
+keys jump+left 16
+keys left 30
+until ground
+walk 400
+leap 406 450
+walk 446
+keys left+jump 16
+keys left 3
+keys left+jump 16
+keys left 30
+until ground
+walk left
+expect near 396 138 8

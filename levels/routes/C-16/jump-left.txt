@@ -1,0 +1,33 @@
+# LEFT in C-16's JUMP IS _ takes the jump away: the player can walk down to C-17's basin and back up, not on, and gets it out again.
+start C-16 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+add LEFT hands
+begin
+never area C-16 0 0 190 270
+never area C-16 0 0 480 170
+never area C-17 0 0 82 270
+walk 344
+throw left
+until live JUMP IS LEFT
+walk right
+jump right
+walk 387
+keys jump 20
+walk 240
+jump left
+keys left+jump 20
+walk 112
+expect room C-17
+jump left
+walk 300
+expect room C-16
+walk 336
+grab LEFT
+until gone JUMP IS LEFT

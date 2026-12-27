@@ -4,12 +4,12 @@ begin
 walk 120
 grab DOWN
 until still C-02/Gate
-expect object C-02/Gate 464 46
+expect object C-02/Gate 452 116
 walk 146
 throw down-right
 expect hands empty
 until home C-02/Down
 until live DOOR IS DOWN
 until still C-02/Gate
-expect object C-02/Gate 464 98
+expect object C-02/Gate 452 133
 shot shut

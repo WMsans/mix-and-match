@@ -1,0 +1,20 @@
+# From the lift over the mound to the gallery, where C-09 will be, and back down to the shaft.
+start C-08 floor
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+walk 210
+expect near 210 184
+leap 206 160
+expect near 160 142 10
+walk 22
+expect near 22 142
+shot gallery
+walk 240
+until ground
+walk 100
+expect near 100 230
+walk 50
+until room C-07
+expect room C-07

@@ -1,0 +1,38 @@
+# DOOR into JUMP NEED _: the bolted door becomes a ladder up to the ledge that looks over the seals.
+start CORE-1 w
+begin
+expect gone JUMP NEED DOOR
+walk 72
+keys jump 18
+keys jump+right 12
+until ground
+expect near 90 160 10
+grab DOOR
+walk 60
+until ground
+throw up
+wait 20
+expect live JUMP NEED DOOR
+walk 72
+keys jump 18
+keys jump+right 12
+until ground
+walk 90
+keys jump+left 16
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+until ground
+shot ladder
+expect near 11 48 10
+walk 80
+until ground
+expect near 80 204 10

@@ -1,0 +1,40 @@
+# Gate: without UP* in the crossing nobody gets into the vault: run, jumped and dashed at with UP* in hand, and with UP* thrown
+# from the top of the jump on to the bars beside the crossing.
+start CL-1b stair
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put CL-1a/Up hands
+begin
+never area CL-1b 182 44 154 160
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+walk 160
+walk right
+expect near 170 110 6
+jump right
+dash right
+walk 150
+walk right
+expect near 170 110 6
+walk 150
+jump right
+throw up-right
+wait 60
+grab UP
+walk 150
+walk right
+expect near 170 110 6
+expect object CL-1b/Vault 174 92

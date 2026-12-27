@@ -1,0 +1,46 @@
+# WOOD IS HOT burns the scaffold; both ways along the bedrock stay, and the ledges E of it are reached from the floor.
+start C-16 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+add WOOD hands
+add IS hands
+add HOT hands
+begin
+setdown
+expect live WOOD IS HOT
+walk 112
+expect room C-17
+shot fire
+jump 96
+jump 74
+walk 42
+until ground
+wait 400
+expect cell 200 150 air
+shot burnt
+walk 466
+expect near 466 192 6
+walk 280
+jump 324
+expect near 324 150 8
+jump 350
+expect near 350 106 8
+walk 60
+jump 34
+expect near 34 190 8
+jump 62
+expect near 58 148 8
+leap 54 24
+expect near 24 104 8
+jump 70
+expect near 70 60 8
+walk 112
+until ground
+walk 200
+expect near 200 40 12

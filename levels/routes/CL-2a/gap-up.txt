@@ -1,0 +1,36 @@
+# The step-gap with JUMP IS 1 and JUMP IS UP (a sentence set down by the gate): too far to drift over.
+start CL-2a gate
+add JUMP hands
+add IS hands
+add UP hands
+begin
+never area CL-2a 0 0 144 83
+never room CL-2b
+setdown
+expect live JUMP IS UP
+walk 300
+until ground
+keys left 52
+keys left+jump 14
+keys left 6
+keys left+jump 14
+keys left 40
+expect near 140 232 28   # under the landing, in the pool
+walk 354
+jump 326
+walk 300
+keys left 60
+keys left+jump 14
+keys left 12
+keys left+jump 14
+keys left 40
+expect near 140 232 28   # under the landing, in the pool
+walk 354
+jump 326
+walk 300
+keys left 66
+keys left+jump 14
+keys left 40
+expect near 140 232 28   # under the landing, in the pool
+walk 354
+expect near 354 206 8

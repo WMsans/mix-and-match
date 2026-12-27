@@ -1,0 +1,23 @@
+# 2 in C-03 makes COYOTE 3, and JUMP keeps its 1: over the hole by a jump, then a run carries across the
+# chasm without dipping into it. And back the same way.
+start C-04 w
+add 2 C-03/Slot
+begin
+expect slot C-04/Added1 C-03/Slot
+expect live COYOTE IS 2
+expect live JUMP IS 1
+walk 206
+jump 226
+walk 307
+expect near 307 84 6
+never area C-04 361 100 58 44
+leap 308 345
+until ground
+walk 440
+expect near 440 84 5
+# Back: the run carries to the lip, and a jump hops the hole.
+walk 352
+expect near 352 84 6
+leap 334 300
+until ground
+expect near 300 84 8

@@ -1,0 +1,26 @@
+# Gate: 1* moved from JUMP to C-03 makes COYOTE 2 and no jump: the run falls short. The long restart brings 1* home, and the jump
+# with it.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put C-01/One C-03/Slot
+begin
+expect live COYOTE IS 1
+expect gone JUMP IS 1
+never area CL-4a 142 0 338 84
+never room CL-4b
+walk 54
+keys right 100
+until ground
+expect near 140 228 36
+restart long
+until live JUMP IS 1
+walk 40
+expect near 40 84 60

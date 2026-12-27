@@ -1,0 +1,38 @@
+# ROCK IS SAND (by setup in hand): the plug falls as a heap on the shelf, and over it JUMP IS 2 gets the player up through the hole into CL-5a.
+start C-01 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+add ROCK hands
+add IS hands
+add SAND hands
+begin
+setdown
+wait 20
+expect live ROCK IS SAND
+walk 440
+walk 300
+wait 90
+keys left+jump 16
+keys left 20
+until ground
+walk 222
+wait 5
+jump 262
+until ground
+walk 284
+wait 3
+keys jump 16
+keys jump 2
+wait 1
+keys jump 12
+keys jump+right 20
+keys right 20
+until ground
+expect room CL-5a

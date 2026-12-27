@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Fixture := preload("res://tests/level_fixture.gd")
-const NAMES := ["rock", "wood", "sand", "water", "lava", "fire", "steam", "smoke", "ice", "bedrock", "word", "door", "lift", "bedrock_loam", "bedrock_gravel"]
+const NAMES := ["rock", "wood", "sand", "water", "lava", "fire", "steam", "smoke", "ice", "bedrock", "word", "door", "lift", "bedrock_loam", "bedrock_gravel", "rock_seal", "ice_seal", "wood_seal", "radiant"]
 
 var tree: SceneTree
 

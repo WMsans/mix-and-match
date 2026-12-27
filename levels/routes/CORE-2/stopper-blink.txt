@@ -1,0 +1,52 @@
+# BLINK in CL-2b doesn't get W past the stopper into the Core: its 20 cells are more than the 16 a blink goes
+# through, and none lands inside it. The button jumps and blinks (JUMP IS JUMP + JUMP IS BLINK), which gets the
+# player over the pit onto the shelf; then it is pressed all along the way to the stopper, and in the air.
+start CL-2b floor
+add JUMP C-09/Slot
+add JUMP hands
+add IS hands
+add BLINK hands
+begin
+expect live JUMP IS JUMP
+until live JUMP IS BLINK
+walk 250
+throw up-right
+wait 60
+walk 160
+keys jump 12
+keys left 14
+until ground
+walk 132
+keys left+jump 14
+keys left 30
+until ground
+never area CORE-2 0 0 440 270
+expect near 9 208 14
+walk 44
+keys left+jump 4
+wait 30
+walk 34
+keys left+jump 4
+wait 30
+walk 30
+keys jump 6
+keys left 2
+wait 30
+walk 20
+keys left+jump 4
+wait 30
+walk 10
+keys left+jump 4
+wait 30
+walk 2
+keys left+jump 4
+wait 30
+walk left
+keys left+jump 4
+wait 20
+expect live JUMP IS BLINK
+expect object CORE-2/Stopper 456 181
+walk left
+shot stopper
+expect room CORE-2
+expect near 480 201 3

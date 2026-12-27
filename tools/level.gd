@@ -19,7 +19,7 @@ extends SceneTree
 ##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
 ##   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
 ##   roughen <id> --check   (list the room's issues, change nothing)
-## Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
+## Nodes (kinds: entrance word slot door lift crate spring light crusher grate beacon):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
 ##   move <id> <node> <x> <y>
@@ -35,6 +35,7 @@ extends SceneTree
 ## Playtest:
 ##   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
 ##   play help   (the steps of a route)
+##   (to play a route's setup yourself, windowed: -s res://tools/playtest.gd -- <route file>)
 
 const MATERIAL_SET := "res://game/materials/material_set.tres"
 const CheckLevels := preload("res://tools/check_levels.gd")
@@ -60,7 +61,7 @@ Matter:
   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
   roughen <id> --check   (list the room's issues, change nothing)
-Nodes (kinds: entrance word slot door lift crate spring light crusher grate):
+Nodes (kinds: entrance word slot door lift crate spring light crusher grate beacon):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
   move <id> <node> <x> <y>
@@ -76,6 +77,7 @@ Batch:
 Playtest:
   play <route file | room id | all> [--trace] [--shots <dir>]   (routes: <levels dir>/routes/<room id>/<name>.txt)
   play help   (the steps of a route)
+  (to play a route's setup yourself, windowed: -s res://tools/playtest.gd -- <route file>)
 """
 
 
@@ -738,6 +740,8 @@ static func _kind_of(node: Node) -> String:
 		return "crusher"
 	if node is RoomGrate:
 		return "grate"
+	if node is RoomBeacon:
+		return "beacon"
 	if node is RoomLight:
 		return "light"
 	return ""

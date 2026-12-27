@@ -1,0 +1,15 @@
+# ROCK IS SAND opens the first seal alone: the sand runs through the grate under it, and the ice behind stays shut.
+start CORE-1 w
+add ROCK hands
+add IS hands
+add SAND hands
+begin
+until live ROCK IS SAND
+walk 70
+wait 240
+expect cell 122 190 air
+expect cell 198 190 ice_seal
+expect cell 306 190 wood_seal
+shot open
+walk right
+expect near 177 204 6

@@ -1,0 +1,32 @@
+# Later, with WATER IS SOLID (set down in C-08) and JUMP IS 2: over the water, under the teeth, and up to the NE ledge.
+start C-08 floor
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+add WATER hands
+add IS hands
+add SOLID hands
+begin
+setdown
+expect live WATER IS SOLID
+walk 50
+until room C-07
+until ground
+walk 28
+jump 68
+walk 374
+expect near 374 150
+shot under
+keys jump 14
+wait 5
+keys jump 14
+keys right 20
+until ground
+expect near 402 63 14
+shot ledge
+walk 440
+expect near 440 60
+walk 374
+until ground
+expect near 374 150
+walk 100
+expect near 100 144

@@ -1,0 +1,17 @@
+# From the top back down through the corner with no jump, and out by the hole to C-05.
+start C-06 high
+begin
+walk left
+expect room CL-2b
+walk 500
+expect room C-06
+expect near 20 138
+walk 80
+until ground
+walk 126
+until ground
+walk 160
+walk 214
+until room C-05
+until ground
+expect near 220 46 12

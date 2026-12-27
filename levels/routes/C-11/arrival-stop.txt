@@ -1,0 +1,29 @@
+# DOOR turned positive while the player was W of C-11 (by setup: the W gate still stands open), so it starts to rise as they
+# walk in from C-12. It runs at the speed of every door, and stands so far in that nobody who stops on the way is on it or
+# under it. A gate that has its own speed is not where this route looks for it.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+walk 386
+jump 366
+leap 366 412
+walk 464
+wait 15
+keys right 24
+expect room C-11
+expect object C-11/Gate 48 208
+wait 60
+expect object C-11/Gate 48 190
+expect deaths 0
+keys right 60
+expect near 44 218 2   # against the shut gate, W of it
+restart
+wait 60
+expect deaths 0
+expect near 74 218 3

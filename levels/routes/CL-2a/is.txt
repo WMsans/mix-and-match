@@ -1,0 +1,55 @@
+# JUMP IS 2 clears the step-gap: up to CL-2b, take IS, and out again through the open gate with it.
+start CL-2a gate
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 300
+until ground
+keys left 57
+keys left+jump 14
+keys left 6
+keys left+jump 14
+until ground
+expect near 100 84 50
+shot landing
+leap 96 50
+walk 40
+expect near 40 42 8
+leap 66 104
+expect room CL-2b
+leap 108 140
+until ground
+expect near 140 228 14
+walk right   # against the step under LIFT _ LIFT
+keys right+jump 8
+keys right 14
+until ground
+expect near 210 228 14
+walk 288
+grab IS
+expect hands IS
+shot is
+walk 160
+keys jump 12
+keys left 14
+until ground
+walk 80
+until room CL-2a
+until ground
+walk 146
+leap 148 200
+keys right 90
+until ground
+walk 354
+jump 326
+expect near 326 162
+walk 318
+leap 320 376
+expect near 376 134
+walk 500
+expect room C-05
+walk 124
+wait 20
+expect near 124 134
+expect hands IS

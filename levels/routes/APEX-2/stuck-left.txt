@@ -1,0 +1,31 @@
+# After the ending: GRAVITY IS LEFT hangs in the niche, the player goes down to APEX-1 and comes back up, so the room's
+# entry state has it hanging and a short restart keeps it. The long restart sends GRAVITY home all the same.
+# Setup: the sentence hangs in the niche already.
+start APEX-2 in
+add LEFT C-09/Slot
+put CORE-2/Gravity APEX-2/Niche
+put CL-2b/Is 182 193
+put APEX-2/Added1 182 209
+begin
+wait 60
+keys jump 10
+keys jump+down 10
+keys down 6
+until room APEX-1
+wait 40
+expect room APEX-1
+keys up 40
+expect room APEX-2
+wait 60
+restart
+wait 60
+expect room APEX-2
+expect live GRAVITY IS LEFT
+restart long
+until live GRAVITY IS DOWN
+until ground
+wait 60
+expect home CORE-2/Gravity
+expect lit APEX-2/Beacon
+expect live GRAVITY IS DOWN
+expect deaths 0

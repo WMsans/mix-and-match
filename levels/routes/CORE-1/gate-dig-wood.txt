@@ -1,0 +1,21 @@
+# WOOD IS WEAK and DIG, which bores all WEAK matter, take nothing from the wood seal.
+start CORE-1 e
+add DIG C-09/Slot
+add WOOD hands
+add IS hands
+add WEAK hands
+begin
+expect live JUMP IS DIG
+until live WOOD IS WEAK
+walk left
+keys left+jump 4
+wait 30
+keys left+jump 4
+wait 30
+keys left+jump 4
+wait 30
+expect cell 321 200 wood_seal
+expect cell 321 190 wood_seal
+expect cell 306 190 wood_seal
+walk left
+expect near 326 204 6

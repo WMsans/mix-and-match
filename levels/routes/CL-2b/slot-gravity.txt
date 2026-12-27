@@ -1,0 +1,20 @@
+# GRAVITY thrown up into LIFT _ LIFT, where it says nothing. The player starts under the slot with it in hand, so the
+# restart hands it back, as it was carried in; held on, it goes home. CORE-2/slot-gravity takes it out of the slot itself.
+start CL-2b floor
+put CORE-2/Gravity hands
+begin
+expect gone GRAVITY IS DOWN
+throw up
+wait 90
+expect slot CORE-2/Gravity CL-2b/Slot
+expect hands empty
+shot in-slot
+restart long
+until live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+until ground
+expect room CL-2b
+expect near 206 228 14
+walk 288
+grab IS
+expect hands IS

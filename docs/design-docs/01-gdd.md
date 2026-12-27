@@ -87,11 +87,13 @@ walk all the way around to set it, come back, and drop in at exactly the right s
   word loose **(proposal)**. The player can also grab one word out of a group.
 - **Carrying (proposal):** the player holds one rigid piece at a time (one word or one
   snapped group). Carrying doesn't slow movement. Throw is aimed in 8 directions with a fixed
-  arc; thrown words obey the rules like everything else.
+  arc; thrown words obey the rules like everything else. The thrower gets the throw's recoil, but no push from the
+  word itself: the two pass through each other until it rests clear of them.
 - **Home.** Every loose word has a **home**: the slot the designer placed it in, marked by a
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
-    outside the world) fades and reappears at home.
+    outside the world) fades and reappears at home. The player can also send a room's loose
+    words home by standing still and holding restart longer (§6).
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
   - If a home slot is occupied, the homing word takes it and the occupying word pops to the
@@ -182,7 +184,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 **Buttons and rebinding (decided: rebind rules; proposal: semantics)**
 | Sentence | Effect |
 |---|---|
-| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air) |
+| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air). A word the player let go of is ground once it has come to rest, not in flight; a word or crate only brushed on the way up isn't ground either |
 | `JUMP NEEDS X` | charges refill only while touching X |
 | `JUMP IS action` | **rebind**: the jump button performs that action instead (`JUMP IS DIG`, `JUMP IS DASH`). Counts, needs and direction still apply |
 | `JUMP IS JUMP` + `JUMP IS DIG` | the button does both (Baba's X IS X keeps the original) |
@@ -197,7 +199,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
 | `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |
 | `GLIDE` | while held, fall slowly and drift (3:1 ratio); ends on landing |
-| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock (second layer) |
+| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock, crates included (second layer); refused, charge kept, when a grate (one-way ones too) is in the way or a crate stands where the player would land |
 
 **Matter (switches: reversible while the sentence stands)**
 | Sentence | Effect |
@@ -247,12 +249,14 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   [02-world.md](02-world.md). Screen = 480×270 cells. Working size ≈ 110 screens within a
   14×12 grid.
 - **Matter persists.** Nothing resets when you leave a room.
-- **No off-screen catch-up.** Areas away from the player pause exactly as they are. When
+- **No off-screen catch-up.** Areas away from the player pause exactly as they are, but a word
+  in the air lands first: hanging there it would be ground. What still moves meets the paused
+  words and crates as if they were rock: it can't shove a stopper next door. When
   the player comes near they resume from that state, and any rule changed meanwhile takes
   effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
   always instant and global, even while off-screen rooms pause simulation **(proposal)**.
 - **Solvability rules for level design:**
-  1. Words are indestructible and go home when lost or when you die.
+  1. Words are indestructible and go home when lost, when you die, or when restart is held longer.
   2. Every room has a safe entrance marker (never inside a closed gate or hazard).
   3. Any matter a puzzle consumes comes from a renewable source (springs, chutes) or the
      puzzle doesn't consume it.
@@ -267,7 +271,31 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   when you entered it: matter, words, and the rules those words formed. Rule changes made in
   other rooms stay. Words you entered carrying return to your hands if still in the room;
   room-native words return to their entry positions even if held. Death respawn counts as a
-  new entry **(proposal)**.
+  new entry **(proposal)**: if you die while holding restart, it goes back to the moment of
+  death. The hold only counts once you have arrived in a room (stood, swum or climbed for a
+  moment, a word in flight not counting, or been in the air for a while), so a jump that
+  peeks over its edge can't restart beyond it.
+- **Stand still and keep holding** after the restart, and every loose word in the room goes
+  home (§3.1): not the one in your hands, nor words in a slot or snapped to an anchored
+  word. This is how a word thrown out of reach comes back. It also changes the room's entry
+  state: a later restart, leaving or saving keeps those words home. Moving, looking,
+  jumping, dashing or grabbing after the restart ends the hold; let go and hold again.
+  Otherwise the player could drop a word and be on a lift by the time it goes home.
+- **What the player needs to get about comes back from anywhere.** While one of these is missing, the same long hold also
+  sends its words home from whatever room they are in, out of any slot, sentence or group:
+  - `GRAVITY` not pulling `DOWN` (none, or turned): the words of the gravity sentence (those whose home is one of its slots);
+  - no number in any live `JUMP IS _`: the words of `JUMP`'s sentence, `1*`. A `JUMP` that has its number but goes `DOWN`
+    has all it can get;
+  - `LIFT` not above 0: what holds it down or would raise it at home. So an `UP*` out of its `LIFT` crossing, and any `DOWN` in a
+    `LIFT IS _` that isn't its home. A `LIFT`'s own `DOWN*` that was pulled and stands in no other `LIFT` sentence stays out.
+
+  An `UP` that this takes out of a `JUMP IS _` takes a `DOWN` out of another along, if one stands there: the two cancelled,
+  and the `DOWN` alone would take the jump away.
+
+  A word in hand stays there. In hand means as the hold begins: one the player carried into the room and let go before the
+  hold goes home as well, though the restart puts it back into their hands. A `DOOR`, `LIFT` or `JUMP` whose sentence loses
+  a word this way changes at once (accepted). It is hardly a shortcut: the restart
+  has put the player back at the entrance (accepted: with `JUMP IS 2` a run without a tick to spare catches `C-07`'s lift as it leaves).
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).
@@ -355,7 +383,8 @@ persistent), off-screen areas (simulate until settled / fast-forward on wake / p
 rule scope (global / radius / altars → global), sentence formation (free adjacency / fixed
 frames / magnetic snap + anchors → magnetic), progression (knowledge / pouch / tool upgrades
 → knowledge), missing rules (Baba-pure / hidden defaults / anchored basics → Baba-pure with
-anchored basics), safety (recall button / room restart → room restart), keys (words / small
+anchored basics), safety (recall button / room restart → room restart,
+which recalls the room's loose words when held longer), keys (words / small
 keys / physical keys → words), death (word drops / word goes home → goes home, used as a
 tool).
 

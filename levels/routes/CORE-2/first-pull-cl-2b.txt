@@ -1,0 +1,25 @@
+# The first pull, the stopper still in its corridor: the player drifts E behind it into CL-2b and lets GRAVITY go there.
+# The restart gives it back, as it was carried in; held on, it goes home, and the stopper falls where it is.
+start CORE-2 w
+begin
+walk 130
+keys right 41
+keys right+grab 3
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+until room CL-2b
+wait 60
+throw up-left
+wait 60
+expect hands empty
+restart
+expect hands GRAVITY
+throw up-left
+wait 60
+expect hands empty
+restart long
+until live GRAVITY IS DOWN
+expect hands empty
+expect live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+shot home

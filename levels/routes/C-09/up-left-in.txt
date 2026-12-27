@@ -1,0 +1,73 @@
+# UP left in the sentence, so every jump goes straight up: the way W to C-11's gate can still be walked and climbed, and back to C-08.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+walk 306
+until ground
+walk 276
+until ground
+walk 384
+grab UP
+walk 104
+throw left
+until live JUMP IS UP
+walk 53
+keys jump 14
+keys jump+left 24
+keys left 10
+until ground
+walk -20
+expect room C-10
+walk 310
+until ground
+walk 20
+walk -20
+expect room C-11
+walk 253
+keys jump 10
+keys jump+left 20
+keys left 10
+until ground
+walk 196
+keys jump 14
+keys jump+left 24
+keys left 12
+until ground
+expect near 160 218 16
+walk 74
+expect near 74 218
+walk 215
+keys jump 12
+keys jump+right 32
+keys right 10
+until ground
+walk 500
+expect room C-10
+walk 306
+keys jump 14
+keys jump+right 24
+keys right 12
+until ground
+expect near 344 218 18
+walk 500
+expect room C-09
+walk 274
+keys left 2
+keys jump 14
+keys jump+right 24
+keys right 12
+until ground
+walk 316
+expect near 316 180
+keys jump 14
+keys jump+right 24
+keys right 12
+until ground
+walk 460
+expect near 460 142

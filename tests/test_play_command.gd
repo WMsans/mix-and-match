@@ -107,3 +107,34 @@ func test_shots_are_skipped_without_a_screen() -> bool:
 	var results := play.play(PackedStringArray([ProjectSettings.globalize_path(DIR + "/routes/A/pic.txt")]))
 	return (_expect(results[0].ok, true, "the route is still played: %s" % results[0].text)
 		and _expect(play.notes, PackedStringArray(["pictures skipped: 'no-such-program' is not installed"]), "and says so"))
+
+
+func _playtest(route: String, script := "res://tools/playtest.gd") -> Array:
+	var output: Array = []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--fixed-fps", "60", "--quit-after", "600", "--path",
+			ProjectSettings.globalize_path("res://"), "-s", script, "--",
+			"--levels", ProjectSettings.globalize_path(DIR), ProjectSettings.globalize_path(DIR + "/routes/" + route)], output, true)
+	return [code, String(output[0])]
+
+
+## The game a director plays from a route: its setup done, its steps not, and the save left alone.
+func test_playtest_hands_over_at_begin() -> bool:
+	# the step after `begin` would fail at once, were it played
+	_write({"A/far.txt": "start A w\nadd 3 hands\nbegin\nexpect room B", "A/bad.txt": "start A w\nput A/Nope hands\nbegin\nexpect room A"})
+	DirAccess.make_dir_recursive_absolute("user://save")
+	FileAccess.open("user://save/sentinel", FileAccess.WRITE).store_string("mine")
+	# the playtest itself, then a look at the game it made
+	var spy := ProjectSettings.globalize_path(DIR + "/spy.gd")
+	FileAccess.open(spy, FileAccess.WRITE).store_string(
+			'extends "res://tools/playtest.gd"\nfunc _initialize() -> void:\n\tawait super()\n\tprint("save object: ", main._save)\n')
+	var out := _playtest("A/far.txt", spy)
+	var ok := _expect(out[0], 0, "exit code") and _expect(out[1].contains("room A, holding 3: the controls are yours"), true, "handed over")
+	ok = ok and _expect(out[1].contains("save object: <null>"), true, "the game has no save to write to")
+	ok = ok and _expect([Array(DirAccess.get_files_at("user://save")), DirAccess.get_directories_at("user://save").size()], [["sentinel"], 0], "the save")
+	ok = ok and _expect(FileAccess.get_file_as_string("user://save/sentinel"), "mine", "the save's file")
+	if not ok:
+		printerr(out[1])
+	DirAccess.remove_absolute("user://save/sentinel")
+	var bad := _playtest("A/bad.txt")
+	return ok and _expect([bad[0], bad[1].contains("REFUSED playtest: line 2: room A has no word 'Nope'")], [1, true], "a bad setup: %s" % bad[1])
+

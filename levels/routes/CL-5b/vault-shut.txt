@@ -1,0 +1,51 @@
+# Gate: DOOR -1 and, with UP in CL-5b's slot alone, 0: the vault stays shut, walked, jumped and dashed at with DASH IS 3; NOT is not had.
+start CL-5b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+add DASH hands
+add IS hands
+add 3 hands
+begin
+never area CL-5b 424 80 56 190
+walk 62
+walk 58
+setdown
+wait 20
+expect live DASH IS 3
+walk 100
+walk 195
+jump 240
+walk right
+expect near 400 230 4
+jump right
+dash right
+dash up-right
+walk 335
+jump right
+dash right
+walk right
+expect near 400 230 4
+expect object CL-5b/Vault 404 212
+walk 240
+jump 205
+grab UP
+walk 122
+throw up
+wait 20
+expect slot CL-5b/Up CL-5b/Slot
+until still CL-5b/Vault
+walk 195
+jump 240
+walk right
+dash right
+dash up-right
+walk right
+expect near 400 230 4
+expect object CL-5b/Vault 404 212

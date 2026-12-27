@@ -1,8 +1,12 @@
-# Nor with 1 in C-03, which makes COYOTE 2.
+# Nor with 1 in C-03, which makes COYOTE 2: it falls short of the far bank. No jump now, and still a walk back out.
 start C-04 crawl
 put C-01/One C-03/Slot
-begin deaths=1
+begin
 never area C-04 422 60 58 30
-walk 332
+expect gone JUMP IS 1
+walk 340
 keys right 90
-expect deaths 1
+until ground
+expect near 414 144 8
+walk 250
+expect near 250 84 6

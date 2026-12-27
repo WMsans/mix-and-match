@@ -1,0 +1,35 @@
+# 1 stands in C-03's COYOTE sentence and 2 in JUMP's: the player takes 2 out and sinks it in C-02's pool. It goes home to CL-1b, JUMP
+# has no number, and 1 is beyond a pool that needs a jump. The long restart brings 1 home, and the jump with it.
+start C-01 start
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+begin
+expect live JUMP IS 2
+walk 136
+grab 2
+expect gone JUMP IS 2
+walk 500
+expect room C-02
+walk 150
+throw down-right
+expect hands empty
+until home CL-1b/Two
+walk 60
+keys jump 10
+expect near 60 150 4      # no jump
+restart
+wait 30
+expect gone JUMP IS 1
+expect slot C-01/One C-03/Slot
+restart long
+until home C-01/One
+wait 10
+expect room C-02
+expect slot C-01/One C-01/Slot
+expect live JUMP IS 1
+walk 150
+leap 152 236
+until ground
+walk 384
+leap 386 450
+expect near 450 150 10
