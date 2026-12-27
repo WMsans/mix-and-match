@@ -1,6 +1,6 @@
 # 03 — Region Design: S Fire (v22)
 
-Gameplay design only (no worldbuilding, story, names, or tone). Follows `01-gdd.md`, `02-world.md`, and the shared contract in `03-region-centre.md` v19 §0, with zero S-only rule exceptions. Marking: **(decided)** = locked by earlier docs; **(proposal)** = designer call open to director revision.
+Gameplay design only (no worldbuilding, story, names, or tone). Follows `01-gdd.md`, `02-world.md`, and the shared contract in `03-region-centre.md` v20 §0, with zero S-only rule exceptions. Marking: **(decided)** = locked by earlier docs; **(proposal)** = designer call open to director revision.
 
 **What changed from v21 (empirical physics closure & Ferry/Arch/S-08 hardening):**
 
@@ -43,7 +43,7 @@ Gameplay design only (no worldbuilding, story, names, or tone). Follows `01-gdd.
 
 ### 0.3 Bypass Envelope (the single rule for every gate)
 
-Every rule-gated gap in S is sized against the strongest **normal-play** baseline movement kit (`JUMP IS 2` + `DASH IS 4` + `COYOTE IS 1` + `CLIMB` + `GLIDE`, synced with `game/player/player.gd` and Centre v19). Additive cross-region number stacking (`JUMP IS 3+`) and Celeste dash tech (supers, hypers, wavedashes, ultras, wallbounces) are accepted as intentional emergent/speedrun skill expression.
+Every rule-gated gap in S is sized against the strongest **normal-play** baseline movement kit (`JUMP IS 2` + `DASH IS 4` + `COYOTE IS 1` + `CLIMB` + `GLIDE`, synced with `game/player/player.gd` and Centre v20). Additive cross-region number stacking (`JUMP IS 3+`) and Celeste dash tech (supers, hypers, wavedashes, ultras, wallbounces) are accepted as intentional emergent/speedrun skill expression.
 
 | Kit piece | Source | Contribution |
 | --- | --- | --- |

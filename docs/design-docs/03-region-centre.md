@@ -334,8 +334,8 @@ State in brackets: `[JUMP · DOOR · LIFT]`.
 | --- | --- | --- | --- |
 | `JUMP` | **11** (`C-01`×2, `C-07`, `C-09`, `C-12`, `C-16`, `C-17`, `C-18`, `CL-4c`, `APEX-1`, `APEX-2`) | **0** | `C-01`'s crossing shares 1 `[JUMP]` + 1 `[JUMP]` for the 2nd-layer slot; `C-07`'s frame is empty |
 | `COYOTE` | **4** (`C-03`×2, `CL-4a`, `CL-4b`) | **0** | — |
-| `DOOR` | **11** (`C-02`×2, `C-11★`×2, `C-14`, `CL-1a★`, `CL-1b`×2, `CL-3b`, `CL-5a`, `CL-5b`) | **3** (`C-14` `DOOR*`, `C-18` W ledge, `CL-3b`) | — |
-| `LIFT` | **14** (`C-04`×2, `C-05`, `C-06`×2, `C-15`, `CL-1a★`×2, `CL-1b`×2, `CL-2a`, `CL-2b`×2, `CL-3a`) | **3** (`C-15` `LIFT*`, `CL-3a`, `CL-4c`) | `C-07`, `C-08`, `C-10` and `C-13` loose copies cut with the filler sentences |
+| `DOOR` | **11** (`C-02`×2, `C-11★`×2, `C-14`, `CL-1a★`, `CL-1b`×2, `CL-3b`, `CL-5a`, `CL-5b`) | **3** (`C-14` `DOOR*`, `C-18` W ledge, `CL-3b`) | `CORE-1` loose copy cut with the filler sentence |
+| `LIFT` | **14** (`C-04`×2, `C-05`, `C-06`×2, `C-15`, `CL-1a★`×2, `CL-1b`×2, `CL-2a`, `CL-2b`×2, `CL-3a`) | **3** (`C-15` `LIFT*`, `CL-3a`, `CL-4c`) | `C-08`, `C-10` and `C-13` loose copies cut with the filler sentences; `C-07` keeps its empty frame for NW's `WATER` |
 | `GRAVITY` | **0** | **1** (`CORE-2` `GRAVITY*`) | Unique in the game |
 | `IS` | **35** (×4 `CL-1b`; ×3 `CL-1a★`; ×2 `C-02`, `C-03`, `C-04`, `C-06`, `C-11★`; ×1 in 18 other rooms) | **1** (`CL-2b` pedestal) | Unique portable `IS` in Centre |
 | `NEEDS` | **5** (`C-01`×2, `C-07`, `C-18`, `CL-4c`) | **0** | — |
