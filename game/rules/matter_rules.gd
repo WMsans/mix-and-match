@@ -13,6 +13,8 @@ const NATIVE_HOT: Array[StringName] = [&"lava", &"fire"]
 const ROCK_SEAL := &"rock_seal"
 const ICE_SEAL := &"ice_seal"
 const WOOD_SEAL := &"wood_seal"
+## The Apex's fluid. No word names it: `build` gives it the way gravity goes and nothing else.
+const RADIANT := &"radiant"
 const HOT_TEMP := 1500
 const COLD_TEMP := -50
 ## Per second; a coasting body (net direction still) slows by this: a throw coasts THROW_SPEED / this = 140 cells.
@@ -84,6 +86,7 @@ static func build(table: RuleTable) -> MatterRules:
 	m.materials[ROCK_SEAL] = {"weak": m.materials[&"rock"].weak, "into": _only(m.materials[&"rock"].into, &"sand")}
 	m.materials[ICE_SEAL] = {"into": _only(m.materials[&"ice"].into, &"water")}
 	m.materials[WOOD_SEAL] = {"into": [&"wood"] if _held(on, &"WOOD") == HOT_TEMP else []}
+	m.materials[RADIANT] = {"direction": m.gravity}
 	for gas in GASES:
 		m.materials[gas] = {"direction": net(Vector2.ZERO, -gravity_sum, false)}
 

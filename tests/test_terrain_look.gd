@@ -94,6 +94,6 @@ func test_bedrocks_exist() -> bool:
 	for n: StringName in [&"bedrock", &"bedrock_loam", &"bedrock_gravel"]:
 		ok = ok and _expect(names.has(n) and names[n].texture != null and names[n].crust_texture != null
 				and names[n].collision_solid, true, "%s: textured solid" % n)
-	return ok and _expect(MATERIAL_SET.materials.slice(-5).map(func(m: PixelMaterial) -> StringName: return m.name),
-			[&"bedrock_loam", &"bedrock_gravel", &"rock_seal", &"ice_seal", &"wood_seal"],
+	return ok and _expect(MATERIAL_SET.materials.slice(-6).map(func(m: PixelMaterial) -> StringName: return m.name),
+			[&"bedrock_loam", &"bedrock_gravel", &"rock_seal", &"ice_seal", &"wood_seal", &"radiant"],
 			"newer materials come after older ones: saves hold their numbers")

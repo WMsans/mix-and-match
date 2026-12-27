@@ -31,6 +31,10 @@ func _frames(n: int) -> void:
 ## Fixture world with GRAVITY IS DOWN anchored in A and A's loose word pinned; `edit_a` / `edit_b` add
 ## more to rooms A and B.
 func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
+	return _start_in(tree, dir, edit_a, edit_b)
+
+
+static func _start_in(in_tree: SceneTree, dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 	Fixture.write_valid(dir, 3, H)
 	Fixture.edit_room(dir, "A", func(room: Room) -> void:
 		room.get_node("Word").anchored = true
@@ -41,7 +45,7 @@ func _start(dir: String, edit_a := Callable(), edit_b := Callable()) -> Node:
 		Fixture.edit_room(dir, "B", edit_b)
 	var main := MAIN.instantiate()
 	main.levels_dir = dir
-	tree.root.add_child(main)
+	in_tree.root.add_child(main)
 	return main
 
 

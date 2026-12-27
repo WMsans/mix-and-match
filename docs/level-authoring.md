@@ -10,10 +10,13 @@ lv() { godot --headless --path . -s res://tools/level.gd -- "$@"; }
 1. **Sketch.** `new <id> x y w h`, then `sketch <id> <material> blob|poly|rect …` for big simple shapes. The last shape drawn
    wins, so draw water first, then the air above its line, then the banks. `smooth` is bedrock whose edge stays exactly as drawn: use it for
    door frames, shafts and crawlways, and draw it after the rock around it (bedrock painted over it is rough again). Put many commands in a file and run `batch <file>`.
-2. **Objects.** `add <id> word|slot|door|lift|spring|entrance …`. Name what routes will use: `--name Down`.
+2. **Objects.** `add <id> word|slot|door|lift|spring|light|beacon|entrance …`. Name what routes will use: `--name Down`.
    Materials: `bedrock`, `rock`, `ice`, `wood`, `sand`, `water`, `lava` (`bedrock_loam` and `bedrock_gravel` come from roughening), and
    `rock_seal`, `ice_seal`, `wood_seal`. A seal looks like its matter bricked or barred and edged with bedrock, and only the sentences
    in the Centre doc's §0.6 open it. They are for `CORE-1`; a plug that `DIG`, heat or any dash may open is plain matter.
+   `radiant` is the Apex's fluid: it falls the way `GRAVITY` goes, no other sentence and no other matter touches it, and it is
+   heavier than all of them. `beacon` is a light that stays on for good (restarts, deaths and saves keep it) once `enough`
+   cells of its `matter` have rested in one of its `bowls` for `rest_time`; its colours and radii are its own fields.
 3. **Roughen.** `roughen <id>` writes the rock and prints each `ISSUE` with a command to try. Redo one part with `--area x y w h
    --amount 0..1`; 0 is the sketch itself. If the shape is wrong, change the sketch instead.
 4. **Play.** Routes are `levels/routes/<id>/<name>.txt` (`play help` lists the steps). Write one for each promise in the doc:

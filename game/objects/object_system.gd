@@ -32,6 +32,7 @@ var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
 var _all_crates: Array[Crate] = []
 var _springs: Array[RoomSpring] = []
+var _beacons: Array[RoomBeacon] = []
 var _crushers: Array[Rect2i] = []
 var _grates: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
@@ -48,7 +49,7 @@ func _ready() -> void:
 		words.objects = self
 
 
-## Takes over an object placed in the tree as part of `room`, at its place in the world. Others (lights) are
+## Takes over an object placed in the tree as part of `room`, at its place in the world. Plain lights are
 ## left alone.
 func adopt(node: RoomObject, room: StringName) -> void:
 	if node is RoomDoor or node is RoomLift:
@@ -57,6 +58,9 @@ func adopt(node: RoomObject, room: StringName) -> void:
 		_adopt_crate(node, room)
 	elif node is RoomSpring:
 		_adopt_spring(node, room)
+	elif node is RoomBeacon:
+		node.room = room
+		_beacons.append(node)
 	elif node is RoomCrusher:
 		_crushers.append(_rect_of(node))
 	elif node is RoomGrate:
@@ -112,6 +116,10 @@ func _adopt_spring(node: RoomSpring, room: StringName) -> void:
 	node.cell = Vector2i(node.global_position)
 	node.room = room
 	_springs.append(node)
+
+
+func beacons() -> Array[RoomBeacon]:
+	return _beacons
 
 
 func crushers() -> Array[Rect2i]:
@@ -180,6 +188,9 @@ func _tick() -> void:
 			_slide(s, delta)
 	_run_crates()
 	_run_springs(delta)
+	for b in _beacons:
+		if current_room == &"" or b.room == current_room:
+			b.run(world, delta)
 	_slow_pushing_player()
 
 

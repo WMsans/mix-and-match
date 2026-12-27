@@ -49,6 +49,8 @@ var air_walking := false
 ## While true the floor snap follows any slope it could walk back up, however fast it walks; false snaps at
 ## most step_height a tick, so a fast move flies off a slope.
 var follow_slopes := true
+## Liquids it enters without a splash: some of the particles a splash throws never come back as cells.
+var calm_liquids: Array[StringName] = []
 var _was_on_floor := false
 ## The last place where no solid cell was in the box, INF for none yet, and the ends of the ways out of it
 ## (CharacterSystem's unsticking). Game code that puts the character somewhere new calls `forget_place`.

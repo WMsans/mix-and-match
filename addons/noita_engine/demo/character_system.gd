@@ -326,7 +326,7 @@ func _on_bodies_stepped() -> void:
 			knock_vels.append(Vector2(KNOCK_SPEED, -KNOCK_SPEED))
 			knock_max.append(int(sizes[i].x * sizes[i].y))
 		var speed := to_world.basis_xform(_characters[i].linear_velocity).length()
-		if liquids[i] > 0 and speed > SPLASH_SPEED:
+		if liquids[i] > 0 and speed > SPLASH_SPEED and not StringName(materials[i]) in _characters[i].calm_liquids:
 			splash_at.append(pos[i])
 			splash_sizes.append(sizes[i])
 			splash_vels.append(Vector2(signf(cur[i].x - prev[i].x) * 1.5, -3.0))

@@ -274,6 +274,7 @@ var _lift_speed: Variant = null
 
 
 func _ready() -> void:
+	calm_liquids = [MatterRules.RADIANT]
 	_max_fall = max_fall
 	_fit_sprite()
 	_held.draw.connect(_draw_held)

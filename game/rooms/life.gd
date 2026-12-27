@@ -75,7 +75,7 @@ func shape() -> Array:
 
 ## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
 ## as `restart` would find it. Items of this room are as at entry (so is the piece in hand); the rest are
-## live. Words mid-homing are "home". Each item is stored once. Words by index in `words.tiles()`, crates
+## live. A beacon is as it is now: no restart puts it out. Words mid-homing are "home". Each item is stored once. Words by index in `words.tiles()`, crates
 ## by `Crate.id`, sliders by index in `objects.sliders()`.
 func state() -> Dictionary:
 	var out_words := {}  # index -> centre, or "home" (also what is in hand and not from the entry)
@@ -114,7 +114,8 @@ func state() -> Dictionary:
 		var sl := sliders[i]
 		out_sliders[i] = snapshot.sliders.get(sl, [sl.rect, sl.speed, sl.target])
 	return {levels_dir = levels_dir, shape = shape(), room = snapshot.room, respawn = snapshot.respawn, words = out_words,
-		flying = flying, carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
+		flying = flying, carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders,
+		beacons = objects.beacons().map(func(b: RoomBeacon) -> bool: return b.lit)}
 
 
 ## Puts everything as `state` has it, the player at the respawn point holding the piece it came in with,
@@ -151,6 +152,9 @@ func apply_state(state: Dictionary) -> void:
 			sliders[i].rect = state.sliders[i][0]
 			sliders[i].speed = state.sliders[i][1]
 			sliders[i].target = state.sliders[i][2]
+	var lit: Array = state.get("beacons", [])
+	for i in objects.beacons().size():
+		objects.beacons()[i].lit = i < lit.size() and lit[i]
 	# The room is put back to its entry by restore, which also takes the carried-in piece into the hands.
 	var entry := RoomSnapshot.new()
 	entry.room = state.room

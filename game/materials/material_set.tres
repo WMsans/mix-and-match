@@ -18,9 +18,10 @@
 [ext_resource type="PixelMaterial" path="res://game/materials/rock_seal.tres" id="1_rock_seal"]
 [ext_resource type="PixelMaterial" path="res://game/materials/ice_seal.tres" id="1_ice_seal"]
 [ext_resource type="PixelMaterial" path="res://game/materials/wood_seal.tres" id="1_wood_seal"]
+[ext_resource type="PixelMaterial" path="res://game/materials/radiant.tres" id="1_radiant"]
 [ext_resource type="PixelReaction" path="res://addons/noita_engine/demo/resources/materials/water_lava.tres" id="2_water_lava"]
 [ext_resource type="PixelReaction" path="res://addons/noita_engine/demo/resources/materials/water_fire.tres" id="2_water_fire"]
 
 [resource]
-materials = Array[PixelMaterial]([ExtResource("1_rock"), ExtResource("1_wood"), ExtResource("1_sand"), ExtResource("1_water"), ExtResource("1_lava"), ExtResource("1_fire"), ExtResource("1_steam"), ExtResource("1_smoke"), ExtResource("1_ice"), ExtResource("1_bedrock"), ExtResource("1_word"), ExtResource("1_door"), ExtResource("1_lift"), ExtResource("1_loam"), ExtResource("1_gravel"), ExtResource("1_rock_seal"), ExtResource("1_ice_seal"), ExtResource("1_wood_seal")])
+materials = Array[PixelMaterial]([ExtResource("1_rock"), ExtResource("1_wood"), ExtResource("1_sand"), ExtResource("1_water"), ExtResource("1_lava"), ExtResource("1_fire"), ExtResource("1_steam"), ExtResource("1_smoke"), ExtResource("1_ice"), ExtResource("1_bedrock"), ExtResource("1_word"), ExtResource("1_door"), ExtResource("1_lift"), ExtResource("1_loam"), ExtResource("1_gravel"), ExtResource("1_rock_seal"), ExtResource("1_ice_seal"), ExtResource("1_wood_seal"), ExtResource("1_radiant")])
 reactions = Array[PixelReaction]([ExtResource("2_water_lava"), ExtResource("2_water_fire")])
