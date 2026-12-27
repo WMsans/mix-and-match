@@ -346,7 +346,7 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		var box := _box(b)
 		if box.intersects(Rect2(s.rect)):
 			continue  # already inside it: crushed, or stuck where it was placed
-		if box.intersects(ahead):
+		if box.intersects(ahead) and not (b == player and _put_beside(s, step)):
 			pushed.append(b)
 		else:
 			rest.append(b)
@@ -382,6 +382,23 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	for j in riders.size():
 		if not blocked[j]:
 			_move(riders[j], riders[j].global_position + Vector2(step), step)
+	return true
+
+
+## A player pressed towards the floor they stand on by less than a cell of the slider's edge is moved clear of it
+## sideways: on whole cells their box can seem to miss that floor, and would go down beside it. False when not so.
+func _put_beside(s: ObjectSlider, step: Vector2i) -> bool:
+	var at := player.global_position
+	var size := Vector2(player.body_size)
+	if step != _floor or world.probe_boxes([at + Vector2(step)], [size], PixelWorld.RAY_SOLID)[0] == 0:
+		return false
+	var across := Vector2(step.y, step.x).abs()
+	var off := (at - Rect2(s.rect).get_center()).dot(across)
+	var over := (size + Vector2(s.rect.size)).dot(across) / 2.0 - absf(off)  # how much of the box is under the edge
+	var to := at + across * signf(off) * over
+	if over >= 1.0 or world.probe_boxes([to], [size], PixelWorld.RAY_SOLID)[0] != 0:
+		return false
+	player.teleport(to)
 	return true
 
 

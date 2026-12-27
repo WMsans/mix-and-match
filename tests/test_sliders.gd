@@ -477,6 +477,28 @@ func test_rider_over_the_edge_is_nudged_into_the_shaft() -> bool:
 	return ok
 
 
+## On a ledge 7 cells from a lift, so with less than a cell of the box under it: as it comes down they keep their footing.
+func test_a_lift_coming_down_beside_a_ledge_leaves_its_footing() -> bool:
+	var bad := []
+	for tenth in range(-8, 10):
+		for west: bool in [false, true]:
+			var x := 149.5 + tenth / 20.0
+			_setup(func(img: Image) -> void:
+				img.fill_rect(Rect2i(35, 160, 72, 72) if west else Rect2i(153, 160, 72, 72), Fixture.ROCK), Vector2(260.0 - x if west else x, 152))
+			var crushed := [0]
+			objects.player_crushed.connect(func() -> void: crushed[0] += 1)
+			_lift(Vector2i(114, 100), Vector2i(0, 100))
+			_rules([])
+			await Fixture.frames(tree, 10)
+			_rules(["LIFT IS DOWN"])
+			await Fixture.frames(tree, 120)
+			if crushed[0] > 0 or absf(player.position.y - 152.0) > 0.5 or absf(player.position.x - (260.0 - x if west else x)) > 1.01:
+				bad.append("x %.2f%s: at %s, crushed %d" % [x, " mirrored" if west else "", player.position, crushed[0]])
+			for node: Node in [objects, words, world, player]:
+				node.free()
+	return _expect(bad, [], "beside the lift")
+
+
 ## Off whole cells too: the box is never in the rim, not by a fraction of a cell, and gets up only as fast as the lift.
 func test_rider_between_cells_is_never_in_the_rim() -> bool:
 	var bad := []
