@@ -1,5 +1,5 @@
-# NOT (by setup in hand) thrown up into the second slot: JUMP NEED NOT GROUND. The jump never runs out: up through the room to the roof, over
-# 1*'s crossing, and it stays up there.
+# NOT (by setup in hand) thrown up into the second slot: JUMP NEED NOT GROUND. The jump never runs out: from x=240 up to the roof, 24 presses
+# with no ground between.
 start C-01 start
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

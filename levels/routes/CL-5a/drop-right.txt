@@ -1,4 +1,4 @@
-# Back out: down the E drop with right held all the way; the shaft doesn't catch the player, and they are in C-01.
+# Back out: down the E drop with right held from 9 ticks after the edge, the first at which it doesn't take them back to the shelf, to the ground; the shaft doesn't catch the player, and they are in C-01.
 start CL-5a hole
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -13,8 +13,9 @@ begin
 leap 250 310
 walk 368
 walk 384
-wait 28
-keys right 12
+wait 9
+keys right 45
 until ground
 expect room C-01
 expect deaths 0
+expect near 418 142 16

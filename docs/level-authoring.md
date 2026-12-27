@@ -170,7 +170,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - A slot in the air only snaps a word that passes close by: thrown sideways, from a few cells. Put its far side flush with a wall, and a
   word thrown at the wall stops in it from up to 45 cells away (`C-15`, thrown right).
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
-- A slot between two anchored words is exactly a word wide. A word thrown at it goes in from up to 3 cells off its middle
+- A slot between two anchored words is exactly a word wide. A word thrown from the hands right before it goes in from up to 3 cells off its middle
   (`WordSystem._into_slot`), so stand the player right under it, on level floor.
 - A word on a door's track wedges the door: it stops there, and nobody has to hold it. A gate that must shut stands where no word fits:
   in a passage that runs down at 45°, 27 high measured upright (a word needs 32), the player walks and a word finds no place over the gate

@@ -1,4 +1,4 @@
-# After the solution NOT is back on its altar and both UPs stand: DOOR +1, CL-5a's gate shut. A DOWN (by setup in the W cave) in UP's place
+# As after the solution, with NOT lost and home again (all by setup): NOT is back on its altar and both UPs stand: DOOR +1, CL-5a's gate shut. A DOWN (by setup in the W cave) in UP's place
 # opens it (-1), pulled out again it leaves it open (0), and the vault is still open: NOT in hand a second time.
 start CL-5a hole
 put C-04/Down CL-2b/Slot

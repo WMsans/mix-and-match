@@ -192,24 +192,45 @@ func test_fast_word_snaps_to_free_end() -> bool:
 	return false
 
 
-## A slot between two anchored words is exactly as wide as a word (`C-01`'s `JUMP NEED _ GROUND`): one thrown at it
-## within snap_skew of its middle goes in, from below as from above; one farther off hits the words beside it.
+## A slot between two anchored words is exactly as wide as a word (`C-01`'s `JUMP NEED _ GROUND`): one let go of 18 cells
+## from it and thrown at it, within snap_skew of its middle, goes in, from below as from above; one farther off hits
+## the words beside it.
 func test_throw_fills_a_slot_between_words() -> bool:
 	var ok := true
 	for v: Vector2 in [Vector2(0, -460), Vector2(0, 460)]:
 		for off: float in [-5.0, -2.7, -1.0, -0.02, 0.0, 0.3, 1.5, 2.7, 5.0]:
-			var ws := _ws(Rect2i(0, 0, 256, 20) if v.y < 0.0 else Rect2i())
-			var y := 20 if v.y < 0.0 else 84
-			Objects.add_fixed(ws, &"NEED", Vector2(84, y))
-			var slot := Objects.add_slot(ws, Vector2(100, y))
-			Objects.add_fixed(ws, &"GROUND", Vector2(116, y))
-			var w := Objects.add_word(ws, &"NOT", Vector2(100 + off, y - signf(v.y) * 18), &"r")
-			w.thrown = true
-			w.joined.connect(func() -> void: w.linear_velocity = v, CONNECT_ONE_SHOT)
-			await Fixture.frames(tree, 40)
-			if (slot.occupant == w) != (absf(off) < 3.0):
-				printerr("thrown %s, %.2f off the middle: %s, word at %s" % [v, off, "in" if slot.occupant else "not in", w.get_body_position()])
-				ok = false
-			for child in tree.root.get_children():
-				child.free()
+			var got: Array = await _throw_at_middle_slot(v, off, false)
+			ok = _expect_in(got, absf(off) < 3.0, "thrown %s, %.2f off the middle" % [v, off]) and ok
 	return ok
+
+
+## With a loose word in the way it stays on its own side of that.
+func test_throw_does_not_pass_a_word_before_the_slot() -> bool:
+	return _expect_in(await _throw_at_middle_slot(Vector2(0, -460), 1.0, true), false, "thrown with a word between")
+
+
+func _expect_in(got: Array, want: bool, what: String) -> bool:
+	if got[0] != want:
+		printerr("%s: %s, word at %s" % [what, "in" if got[0] else "not in", got[1]])
+	return got[0] == want
+
+
+## [is it in the slot, where is it] after a throw by `release`, as from the player's hands.
+func _throw_at_middle_slot(v: Vector2, off: float, blocked: bool) -> Array:
+	var ws := _ws(Rect2i(0, 0, 256, 20) if v.y < 0.0 else Rect2i())
+	var y := 20 if v.y < 0.0 else 84
+	Objects.add_fixed(ws, &"NEED", Vector2(84, y))
+	var slot := Objects.add_slot(ws, Vector2(100, y))
+	Objects.add_fixed(ws, &"GROUND", Vector2(116, y))
+	var w := Objects.add_word(ws, &"NOT", Vector2(30, 84), &"r")
+	await Fixture.frames(tree, 5)
+	if blocked:
+		var other := Objects.add_word(ws, &"DOOR", Vector2(100, y + 17), &"r")
+		other.gravity_scale = 0.0
+		await Fixture.frames(tree, 2)
+	ws.release(ws.grab(w, false), Vector2(108 + off, y + 8 - signf(v.y) * (24 if blocked else 18)), v)
+	await Fixture.frames(tree, 40)
+	var got := [slot.occupant == w, w.get_body_position()]
+	for child in tree.root.get_children():
+		child.free()
+	return got

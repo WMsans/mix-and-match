@@ -9,16 +9,27 @@ set C-02/Gate 452 116
 set C-11/Gate 48 218
 put C-01/One C-03/Slot
 put CL-1b/Two C-01/Slot
+add DASH hands
+add IS hands
+add 3 hands
 begin
 never area CL-5b 424 80 56 190
+walk 62
+walk 58
+setdown
+wait 20
+expect live DASH IS 3
 walk 100
 walk 195
 jump 240
 walk right
 expect near 400 230 4
 jump right
+dash right
+dash up-right
 walk 335
 jump right
+dash right
 walk right
 expect near 400 230 4
 expect object CL-5b/Vault 404 212
@@ -32,6 +43,9 @@ expect slot CL-5b/Up CL-5b/Slot
 until still CL-5b/Vault
 walk 195
 jump 240
+walk right
+dash right
+dash up-right
 walk right
 expect near 400 230 4
 expect object CL-5b/Vault 404 212

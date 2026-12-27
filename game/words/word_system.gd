@@ -201,10 +201,6 @@ func _snap_pass() -> void:
 			if t.get_mass() > 0.0 and t.linear_velocity.length() < thrown_speed:
 				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 			else:
-				if not t.slot and not _knocked(t) and group_of(t).size() == 1:
-					var shift := _into_slot(_pos(t), t.linear_velocity)
-					if shift != Vector2.ZERO:
-						_shift_group(t, shift, t.linear_velocity)
 				_fly(t, get_physics_process_delta_time())
 		if t is Word and t.flight > 0.0:
 			t.flight = maxf(t.flight - get_physics_process_delta_time(), 0.0)
@@ -311,7 +307,7 @@ func _fly(w: Word, delta: float) -> void:
 	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < apex_speed else 1.0
 
 
-## How far a single word at `at`, flying at `v`, is from the middle of an open slot between two anchored words just ahead
+## How far a single word let go of at `at`, thrown at `v`, is from the middle of an open slot between two anchored words just ahead
 ## of it, if it is off the line to it by no more than a snap allows and nothing is in between; else zero. Such a slot is
 ## exactly a word wide: nothing thrown by hand meets that, and what does still catches on their corners.
 func _into_slot(at: Vector2, v: Vector2) -> Vector2:
@@ -323,7 +319,10 @@ func _into_slot(at: Vector2, v: Vector2) -> Vector2:
 				or not _between_words(s, ahead.orthogonal())):
 			continue
 		# from the start box to the halfway one to the slot there is no gap: each is less than a word from the next
-		if _free_of([Vector2.ZERO], at, [to - ahead * far / 2.0, to]).size() == 2:
+		var way := Rect2(at - Vector2(Word.SIZE) / 2.0, Word.SIZE).merge(Rect2(at + to - Vector2(Word.SIZE) / 2.0, Word.SIZE)).grow(-1.0)
+		if (_free_of([Vector2.ZERO], at, [to - ahead * far / 2.0, to]).size() == 2
+				and not _tiles.any(func(t: Node2D) -> bool: return (t is Word and not t.carried and t.is_inside_tree()
+						and way.intersects(Rect2(_pos(t) - Vector2(Word.SIZE) / 2.0, Word.SIZE))))):
 			return to
 	return Vector2.ZERO
 

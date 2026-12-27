@@ -1,4 +1,4 @@
-# Back out: down the drop with right held all the way; the shaft doesn't catch the player, who lands W of C-02's shut E gate.
+# Back out: down the drop with right held from 10 ticks after they walk over the edge; the shaft doesn't catch the player, who lands W of C-02's shut E gate.
 start CL-5b w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -14,7 +14,8 @@ never area C-02 456 0 24 270
 walk 195
 jump 240
 walk 364
-wait 28
-keys right 60
+wait 10
+keys right 45
 until ground
 expect room C-02
+expect near 426 213 16   # in the return stair's pit, a climb out (C-02/out-of-stair-pit)

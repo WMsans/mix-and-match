@@ -1,4 +1,4 @@
-# Four words thrown into the E drop (by setup in it) don't stop it up: they fall into C-01, and so does the player.
+# Four words in the E drop (by setup) don't stop it up: they fall into C-01, and so does the player.
 start CL-5a hole
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
