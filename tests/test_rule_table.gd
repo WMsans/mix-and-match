@@ -60,3 +60,9 @@ func test_coyote_adds() -> bool:
 func test_empty_table() -> bool:
 	var t := RuleTable.build([])
 	return t.active.is_empty() and t.button(&"DASH").actions == [&"DASH"]
+
+
+func test_object_alias_glows() -> bool:
+	var t := T.table(["DOOR IS LIFT", "LIFT IS DOOR"])
+	return t.sentences.all(func(s: Sentence) -> bool: return s.live) \
+		and t.active.size() == 2 and t.glowing_tiles().size() == 6

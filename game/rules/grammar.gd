@@ -51,6 +51,9 @@ static func fits(subject: StringName, op: StringName, value: StringName) -> bool
 		# Doors and lifts hold their place and are always solid: no FLOAT, no SOLID.
 		if op == &"IS" and (value == &"FLOAT" or value == &"SOLID"):
 			return false
+		# A door may play the lift's rules, and a lift the door's.
+		if op == &"IS" and (value == &"DOOR" or value == &"LIFT"):
+			return true
 	if subject in MATTER or subject in OBJECTS:
 		if op == &"IS":
 			# Solid matter never moves: directions and FLOAT do nothing to it.
