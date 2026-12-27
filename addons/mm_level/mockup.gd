@@ -17,6 +17,7 @@ const KIND_COLORS := {
 	"grate": Color(0.6, 0.6, 0.7),
 	"beacon": Color(1.0, 0.8, 0.3),
 	"light": Color(1.0, 0.95, 0.6),
+	"skylight": Color(0.55, 0.8, 1.0),
 }
 
 
@@ -299,6 +300,8 @@ static func _kind_of(node: Node) -> String:
 		return "grate"
 	if node is RoomBeacon:
 		return "beacon"
+	if node is RoomSkylight:
+		return "skylight"
 	if node is RoomLight:
 		return "light"
 	return ""

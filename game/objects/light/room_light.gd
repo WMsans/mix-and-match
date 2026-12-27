@@ -25,8 +25,9 @@ var light: PixelLight
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SCENE_INSTANTIATED:
-		light = $Light
-		_fit()
+		light = get_node_or_null("Light") as PixelLight
+		if light:
+			_fit()
 
 
 func _fit() -> void:

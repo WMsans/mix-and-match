@@ -19,7 +19,7 @@ extends SceneTree
 ##   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
 ##   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
 ##   roughen <id> --check   (list the room's issues, change nothing)
-## Nodes (kinds: entrance word slot door lift crate spring light crusher grate beacon):
+## Nodes (kinds: entrance word slot door lift crate spring light skylight crusher grate beacon):
 ##   add <id> <kind> <x> <y> [field=value ...] [--name N]
 ##   set <id> <node> field=value ...
 ##   move <id> <node> <x> <y>
@@ -61,7 +61,7 @@ Matter:
   roughen <id> [--force]   (sketch -> natural rock in the room's PNG; lists ISSUEs, exit code 2)
   roughen <id> --area <x> <y> <w> <h> [--amount 0..1] [--seed n] [--force]   (redo one part; 0 = as sketched)
   roughen <id> --check   (list the room's issues, change nothing)
-Nodes (kinds: entrance word slot door lift crate spring light crusher grate beacon):
+Nodes (kinds: entrance word slot door lift crate spring light skylight crusher grate beacon):
   add <id> <kind> <x> <y> [field=value ...] [--name N]
   set <id> <node> field=value ...
   move <id> <node> <x> <y>
@@ -742,6 +742,8 @@ static func _kind_of(node: Node) -> String:
 		return "grate"
 	if node is RoomBeacon:
 		return "beacon"
+	if node is RoomSkylight:
+		return "skylight"
 	if node is RoomLight:
 		return "light"
 	return ""

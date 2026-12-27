@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://ddwrblbi6ycn0"]
 
+[ext_resource type="PackedScene" path="res://game/objects/skylight/skylight.tscn" id="9_skylt"]
 [ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_cn76s"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_jxois"]
 [ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_j0cef"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_q4blx"]
 [ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_c4v36"]
-[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="6_j0cef"]
 [ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="7_bnnox"]
 
 [node name="C-01" type="Node2D" unique_id=1153716192]
@@ -63,10 +63,8 @@ position = Vector2(164, 146)
 [node name="e" parent="." unique_id=1205441092 instance=ExtResource("2_jxois")]
 position = Vector2(460, 150)
 
-[node name="Skylight" parent="." unique_id=873653075 instance=ExtResource("6_j0cef")]
+[node name="Skylight" parent="." unique_id=873653075 instance=ExtResource("9_skylt")]
 position = Vector2(238, 12)
-color = Color(0.22, 0.26, 0.33, 1)
-radius = 300.0
 
 [node name="Ground2" parent="." unique_id=775828927 instance=ExtResource("3_q4blx")]
 position = Vector2(96, 129)

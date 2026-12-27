@@ -252,7 +252,8 @@ static func _check_object(result: Result, base: String, obj: RoomObject, bounds:
 	if obj is RoomSpring or obj is RoomLight:
 		var pos := Vector2i(obj.position)
 		if not bounds.has_point(pos):
-			_error(result, base, "%s at (%d,%d) outside the room" % ["spring" if obj is RoomSpring else "light", pos.x, pos.y])
+			var kind := "spring" if obj is RoomSpring else "skylight" if obj is RoomSkylight else "light"
+			_error(result, base, "%s at (%d,%d) outside the room" % [kind, pos.x, pos.y])
 		if obj is RoomSpring and not material_names.has(obj.emits):
 			_error(result, base, "spring emits unknown material '%s'" % obj.emits)
 		if obj is RoomSpring and obj.rate <= 0.0:
