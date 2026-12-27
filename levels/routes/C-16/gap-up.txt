@@ -39,8 +39,6 @@ until ground
 expect near 100 200 60
 walk 215
 until ground
-walk 342
-grab UP
 walk 387
 wait 6
 keys jump+right 24

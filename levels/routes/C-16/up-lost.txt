@@ -1,5 +1,5 @@
 # C-12's DOWN stands and only C-16's UP balances it. UP is taken out, so the jump is gone, and lost, on C-16's W floor and then in
-# C-17's basin. Sent home by the long restart it lies beside the slot: the player walks there and gets the jump back, each time.
+# C-17's basin. Sent home by the long restart it lies under the lid at the E floor's far end: the player walks there and gets the jump back, each time.
 start C-16 floor
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -30,7 +30,8 @@ restart long
 wait 60
 expect home C-16/Up
 expect live JUMP IS DOWN
-walk 342
+walk 389
+wait 5
 grab UP
 walk 344
 throw left
@@ -50,7 +51,8 @@ wait 60
 expect home C-16/Up
 walk 262
 expect room C-16
-walk 342
+walk 389
+wait 5
 grab UP
 walk 344
 throw left

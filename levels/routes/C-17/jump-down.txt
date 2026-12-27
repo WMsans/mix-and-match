@@ -24,15 +24,12 @@ expect near 90 100 6
 walk 300
 expect room C-16
 expect near 300 210 6
-walk 346
-grab UP
 walk 387
 keys jump 20
 walk 240
 jump left
-walk 180
+walk 112
 expect room C-17
-throw right
 walk 124
 grab DOWN
 until gone JUMP IS DOWN

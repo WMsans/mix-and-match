@@ -1,4 +1,4 @@
-# C-09's UP still stands and nothing in C-12 cancels it: from C-14 down, and up the chimney without C-16's word in the slot (it lies in the way and comes along); the steps are open then.
+# C-09's UP still stands and nothing in C-12 cancels it: from C-14 down, and up the chimney without C-16's word; the steps are open then.
 start C-14 main
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -27,8 +27,6 @@ until room C-16
 until ground
 walk 215
 until ground
-walk 340
-grab UP
 walk 387
 keys jump+right 24
 keys right 12
@@ -38,5 +36,5 @@ walk 366
 wait 30
 walk 340
 until ground
-expect hands UP
+expect home C-16/Up
 expect near 338 126 12

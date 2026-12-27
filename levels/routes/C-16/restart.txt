@@ -14,7 +14,8 @@ until room C-16
 until ground
 walk 215
 until ground
-walk 340
+walk 389
+wait 5
 grab UP
 walk 344
 throw left

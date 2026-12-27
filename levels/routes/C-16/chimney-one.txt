@@ -13,7 +13,8 @@ begin
 never area C-16 397 0 83 174
 walk 215
 until ground
-walk 340
+walk 389
+wait 5
 grab UP
 walk 387
 wait 6

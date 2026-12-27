@@ -104,6 +104,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   chimney narrower than a word, it stays in hand. Thrown down with less than a word's height under the feet, it goes beside
   the player and doesn't lift them. Thrown straight down it doesn't hop, and until it rests, or after 2 s,
   nobody can jump or dash off it, so a word in hand adds its 16 cells to a jump, no more. Grabbing still reaches through grates.
+- A thin grate as a lid over a hollow lets a word be seen and grabbed without standing in the way (`C-16`'s `UP`). Set it one cell
+  below the floor beside it: flush, the player's feet catch on its side. The word's middle must be within 20 of the player's.
 - Give a sand spring `rate=60.0`: slower ones have stopped for good after a few seconds, a grain hanging in the source.
 - `BLINK` goes 48 cells through at most 16 of matter and crates, on the line through the player's centre, and never lands in a
   crate. So a stopper that must hold against it is 20 thick, and leaves no gap over it that the centre fits through.
