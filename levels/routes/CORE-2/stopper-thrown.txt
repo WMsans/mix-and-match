@@ -36,7 +36,9 @@ keys left 40
 keys left+jump 15
 keys left 100
 expect object CORE-2/Stopper 456 181
-# it stayed on this side, in the way
+# it stayed on this side, down the slope
+keys right 20
+until ground
 grab SAND
 walk left
 expect near 480 201 4

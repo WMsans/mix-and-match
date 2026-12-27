@@ -14,6 +14,7 @@ never room C-13
 never area C-12 0 100 350 100
 walk 444
 grab DOWN
+walk 438
 throw left
 until live JUMP IS DOWN
 walk left

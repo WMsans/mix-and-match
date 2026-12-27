@@ -1,6 +1,5 @@
-# The world weightless, GRAVITY* in hand (by setup at CORE-1's W end) and thrown away there: the player drifts on into CL-1b
-# without it, and the held restart sends it home.
-start CORE-1 w
+# The world weightless, GRAVITY* in hand (by setup at CL-1b's E end) and thrown away there: the held restart sends it home.
+start CL-1b e
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
 put C-11/Down C-11/Slot
@@ -12,13 +11,10 @@ set C-11/Gate 48 218
 put CORE-2/Gravity hands
 begin
 expect gone GRAVITY IS DOWN
-keys left+jump 5
-wait 30
-throw left
-keys jump 3
-wait 30
-keys jump 3
-until room CL-1b
+throw right
+wait 60
+expect hands empty
+expect room CL-1b
 wait 300
 restart long
 until live GRAVITY IS DOWN

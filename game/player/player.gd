@@ -989,6 +989,7 @@ func _release(at: Vector2, v: Vector2, apart := false) -> bool:
 	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates, apart):
 		_refused_at = Engine.get_physics_frames()
 		return false
+	words.let_through(carried, self)
 	carried = []
 	_held.queue_redraw()
 	return true
@@ -1216,14 +1217,14 @@ func _grab_or_release() -> void:
 			recoil = to_world(Vector2(aim.x, 0)) * throw_recoil
 	elif aim.y < 0.0 and aim.x != 0.0:
 		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
-	# the word joins the world a tick later: without the player's rise till then it would overlap them and push them up
+	# the word joins the world a tick later: with the player's rise till then it still leaves from over their head
 	var at := position + _carry_offset() + gravity_frame * minf(_fall_speed(), 0.0) * get_physics_process_delta_time()
-	# a word thrown down from above the head would hit the player, so it starts below the feet (and
+	# a word thrown down starts below the feet, not above the head (and
 	# beside them on the floor, where release moves it out of the ground)
 	if aim.y > 0.0:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
-	# a word that overlaps the player, or is thrown at them, would lift them as it hops off the floor
+	# down, it goes beside the player or lies there: what is thrown at them would fly through them
 	if _release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0):
 		velocity -= recoil
 

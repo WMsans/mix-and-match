@@ -87,7 +87,8 @@ walk all the way around to set it, come back, and drop in at exactly the right s
   word loose **(proposal)**. The player can also grab one word out of a group.
 - **Carrying (proposal):** the player holds one rigid piece at a time (one word or one
   snapped group). Carrying doesn't slow movement. Throw is aimed in 8 directions with a fixed
-  arc; thrown words obey the rules like everything else.
+  arc; thrown words obey the rules like everything else. The thrower gets the throw's recoil, but no push from the
+  word itself: the two pass through each other until it rests clear of them.
 - **Home.** Every loose word has a **home**: the slot the designer placed it in, marked by a
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,

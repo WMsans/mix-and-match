@@ -58,7 +58,7 @@ expect hands UP
 walk 384
 throw down
 wait 90
-expect word C-06/Up 381 5 16
+expect word C-06/Up 391 19 16
 until ground
 grab UP
 expect hands UP

@@ -102,7 +102,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - A word let go where it doesn't fit starts in the nearest free spot, up to 32 cells off, that the player could have moved it
   to: never past a wall, floor, grate (one-way ones from below), door, lift or crate, however thin. With no such spot, as in a
   chimney narrower than a word, it stays in hand. Thrown down with less than a word's height under the feet, it goes beside
-  the player and doesn't lift them. Thrown straight down it doesn't hop, and until it rests, or after 2 s,
+  the player. The player and a word they let go of pass through each other until it rests clear of them: it never pushes them,
+  and their head or body doesn't hold it up at a slot. Thrown straight down it doesn't hop, and until it rests, or after 2 s,
   nobody can jump or dash off it, so a word in hand adds its 16 cells to a jump, no more. Grabbing still reaches through grates.
 - A thin grate as a lid over a hollow lets a word be seen and grabbed without standing in the way (`C-16`'s `UP`). Set it one cell
   below the floor beside it: flush, the player's feet catch on its side. The word's middle must be within 20 of the player's.
@@ -124,6 +125,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   A jump that wasn't used still goes off in the air: at the end of the air-walk it adds about 10 cells under a 17-high roof, and in the
   fall past the edge about 60. So lay a `drop` grate 2 cells under the floor over the whole gap (the fall goes through, the jump stops
   at it), and make the gap wider than one count less reaches with such a jump: 64, 86 and 106 hold for 3, 4 and 5 (`CL-4a`, `CL-4b`).
+  A word thrown back on the run adds about 4 more: with the late jump one count less reaches 67, 86 and 107.
   The walls under the grate lean away, so that no word rests on them, and the pit is 145 deep or more against a pile of 8.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
 - A sideways throw carries a word about 125 cells.

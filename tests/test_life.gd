@@ -1686,7 +1686,7 @@ func test_starting_in_a_room_is_arriving() -> bool:
 ## A word thrown straight down under the feet is a floor for a moment, in the air of the upper room.
 func test_a_word_thrown_down_in_a_peek_is_not_arriving() -> bool:
 	var ok := true
-	var floors := 0
+	var met := 0
 	for before: int in [10, 14, 18]:  # ticks `reload` is held before the jump
 		for throw_at: int in range(2, 20, 3):  # ticks into B
 			var s := await _stacked("user://lv/life_throw")
@@ -1704,7 +1704,7 @@ func test_a_word_thrown_down_in_a_peek_is_not_arriving() -> bool:
 				await tree.physics_frame
 				if main.tracker.current == &"B":
 					in_b += 1
-					floors += 1 if main.player.is_on_floor() and s[1].is_empty() else 0
+					met += int(s[1].is_empty() and w.is_inside_tree() and main.player.position.distance_to(w.global_position) < 16.0)
 					if in_b == throw_at:
 						Input.action_press("move_down")
 						Input.action_press("grab")
@@ -1712,7 +1712,7 @@ func test_a_word_thrown_down_in_a_peek_is_not_arriving() -> bool:
 				Input.action_release(a)
 			ok = _expect(s[1].all(func(p: Vector2) -> bool: return p.y > H), true, "held %d before, thrown at %d: %s" % [before, throw_at, s[1]]) and ok
 			main.free()
-	return _expect(floors > 0, true, "the word was underfoot in B") and ok
+	return _expect(met > 0, true, "the player met the word in B") and ok
 
 
 ## Thrown down, a word can bounce back and rise under the player for a quarter of a second, over the edge as well.

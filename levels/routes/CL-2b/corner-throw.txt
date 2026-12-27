@@ -6,6 +6,7 @@ never area CL-2b 0 0 388 270
 walk 440
 throw left
 wait 40
+walk 420
 grab UP
 walk 396
 throw down-left

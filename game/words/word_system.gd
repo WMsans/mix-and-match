@@ -207,6 +207,9 @@ func _snap_pass() -> void:
 			t.rested = t.rested + 1 if group_of(t).keys().any(rests) else 0
 			if t.rested >= rest_ticks:
 				t.flight = 0.0
+		if (t is Word and t.unhindered and t.flight == 0.0
+				and not group_of(t).keys().any(func(o: Node2D) -> bool: return o is Word and o.unhindered and _over(o, o.thrower))):
+			_collide_again(t)
 
 
 ## The tile is slow, lies on something (also one that moves, as a lift, but not only on words in flight) or is afloat.
@@ -421,7 +424,7 @@ func _try_slot(w: Node2D, s: WordSlot) -> void:
 
 
 ## Empty `b` welds `a` to the world with its centre at `at`.
-func _weld(a: Word, b: Word, rest: Vector2, at: Vector2) -> PixelWeldJoint:
+func _weld(a: Word, b: PixelRigidBody, rest: Vector2, at: Vector2) -> PixelWeldJoint:
 	var joint := PixelWeldJoint.new()
 	joint.rest_offset = rest  # read only when the joint is created
 	joint.linear_hertz = weld_hz
@@ -484,6 +487,7 @@ func grab(word: Word, whole_group: bool) -> Array[Word]:
 	for w in piece:
 		w.carried = true
 		w.knocked_at = null
+		_collide_again(w)
 		w.holder.remove_child(w)  # its weld nodes stay, so the welds come back on release
 	return piece
 
@@ -523,6 +527,27 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 	return true
 
 
+## `by` and the words of `piece` they just let go of pass through each other until the word has come to rest (see
+## rest_ticks) and is clear of them: before that it could only push them. Everything else collides with it as ever.
+func let_through(piece: Array[Word], by: PixelCharacter) -> void:
+	for w in piece:
+		w.thrower = by
+		w.unhindered = _weld(w, by, Vector2.ZERO, w.global_position)  # Box2D collides no two bodies that a joint joins
+		w.unhindered.linear_hertz = 0.0001  # too soft to feel
+
+
+func _collide_again(w: Word) -> void:
+	if w.unhindered:
+		w.unhindered.free()
+	w.unhindered = null
+	w.thrower = null
+
+
+func _over(w: Word, by: PixelCharacter) -> bool:
+	var gap := (_pos(w) - by.get_body_position()).abs() - (Vector2(Word.SIZE) + Vector2(by.body_size)) / 2.0
+	return maxf(gap.x, gap.y) < -0.1
+
+
 ## From now on `w` is no ground until it has come to rest (see rest_ticks).
 func start_flight(w: Word) -> void:
 	w.flight = flight_max
@@ -531,7 +556,7 @@ func start_flight(w: Word) -> void:
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
 ## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
-## themselves, else Vector2.INF; they may overlap the hands, which pushes the player, but not with `apart`. It costs
+## themselves, else Vector2.INF; they may overlap the hands (see let_through), but not with `apart`. It costs
 ## most where much is free but out of reach, as behind a thin wall: all 3200 shifts are probed.
 func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
 		apart := false) -> Vector2:
@@ -633,7 +658,7 @@ func _against(hands: Rect2, offsets: Array, at: Vector2) -> bool:
 	return false
 
 
-## A word of the piece at `at` overlaps `hands`, so the physics would push the two apart.
+## A word of the piece at `at` overlaps `hands`.
 func _inside(hands: Rect2, offsets: Array, at: Vector2) -> bool:
 	return offsets.any(func(o: Vector2) -> bool:
 		return hands.intersects(Rect2(at + o - Vector2(Word.SIZE) / 2.0, Word.SIZE).grow(-0.1)))

@@ -10,7 +10,7 @@ grab 2
 expect gone JUMP IS 2
 walk 500
 expect room C-02
-walk 146
+walk 150
 throw down-right
 expect hands empty
 until home CL-1b/Two

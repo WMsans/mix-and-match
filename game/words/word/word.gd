@@ -58,8 +58,11 @@ var float_time := 0.0
 var flight := 0.0
 ## Ticks in a row it has rested during that flight.
 var rested := 0
-## Thrown straight down: it doesn't hop, or it would carry the thrower up.
+## Thrown straight down: it doesn't hop, but stays where it was put.
 var dropped := false
+## Who let go of it and the joint that keeps the two from colliding, till WordSystem frees it (see WordSystem.let_through).
+var thrower: PixelCharacter
+var unhindered: PixelWeldJoint
 var carried := false
 ## Where a knock left it (null = free to snap). It snaps again once it has moved away.
 var knocked_at: Variant = null

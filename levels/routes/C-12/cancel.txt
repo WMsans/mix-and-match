@@ -16,6 +16,7 @@ begin
 expect live JUMP IS UP
 walk 444
 grab DOWN
+walk 438
 shot pit
 throw left
 until live JUMP IS DOWN

@@ -36,7 +36,7 @@ keys right 20
 keys jump+right 60
 until ground
 expect near 448 216 14
-walk 362
+walk 363
 keys jump 10
 keys jump+left 24
 until ground

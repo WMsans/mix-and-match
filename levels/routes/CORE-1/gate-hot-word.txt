@@ -24,4 +24,4 @@ shot hot
 expect cell 321 200 wood_seal
 expect cell 321 190 wood_seal
 expect cell 306 190 wood_seal
-expect word CORE-1/Added1 337 196 6
+expect word CORE-1/Added1 330 196 6

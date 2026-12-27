@@ -136,7 +136,7 @@ func test_no_second_dash_off_a_thrown_word() -> bool:
 			elif i == at + 12:
 				_free([&"move_down", &"grab"])
 			await Fixture.frames(tree, 1)
-			if _out(word) and word.flight > 0.0:
+			if _out(word) and word.flight > 0.0 and _feet() < FLOOR_Y - 1.0:  # they fall past it to the floor
 				fired += maxi(_player.dash_state.charges - had, 0)
 			had = _player.dash_state.charges
 		ok = _c._expect(fired, 0, "dash refills in flight, thrown at %d" % at) and ok
@@ -334,7 +334,7 @@ func test_turned_gravity() -> bool:
 	var ok := true
 	for g: Array in [["UP", Vector2.UP, Vector2(100, 28), &"move_up"], ["LEFT", Vector2.LEFT, Vector2(28, 100), &"move_left"]]:
 		var refills := 0
-		var rides := 0
+		var met := 0
 		for height: float in [20.0, 24.0, 28.0]:
 			for speed: float in [0.0, 60.0, 120.0]:  # away from the floor
 				var word: Word = (await _setup(["JUMP IS 1", "JUMP NEED GROUND"]))[0]
@@ -354,11 +354,11 @@ func test_turned_gravity() -> bool:
 					if (g[2] - _player.position).dot(g[1]) < 3.0:
 						break  # landed beside it
 					if _out(word) and word.flight > 0.0:
-						rides += int(_player.is_on_floor())
+						met += int(_player.position.distance_to(word.global_position) < 16.0)
 						refills += _player.jump_state.charges
 				_clear()
 		ok = _c._expect(refills, 0, "charges on a word in flight, GRAVITY IS " + g[0]) and ok
-		ok = _c._expect(rides > 0, true, "the word was underfoot, GRAVITY IS " + g[0]) and ok
+		ok = _c._expect(met > 0, true, "the player met the word, GRAVITY IS " + g[0]) and ok
 	return ok
 
 

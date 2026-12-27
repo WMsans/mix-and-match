@@ -17,7 +17,7 @@ walk 440
 expect near 440 226 6
 grab LIFT
 until gone LIFT IS LIFT
-walk 436
+walk 444
 throw right
 until live LIFT IS LIFT
 walk 280
