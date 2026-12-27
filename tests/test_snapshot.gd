@@ -179,7 +179,7 @@ func test_restart_returns_carried_piece() -> bool:
 	return ok
 
 
-## IS has left the room since: LIFT and UP no longer touch, so the hands take the first of them in the
+## IS is mid-homing since: LIFT and UP no longer touch, so the hands take the first of them in the
 ## piece (the one grabbed) and the other is set down by the respawn point.
 func test_restart_carried_piece_missing_middle() -> bool:
 	var s := await _carry_into_b("user://lv/snap_carried_gap")
@@ -190,6 +190,7 @@ func test_restart_carried_piece_missing_middle() -> bool:
 	var player: Player = main.player
 	main.tracker.words.unlink_all(piece[1])
 	piece[1].teleport(Vector2(60, 20))  # thrown back into A
+	main.life.homing.send_home(piece[1])
 	main.life.restart()
 	var in_hand: bool = player.carried.size() == 1 and (player.carried[0] == piece[0] or player.carried[0] == piece[2])
 	var other: Word = piece[2] if in_hand and player.carried[0] == piece[0] else piece[0]
@@ -336,5 +337,24 @@ func test_hold_restart() -> bool:
 	await _hold([&"reload"], 33)  # 0.55 s
 	var held: StringName = main.world.get_material_at(cell)
 	var ok := _expect(tapped, &"rock", "a tap doesn't restart") and _expect(held, &"air", "a hold restarts")
+	main.free()
+	return ok
+
+
+## A word recorded in the entry room comes back even if it crossed the border during the visit.
+func test_restore_recalls_entry_word_crossed_border() -> bool:
+	var main := _start("user://lv/snap_border", func(room: Room) -> void:
+		_add_words(room, [&"UP"], Vector2(60, FLOOR - 16), false))
+	await _frames(5)
+	var up := _word(main, &"UP", &"A")
+	var centre := up.global_position
+	var snap: RoomSnapshot = main.life.snapshot
+	RoomSnapshot.put(main.tracker.words, up, Vector2(170, 30))  # into room B
+	var crossed: bool = not snap.rect.has_point(Vector2i(up.global_position.floor()))
+	snap.restore(main.world, main.tracker.words, main.tracker.objects, main.player, main.life.homing)
+	var ok := (_expect(crossed, true, "moved into B")
+		and _expect(up.is_inside_tree(), true, "word in the tree")
+		and _expect(up.global_position.distance_to(centre) < 3.0, true, "back at %s, is %s" % [centre, up.global_position])
+		and _expect(snap.rect.has_point(Vector2i(up.global_position.floor())), true, "back in A"))
 	main.free()
 	return ok
