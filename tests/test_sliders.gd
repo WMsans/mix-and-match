@@ -445,6 +445,23 @@ func test_lift_rides_into_the_next_room() -> bool:
 		and _expect([lift_cells, stray], [96, 0], "with all its cells and no others"))
 
 
+## The player is in the upper room, so a word on the lift in the lower one is paused; one that still falls comes down on it.
+## The lift brings both up.
+func test_lift_brings_paused_words_up_from_the_next_room() -> bool:
+	var main := _two_rooms()
+	main.player.teleport(Vector2(100, 96 + 80))
+	var words_: WordSystem = main.tracker.words
+	var low := Objects.add_word(words_, &"SAND", Vector2(44, 192 + 60), &"Low")
+	var high := Objects.add_word(words_, &"ICE", Vector2(44, 192 + 30), &"Low")
+	main.matter.apply(words_.rules)
+	words_.start_flight(high)
+	await Fixture.frames(tree, 150)
+	var lift: ObjectSlider = main.life.objects.sliders()[0]
+	return (_expect(lift.offset(), -84, "the lift reached the end of its track")
+		and _expect(absf(low.global_position.y - 176.0) < 1.0, true, "on it: %s" % low.global_position)
+		and _expect(absf(high.global_position.y - 160.0) < 1.0, true, "on that: %s" % high.global_position))
+
+
 func test_lift_without_track_into_the_room_stays_frozen() -> bool:
 	_setup()
 	var lift := _lift(Vector2i(100, 200), Vector2i(-40, 0))
@@ -477,26 +494,82 @@ func test_rider_over_the_edge_is_nudged_into_the_shaft() -> bool:
 	return ok
 
 
-## On a ledge 7 cells from a lift, so with less than a cell of the box under it: as it comes down they keep their footing.
-func test_a_lift_coming_down_beside_a_ledge_leaves_its_footing() -> bool:
+## The player over (or under) a slider at x 114..146 that goes down or up, with `on` cells of the box on a ledge `gap` cells
+## beside it, mirrored for `west`. A wall `wall` cells past the box ends the ledge. `flat`: the ledge goes on under the slider.
+func _beside(kind: StringName, rules: String, top: int, gap: int, on: float, west: bool, wall := -1,
+		flat := false) -> Dictionary:
+	var x := 146.0 + gap + on - 4.0
+	var at := func(v: float) -> float: return 260.0 - v if west else v
+	var rect := func(from: int, y: int, size: Vector2i) -> Rect2i:
+		return Rect2i(260 - from - size.x if west else from, y, size.x, size.y)
+	_setup(func(img: Image) -> void:
+		img.fill_rect(rect.call(146 + gap, 160, Vector2i(80, 72)), Fixture.ROCK)
+		if flat:
+			img.fill_rect(Rect2i(0, 160, W, 72), Fixture.ROCK)
+		if wall >= 0:
+			img.fill_rect(rect.call(ceili(x + 4.0) + wall, 60, Vector2i(10, 100)), Fixture.ROCK), Vector2(at.call(x), 152))
+	var crushed := [0]
+	objects.player_crushed.connect(func() -> void: crushed[0] += 1)
+	Objects.add_slider(objects, kind, Rect2i(114, top, 32, 8), RoomObject.Axis.V, false, Vector2i(-60, 100), &"A")
+	_rules([])
+	await Fixture.frames(tree, 10)
+	player.teleport(Vector2(at.call(x), player.position.y))
+	_rules([rules])
+	var buried := 0
+	for i in 120:
+		await Fixture.frames(tree, 1)
+		buried += int(world.scan_boxes([player.position], [Vector2(player.body_size)]).solid[0] > 0)
+	var out := {
+		y = player.position.y, crushed = crushed[0] > 0, buried = buried,
+		dx = (player.position.x - at.call(x)) * (-1.0 if west else 1.0),
+		what = "%s %s gap %d on %.2f%s%s" % [kind, rules.right(4), gap, on, " west" if west else "", " wall" if wall >= 0 else ""],
+	}
+	for node: Node in [objects, words, world, player]:
+		node.free()
+	return out
+
+
+## Standing by any part of a cell on a ledge beside a slider that comes down on them, or that they also stand on: they keep that
+## footing while there is room on the ledge.
+func test_footing_beside_a_slider_is_kept() -> bool:
 	var bad := []
-	for tenth in range(-8, 10):
+	for kind: StringName in [&"LIFT", &"DOOR"]:
 		for west: bool in [false, true]:
-			var x := 149.5 + tenth / 20.0
-			_setup(func(img: Image) -> void:
-				img.fill_rect(Rect2i(35, 160, 72, 72) if west else Rect2i(153, 160, 72, 72), Fixture.ROCK), Vector2(260.0 - x if west else x, 152))
-			var crushed := [0]
-			objects.player_crushed.connect(func() -> void: crushed[0] += 1)
-			_lift(Vector2i(114, 100), Vector2i(0, 100))
-			_rules([])
-			await Fixture.frames(tree, 10)
-			_rules(["LIFT IS DOWN"])
-			await Fixture.frames(tree, 120)
-			if crushed[0] > 0 or absf(player.position.y - 152.0) > 0.5 or absf(player.position.x - (260.0 - x if west else x)) > 1.01:
-				bad.append("x %.2f%s: at %s, crushed %d" % [x, " mirrored" if west else "", player.position, crushed[0]])
-			for node: Node in [objects, words, world, player]:
-				node.free()
-	return _expect(bad, [], "beside the lift")
+			for gap: int in [0, 1, 4, 6, 7]:
+				for on: float in [0.1, 0.49]:
+					for top: int in [100, 160]:  # over the player, or level with the ledge under them
+						var r := await _beside(kind, kind + " IS DOWN", top, gap, on, west)
+						if r.crushed or absf(r.y - 152.0) > 0.5 or r.dx < -0.01 or r.dx > 8.0 - gap or r.buried > 0:
+							bad.append(r)
+	return _expect(bad, [], "beside the slider")
+
+
+## Half a cell or more on the ledge and a cell or more under the slider: a crush, as on a flat floor.
+func test_pressed_onto_a_ledge_is_crushed() -> bool:
+	var bad := []
+	for kind: StringName in [&"LIFT", &"DOOR"]:
+		for west: bool in [false, true]:
+			for gap: int in [0, 3, 6]:
+				for on: float in [0.51, 0.8]:
+					var r := await _beside(kind, kind + " IS DOWN", 100, gap, on, west)
+					if not r.crushed:
+						bad.append(r)
+	return _expect(bad, [], "pressed onto the ledge")
+
+
+## A slider closing on the floor beside a player under less than a cell of its edge, in the open or with a wall at their other
+## side: they stay on their side of it, clear of it, and never come out on the other.
+func test_a_gate_never_moves_the_player_through_it() -> bool:
+	var bad := []
+	for kind: StringName in [&"LIFT", &"DOOR"]:
+		for west: bool in [false, true]:
+			for wall: int in [-1, 0]:
+				for under: float in [0.2, 0.45, 0.55, 0.95]:
+					for flat: bool in [false, true]:
+						var r := await _beside(kind, kind + " IS DOWN", 100, 0, 8.0 - under, west, wall, flat)
+						if r.crushed or absf(r.y - 152.0) > 0.5 or r.dx < -0.01 or r.dx > 1.01 or r.buried > 0:
+							bad.append(r)
+	return _expect(bad, [], "beside the gate")
 
 
 ## Off whole cells too: the box is never in the rim, not by a fraction of a cell, and gets up only as fast as the lift.

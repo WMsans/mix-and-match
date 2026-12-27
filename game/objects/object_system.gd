@@ -380,26 +380,37 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 			_carry(pushed[j], step, s.rect)
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
 	for j in riders.size():
-		if not blocked[j]:
+		if not blocked[j] and not (riders[j] == player and step == _floor and _stands(player.global_position)):
 			_move(riders[j], riders[j].global_position + Vector2(step), step)
 	return true
 
 
-## A player pressed towards the floor they stand on by less than a cell of the slider's edge is moved clear of it
-## sideways: on whole cells their box can seem to miss that floor, and would go down beside it. False when not so.
+## A player whom `s` presses towards the floor they stand on is moved clear of it sideways, or it would take that footing
+## from them: when less than a cell of them is in its way, or when they stand by less than half a cell on what is beside
+## it, which on whole cells their box misses. False when there is no room, or when it's a crush.
 func _put_beside(s: ObjectSlider, step: Vector2i) -> bool:
+	if step != _floor or not _stands(player.global_position):
+		return false
 	var at := player.global_position
 	var size := Vector2(player.body_size)
-	if step != _floor or world.probe_boxes([at + Vector2(step)], [size], PixelWorld.RAY_SOLID)[0] == 0:
-		return false
 	var across := Vector2(step.y, step.x).abs()
 	var off := (at - Rect2(s.rect).get_center()).dot(across)
-	var over := (size + Vector2(s.rect.size)).dot(across) / 2.0 - absf(off)  # how much of the box is under the edge
+	var over := (size + Vector2(s.rect.size)).dot(across) / 2.0 - absf(off)  # how much of the box is in the way
 	var to := at + across * signf(off) * over
-	if over >= 1.0 or world.probe_boxes([to], [size], PixelWorld.RAY_SOLID)[0] != 0:
+	if world.probe_boxes([to], [size], PixelWorld.RAY_SOLID)[0] != 0:
 		return false
+	if over >= 1.0:
+		var there := Rect2(to - size / 2.0, size).grow(-1.0)
+		if (_stands(_box(player).get_center()) or not _stands(to)
+				or bodies().any(func(b: PixelRigidBody) -> bool: return b != player and there.intersects(_box(b)))):
+			return false
 	player.teleport(to)
 	return true
+
+
+## The player's box, centred at `at`, has solid cells right under it.
+func _stands(at: Vector2) -> bool:
+	return world.probe_boxes([at + Vector2(_floor)], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0
 
 
 ## Puts `b` at `to`, one `step` on. What was found free is its box on whole cells: a player a fraction off them can

@@ -264,9 +264,10 @@ func _on_bodies_stepped() -> void:
 	var materials: PackedStringArray = scanned.liquid_material
 
 	# 5. Unstick. A box overlapping solid cells (matter turned solid around it, or it was shoved in) goes to the
-	#    nearest free spot of its last clear place's ways out (see 9): that place itself, then away from the floor,
-	#    then to either side. Those ways were open then, so it never passes through a wall. With no spot free it
-	#    stays put: every sweep out of solid cells is blocked, until they go or something places it elsewhere.
+	#    nearest free spot of its last clear place's ways out (see 9): that place itself, the same on whole cells (a
+	#    gate closing beside it takes no more than a fraction of a cell), then away from the floor, then to either
+	#    side. Those ways were open then, so it never passes through a wall. With no spot free it stays put: every
+	#    sweep out of solid cells is blocked, until they go or something places it elsewhere.
 	var buried := PackedInt32Array()
 	for i: int in count:
 		if solids[i] > 0:
@@ -282,8 +283,12 @@ func _on_bodies_stepped() -> void:
 			if from == Vector2.INF:  # placed in solid cells: no earlier place, so the nearest free one above it
 				from = pos[i]
 				ends = PackedVector2Array([pos[i] - Vector2(character._frame) * UNSTICK_UP])
+			for at: Vector2 in [from, (from - sizes[i] / 2.0).round() + sizes[i] / 2.0]:
+				spots.append(at)
+				spot_sizes.append(sizes[i])
+				spot_owner.append(i)
 			for ways: PackedVector2Array in [ends.slice(0, 1), ends.slice(1)]:
-				for k: int in UNSTICK_UP + 1:
+				for k: int in range(1, UNSTICK_UP + 1):
 					for end: Vector2 in ways:
 						if k <= roundi(from.distance_to(end)):
 							spots.append(from + from.direction_to(end) * k)
