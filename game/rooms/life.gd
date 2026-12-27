@@ -80,6 +80,7 @@ func state() -> Dictionary:
 	var out_words := {}  # index -> centre, or "home" (also what is in hand and not from the entry)
 	var tiles := words.tiles()
 	var carried_in := []
+	var flying := []
 	for i in tiles.size():
 		var w := tiles[i] as Word
 		if w == null:
@@ -94,6 +95,8 @@ func state() -> Dictionary:
 			out_words[i] = "home" if snapshot.words[w] == null else snapshot.words[w]
 		else:
 			out_words[i] = "home" if w.carried else w.global_position
+		if out_words.get(i) is Vector2 and (w in snapshot.flying if here and snapshot.words.has(w) else w.flight > 0.0):
+			flying.append(i)
 	var layout := {}
 	for w in snapshot.layout:
 		layout[tiles.find(w)] = snapshot.layout[w]
@@ -110,7 +113,7 @@ func state() -> Dictionary:
 		var sl := sliders[i]
 		out_sliders[i] = snapshot.sliders.get(sl, [sl.rect, sl.speed, sl.target])
 	return {levels_dir = levels_dir, shape = shape(), room = snapshot.room, respawn = snapshot.respawn, words = out_words,
-		carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
+		flying = flying, carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
 
 
 ## Puts everything as `state` has it, the player at the respawn point holding the piece it came in with,
@@ -128,6 +131,8 @@ func apply_state(state: Dictionary) -> void:
 			homed.append(w)
 		else:
 			RoomSnapshot.put(words, w, at)
+			if i in state.get("flying", []):
+				words.start_flight(w)
 	for w in homed:  # last: they push aside whatever lies in their place
 		homing.place(w)
 	for id: int in state.crates:

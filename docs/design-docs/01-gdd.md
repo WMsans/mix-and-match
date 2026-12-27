@@ -248,7 +248,8 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   [02-world.md](02-world.md). Screen = 480×270 cells. Working size ≈ 110 screens within a
   14×12 grid.
 - **Matter persists.** Nothing resets when you leave a room.
-- **No off-screen catch-up.** Areas away from the player pause exactly as they are. When
+- **No off-screen catch-up.** Areas away from the player pause exactly as they are, but a word
+  the player let go of lands first: hanging in the air it would be ground there. When
   the player comes near they resume from that state, and any rule changed meanwhile takes
   effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
   always instant and global, even while off-screen rooms pause simulation **(proposal)**.

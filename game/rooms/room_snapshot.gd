@@ -10,6 +10,7 @@ var room: StringName
 var rect: Rect2i
 var cells: PackedByteArray
 var words := {}  # Word -> centre, or null: on its way home as the player entered, so it is at home
+var flying: Array[Word] = []  # those of `words` in flight as the player entered: back in the air they are no ground
 var crates := []  # [Crate, Rect2i]
 var sliders := {}  # ObjectSlider -> [rect, speed, target]
 var carried: Array[Word] = []
@@ -30,6 +31,8 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 				s.words[t] = null
 			elif s._inside(t.global_position):
 				s.words[t] = t.global_position
+				if t.flight > 0.0:
+					s.flying.append(t)
 	for c in objects.crates():
 		if s._inside(c.global_position):
 			s.crates.append([c, c.rect()])
@@ -76,6 +79,8 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 				homed.append(w)
 			else:
 				put(p_words, w, words[w])
+				if w in flying:
+					p_words.start_flight(w)
 	for w in homed:  # last: they push aside whatever lies in their place
 		homing.place(w)
 	var back: Array[Word] = []
@@ -99,6 +104,7 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 ## From here on `w` was at home as the player entered, wherever it was before.
 func set_home(w: Word) -> void:
 	words[w] = null
+	flying.erase(w)
 	carried.erase(w)
 	layout.erase(w)
 

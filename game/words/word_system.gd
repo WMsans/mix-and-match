@@ -517,11 +517,16 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 		w.thrown = velocity != Vector2.ZERO
 		# a body joins on its next physics frame; velocity set before that is lost
 		w.float_time = throw_float
-		w.flight = flight_max
-		w.rested = 0
+		start_flight(w)
 		w.dropped = velocity.normalized().dot(w.gravity_direction) > 0.99
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
 	return true
+
+
+## From now on `w` is no ground until it has come to rest (see rest_ticks).
+func start_flight(w: Word) -> void:
+	w.flight = flight_max
+	w.rested = 0
 
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within

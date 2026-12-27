@@ -166,6 +166,72 @@ func test_body_crossing_back_keeps_going() -> bool:
 	return ok
 
 
+func _loose_word(main: Node) -> Word:
+	for tile in main.tracker.words.tiles():
+		if tile is Word and tile.text == &"UP":
+			return tile
+	return null
+
+
+## The player in B lets go of a word over A's floor: it falls to it, no footing on the way, and only pauses there. The same
+## for one that a save has in flight there.
+func test_a_word_let_go_outside_the_room_lands_first() -> bool:
+	var ok := true
+	for how: String in ["released", "saved"]:
+		var main := _start("user://lv/tracker_let_go", 200)
+		await _frames(2)
+		main.player.teleport(Vector2(170, 180))
+		await _frames(70)  # everything in A is long paused
+		var words: WordSystem = main.tracker.words
+		var word := _loose_word(main)
+		var at := Vector2(100, 60)
+		var piece := words.grab(word, false)
+		await _frames(3)
+		words.release(piece, at, Vector2.ZERO)
+		if how == "saved":
+			await _frames(3)
+			main.life.apply_state(bytes_to_var(var_to_bytes(main.life.state())))
+		var hung := 0
+		var early := 0
+		for i in 60:
+			await tree.physics_frame
+			var falling := word.global_position.y < 180.0
+			hung += int(falling and i > 3 and word.paused)
+			early += int(falling and word.flight == 0.0)
+		ok = (_expect([hung, early], [0, 0], how + ": ticks it hung in the air, counted as at rest there") and ok)
+		ok = _expect(absf(word.global_position.y - 188.0) < 1.0, true, "%s: on A's floor, %s" % [how, word.global_position]) and ok
+		ok = _expect([word.paused, word.flight], [true, 0.0], how + ": then paused, as ground") and ok
+		main.free()
+	return ok
+
+
+## Entering a room with a word of theirs still in the air: after a restart it is in the air again, and no ground there.
+func test_a_restart_puts_a_flying_word_back_in_flight() -> bool:
+	var main := _start("user://lv/tracker_flying", 200)
+	await _frames(2)
+	main.player.teleport(Vector2(170, 180))
+	await _frames(70)
+	var words: WordSystem = main.tracker.words
+	var word := _loose_word(main)
+	var piece := words.grab(word, false)
+	await _frames(3)
+	words.release(piece, Vector2(100, 40), Vector2.ZERO)
+	await _frames(6)
+	main.player.teleport(Vector2(40, 180))
+	await _frames(60)
+	var landed := word.flight == 0.0 and word.global_position.y > 186.0
+	main.life.restart()
+	var early := 0
+	var from := word.global_position.y
+	for i in 40:
+		await tree.physics_frame
+		early += int(word.global_position.y < 180.0 and word.flight == 0.0)
+	var ok := (_expect(landed, true, "landed first") and _expect(from < 100.0, true, "back in the air: y %.1f" % from)
+		and _expect(early, 0, "ticks in the air as ground") and _expect(word.flight, 0.0, "ground once it lies"))
+	main.free()
+	return ok
+
+
 func test_homing_word_not_touched() -> bool:
 	var main := _start("user://lv/tracker_homing")
 	await _frames(2)

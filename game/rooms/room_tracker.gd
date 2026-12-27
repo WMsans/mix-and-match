@@ -1,7 +1,8 @@
 class_name RoomTracker
 extends Node
 ## Knows which room the player is in and lets only that room simulate: the world's active rect follows
-## the player, and bodies outside the room freeze a second after they leave it.
+## the player, and bodies outside the room freeze a second after they leave it, a word the player let go of
+## not before it has come to rest.
 
 signal room_entered(id: StringName, crossing: Vector2)
 
@@ -42,8 +43,8 @@ func _physics_process(delta: float) -> void:
 			body.paused = false
 			continue
 		_outside[body] = _outside.get(body, grace_time) + delta
-		if _outside[body] >= grace_time:
-			body.paused = true
+		# a word in flight goes on until it has landed: stopped in the air it would count as at rest there, and as ground
+		body.paused = _outside[body] >= grace_time and not (body is Word and body.flight > 0.0)
 	for body in _outside.keys():  # untyped: a freed key would error on a typed loop variable
 		if not live.has(body):
 			_outside.erase(body)
