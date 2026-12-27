@@ -13,4 +13,4 @@ expect object CL-1a/Gate 284 220
 walk 316
 until room C-18
 until ground
-expect near 316 192 12
+expect near 316 216 12

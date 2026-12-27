@@ -14,4 +14,4 @@ keys left 40
 until room C-18
 keys left 30
 until ground
-expect near 316 192 110
+expect near 316 216 110

@@ -1,4 +1,4 @@
-# Gate: the same with JUMP IS 2, by setup: it peaks 64 below the door's top.
+# Gate: the same with JUMP IS 2, by setup: it peaks far below the door's top.
 start C-18 drop
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -42,4 +42,4 @@ keys jump 2
 wait 1
 keys jump 16
 until ground
-expect near 466 192 6
+expect near 466 216 6

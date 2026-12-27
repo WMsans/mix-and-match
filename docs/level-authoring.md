@@ -141,7 +141,9 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   rooms, one walk over the edge makes the loss the new start.
 - A lost number needs no such guard: while `JUMP` has none, the long restart sends `1*` home from anywhere but the hands, and the
   jump is back wherever the player stands (`C-02/jump-lost`). This goes for a loose word whose home is a slot of a live `JUMP`
-  sentence, so not for `UP` or a `NEED` word that starts beside its slot.
+  sentence, so not for `UP` or a `NEED` word that starts beside its slot. A `NEED` word, `DOWN` or `UP` that *starts in* a slot of a
+  live `JUMP` sentence would come home from any room too. Before placing one, check what that gives away: the word can't be
+  lost, but neither can it be left behind elsewhere as part of a solution, and its recall is a way to change a rule from afar.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.

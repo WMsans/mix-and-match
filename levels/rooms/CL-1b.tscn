@@ -99,3 +99,8 @@ position = Vector2(462, 204)
 [node name="Spring" parent="." unique_id=1442382820 instance=ExtResource("8_u5t7m")]
 position = Vector2(193, 204)
 rate = 30.0
+
+[node name="Inner" parent="." unique_id=1585689078 instance=ExtResource("4_u5t7m")]
+position = Vector2(268, 110)
+size = Vector2i(8, 18)
+track = Vector2i(-18, 0)

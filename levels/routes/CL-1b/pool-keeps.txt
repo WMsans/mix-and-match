@@ -25,7 +25,17 @@ wait 10
 expect slot CL-1a/Up CL-1b/Slot
 until still CL-1b/Vault
 expect object CL-1b/Vault 174 74
-walk 200
+walk 206
+expect near 206 110 4
+jump 190
+expect near 190 88 4
+walk left
+grab UP
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 92
+walk 240
+throw left
+wait 40
 walk 303
 until ground
 expect near 303 196 10

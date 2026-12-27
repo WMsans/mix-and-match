@@ -45,13 +45,13 @@ dash up
 until ground
 climb up 60
 until ground
-walk 440
-walk 450
+walk 430
+walk 445
 setdown
 wait 20
-jump 460
-expect near 460 176 6
 walk right
+keys jump+right 20
+keys right 20
 keys jump+right 16
 keys right 3
 keys jump+right 14
@@ -75,4 +75,4 @@ keys right 3
 keys jump+right 14
 keys right 3
 until ground
-expect near 466 176 10
+expect near 452 216 14

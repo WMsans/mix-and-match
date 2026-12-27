@@ -25,38 +25,23 @@ throw up
 wait 20
 expect live JUMP NEED DOOR
 walk 460
+keys right 5
 keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
+keys jump+right 16
 keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-keys jump+right 14
-keys right 3
-until ground
-expect room C-01
-walk 28
+keys right 40
 until ground
 expect room C-01

@@ -1,0 +1,47 @@
+# Gate: JUMP IS UP (C-16's UP stands) with 8 words brought (by setup, three and five piled in front of the tongue of rock). Off the shaft's floor the
+# jump ends far below the door's top; a word laid at the shaft's foot doesn't get under the player's feet; and off the pile the tongue is in the way.
+start C-18 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+put C-07/LiftWord 334 200
+put C-10/LiftWord 334 184
+put C-13/Lift 334 168
+put C-17/Down 350 200
+put CORE-1/Door 350 184
+put CL-1b/Down 350 168
+put CL-3a/LiftWord 350 152
+put C-18/Door 350 136
+begin
+expect live JUMP IS UP
+never room C-01
+never area C-18 0 0 480 40
+wait 40
+keys jump+right 60
+until ground
+expect near 466 216 4
+walk 364
+grab DOWN
+walk 448
+setdown
+wait 20
+jump right
+keys right 20
+keys jump+right 60
+until ground
+expect near 448 216 14
+walk 362
+keys jump 10
+keys jump+left 24
+until ground
+expect near 350 152 14
+keys jump+right 60
+keys right 30
+until ground
+expect near 357 73 8

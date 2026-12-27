@@ -11,17 +11,17 @@ script = ExtResource("1_upsv5")
 screens = Rect2i(5, 6, 1, 1)
 
 [node name="Jump" parent="." unique_id=251897051 instance=ExtResource("2_netb6")]
-position = Vector2(392, 158)
+position = Vector2(392, 182)
 text = &"JUMP"
 anchored = true
 
 [node name="Need" parent="." unique_id=651071496 instance=ExtResource("2_netb6")]
-position = Vector2(408, 158)
+position = Vector2(408, 182)
 text = &"NEED"
 anchored = true
 
 [node name="Slot" parent="." unique_id=1042826581 instance=ExtResource("3_f6c13")]
-position = Vector2(424, 158)
+position = Vector2(424, 182)
 
 [node name="Door" parent="." unique_id=429401503 instance=ExtResource("2_netb6")]
 position = Vector2(80, 134)
@@ -36,7 +36,7 @@ bolted = true
 position = Vector2(14, 192)
 
 [node name="drop" parent="." unique_id=118023569 instance=ExtResource("2_4xpow")]
-position = Vector2(316, 192)
+position = Vector2(316, 216)
 
 [node name="e" parent="." unique_id=1912111745 instance=ExtResource("2_4xpow")]
-position = Vector2(456, 192)
+position = Vector2(463, 216)
