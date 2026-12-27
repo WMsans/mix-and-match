@@ -146,7 +146,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   live `JUMP` sentence would come home from any room too. Before placing one, check what that gives away: the word can't be
   lost, but neither can it be left behind elsewhere as part of a solution, and its recall is a way to change a rule from afar.
 - A place left only by a lift needs an entrance out of the lift's reach: while `LIFT` isn't above 0, the long restart sends home, from
-  anywhere, what holds it down or would raise it at home, and the lift leaves a moment later (`C-07/up-dry-hurry`). A `LIFT`'s own `DOWN*`
+  anywhere, what holds it down or would raise it at home, and the lift leaves a moment later (`C-07/up-dry-hurry`; only `JUMP IS 2` catches it there, just). A `LIFT`'s own `DOWN*`
   goes home out of another `LIFT IS _` too, and weighs `2` there: its home must be in reach of whoever needs the lift (`C-07/lift-down-own`).
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place

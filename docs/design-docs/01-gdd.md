@@ -293,7 +293,8 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
 
   A word in hand stays there. In hand means as the hold begins: one the player carried into the room and let go before the
   hold goes home as well, though the restart puts it back into their hands. A `DOOR`, `LIFT` or `JUMP` whose sentence loses
-  a word this way changes at once (accepted). It is no shortcut: the restart has put the player back at the entrance.
+  a word this way changes at once (accepted). It is hardly a shortcut: the restart
+  has put the player back at the entrance (accepted: with `JUMP IS 2` a run without a tick to spare catches `C-07`'s lift as it leaves).
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).

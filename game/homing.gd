@@ -80,30 +80,31 @@ func _home_sentences() -> Array[Sentence]:
 	return RuleParser.parse(texts, right, down)
 
 
+func _slot_waits_for(word: Word) -> bool:
+	return words.slots().any(func(s: WordSlot) -> bool: return Vector2i(s.global_position) == Vector2i(home_centre(word)))
+
+
 ## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.
 func home_sentence_words(subject: StringName) -> Array[Word]:
 	var tiles := words.tiles()
-	var slots := {}
-	for s in words.slots():
-		slots[Vector2i(s.global_position)] = true
 	var out: Array[Word] = []
 	for s in _home_sentences():
 		if s.live and s.subject == subject:
 			for i in s.tiles:
-				if tiles[i] is Word and slots.has(Vector2i(home_centre(tiles[i]))) and tiles[i] not in out:
+				if tiles[i] is Word and _slot_waits_for(tiles[i]) and tiles[i] not in out:
 					out.append(tiles[i])
 	return out
 
 
-## The words to send home when `subject` should go up: each that gives it more `UP` than `DOWN` there compared to now, and each
-## that holds it down where it is, if that isn't its home (then also one that weighs more there: the player knows where it is).
+## The words to send home when `subject` should go up, of those that aren't there: each that raises it at home, even one that raises
+## it as much where it is (the player may need it at home), and each that holds it down where it is, even one that weighs more at home.
 func words_raising(subject: StringName) -> Array[Word]:
 	var tiles := words.tiles()
 	var now := _pull(words.rules.active, subject)
 	var home := _pull(RuleTable.build(_home_sentences()).active, subject)
 	var out: Array[Word] = []
 	for i in tiles.size():
-		if tiles[i] is Word and not is_at_home(tiles[i]) and (now.get(i, 0) < 0 or home.get(i, 0) > now.get(i, 0)):
+		if tiles[i] is Word and not is_at_home(tiles[i]) and (now.get(i, 0) < 0 or home.get(i, 0) > 0):
 			out.append(tiles[i])
 	return out
 
@@ -119,7 +120,7 @@ static func _pull(sentences: Array[Sentence], subject: StringName) -> Dictionary
 
 
 ## Loose `DOWN`s out of `JUMP`'s sentences, one for each `UP` that `going` takes out of them: they cancelled, and the `DOWN`
-## alone would leave the player without a jump.
+## alone would leave the player without a jump. First those whose home is no slot: no other sentence changes with them.
 func jump_downs_for(going: Array[Word]) -> Array[Word]:
 	var tiles := words.tiles()
 	var downs: Array[Word] = []
@@ -132,7 +133,9 @@ func jump_downs_for(going: Array[Word]) -> Array[Word]:
 			owed += 1 if s.value == &"UP" else -1
 		elif s.value == &"DOWN" and tiles[s.tiles[-1]] is Word:
 			downs.append(tiles[s.tiles[-1]])
-	return downs.slice(0, maxi(owed, 0))
+	var free := downs.filter(func(w: Word) -> bool: return not _slot_waits_for(w))
+	free.append_array(downs.filter(_slot_waits_for))
+	return free.slice(0, maxi(owed, 0))
 
 
 ## The word must be in the tree.

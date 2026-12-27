@@ -1,5 +1,5 @@
-# Home Puzzle #1 without its water? UP left dry in C-06 and a long restart in C-07: UP goes home, but the lift is gone before the fastest run from the
-# entrance can reach it, as when UP lies in C-07 itself (up-left-hurry, the same keys).
+# Home Puzzle #1 without its water? UP left dry in C-06 and a long restart in C-07, with JUMP IS 1: UP goes home, and this run, begun on the first tick
+# that doesn't stop it, misses the lift. With JUMP IS 2 a run without a tick to spare does catch it (accepted: whoever has the 2 has been in C-08).
 start C-07 low
 put C-06/Up 300 488
 put C-04/Down CL-2b/Slot
@@ -7,8 +7,7 @@ set C-04/Piston 214 -4
 begin
 never room C-08
 expect object C-07/Lift 56 144
-restart long
-until home C-06/Up
+keys restart 91
 keys left+jump 8
 keys left 10
 keys left+jump 2
@@ -17,5 +16,6 @@ keys jump+right 8
 keys right 3
 keys jump 14
 wait 400
+expect home C-06/Up
 expect room C-06
 expect deaths 0

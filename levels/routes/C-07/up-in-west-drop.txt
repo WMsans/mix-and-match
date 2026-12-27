@@ -1,5 +1,5 @@
 # The same straight after the drop from C-08: the long restart puts the player on the landing and sends UP* home, and a run gets on the lift as it leaves,
-# back to where they came from. From C-06's side that can't be done (up-dry-hurry).
+# back to where they came from. From C-06's side the run is much longer (up-dry-hurry).
 start C-08 floor
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

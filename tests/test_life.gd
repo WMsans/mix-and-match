@@ -1184,7 +1184,7 @@ func test_weightless_and_jumpless_long_hold() -> bool:
 	return ok
 
 
-const DOOR_SLOT := Vector2(152, 28)  # centres of B's two slots, after its DOOR IS and LIFT IS
+const DOOR_SLOT := Vector2(168, 12)  # centres of B's two slots, after its DOOR IS and LIFT IS
 const LIFT_SLOT := Vector2(184, 44)
 
 
@@ -1228,7 +1228,7 @@ func _lift_sum(main: Node) -> int:
 func test_long_hold_raises_a_low_lift() -> bool:
 	var ok := true
 	var floor_b := Vector2(150, FLOOR - 8)
-	for c: Array in [[DOOR_SLOT, null, &"A"], [DOOR_SLOT, null, &"B"], [floor_b, null, &"A"],
+	for c: Array in [[DOOR_SLOT, null, &"A"], [DOOR_SLOT, null, &"B"], [floor_b, null, &"A"], [LIFT_SLOT, null, &"A"], [LIFT_SLOT, null, &"B"],
 			[null, LIFT_SLOT, &"A"], [null, LIFT_SLOT, &"B"], [floor_b, LIFT_SLOT, &"B"], [DOOR_SLOT, LIFT_SLOT, &"A"]]:
 		var what := "UP at %s, DOWN at %s, player in %s" % c
 		var main := await _lift_heart("user://lv/life_lift")
@@ -1258,7 +1258,7 @@ func test_long_hold_raises_a_low_lift() -> bool:
 ## What doesn't hold LIFT down stays in the other room: a LIFT's own DOWN and any other, loose or in a DOOR slot. In another LIFT slot
 ## LIFT's own DOWN goes home too, though it weighs as much there.
 ## With LIFT above 0 everything there stays.
-func test_long_hold_leaves_what_would_not_raise_the_lift() -> bool:
+func test_long_hold_takes_only_what_holds_the_lift_down() -> bool:
 	var ok := true
 	for c: Array in [[LIFT_SLOT, true, false], [Vector2(150, FLOOR - 8), true, false], [DOOR_SLOT, true, false], [DOOR_SLOT, false, false],
 			[LIFT_SLOT, false, true], [DOOR_SLOT, false, true]]:
@@ -1286,6 +1286,100 @@ func test_long_hold_leaves_what_would_not_raise_the_lift() -> bool:
 		await _hold([&"reload"], LONG, tree)
 		await _frames(FADE + 5)
 		ok = _expect(_is_home(down), c[0] == LIFT_SLOT and not c[2], what + ": home") and ok
+		main.free()
+	return ok
+
+
+## Two UPs, each in the other's LIFT slot: one hold sends both home, a second changes nothing.
+func test_swapped_lift_ups_go_home() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		var main := await _lift_heart("user://lv/life_lift_swap", func(r: Room) -> void:
+			S._add_words(r, [&"LIFT", &"IS", &"DOWN", &"LIFT", &"IS", &"DOWN"], Vector2(4, 42), true)
+			Fixture.edit_room("user://lv/life_lift_swap", "B", func(b: Room) -> void: S._add_words(b, [&"UP"], Vector2(48, 36), false)))
+		var ups: Array = main.tracker.words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == &"UP")
+		var homes: Array = ups.map(func(w: Word) -> Vector2: return Homing.home_centre(w))
+		_move(main, ups[0], Vector2(150, 20))
+		_move(main, ups[1], homes[0])
+		_move(main, ups[0], homes[1])
+		await _stand_in(main, room)
+		await _enter_again(main)
+		var set_up: bool = ups.all(func(w: Word) -> bool: return w.slot != null and not _is_home(w))
+		ok = _expect([set_up, _lift_sum(main)], [true, -1], "player in %s: swapped" % room) and ok
+		for i in 2:
+			await _hold([&"reload"], LONG, tree)
+			await _frames(FADE + 5)
+			ok = _expect([ups.map(_is_home), _lift_sum(main)], [[true, true], -1], "player in %s, hold %d" % [room, i + 1]) and ok
+		main.free()
+	return ok
+
+
+## Saved in B while the words fade and after: UP out of a JUMP sentence, the DOWN it takes along, and the 1 that JUMP misses.
+func test_recalled_lift_and_jump_words_survive_a_save() -> bool:
+	var ok := true
+	for wait: int in [3, 30]:
+		var dir := "user://lv/life_lift_save"
+		var main := await _lift_heart(dir, func(r: Room) -> void:
+			S._add_words(r, [&"JUMP", &"IS"], Vector2(24, 42), true)
+			S._add_words(r, [&"1"], Vector2(56, 42), false)
+			var slot: RoomSlot = Objects.make("slot")
+			slot.name = "Jump"
+			slot.position = Vector2(56, 42)
+			r.add_child(slot), [&"JUMP", &"JUMP"])
+		var lost: Array[Word] = [S._word(main, &"UP", &"A"), S._word(main, &"DOWN", &"A"), S._word(main, &"1", &"A")]
+		_move(main, lost[0], DOOR_SLOT)
+		_move(main, lost[1], LIFT_SLOT)
+		_move(main, lost[2], Vector2(88, FLOOR - 8))
+		await _stand_in(main, &"B")
+		await _enter_again(main)
+		ok = _expect([_charges(main), _lift_sum(main), lost.any(_is_home)], [0, -1, false], "lost") and ok
+		main.life.send_words_home()
+		await _frames(wait)
+		var state: Dictionary = bytes_to_var(var_to_bytes(main.life.state()))
+		main.free()
+		var loaded := MAIN.instantiate()
+		loaded.levels_dir = dir
+		tree.root.add_child(loaded)
+		loaded.life.apply_state(state)
+		await _frames(10)
+		for what: String in ["loaded", "restarted"]:
+			var home: Array = [&"UP", &"DOWN", &"1"].map(func(t: StringName) -> bool: return _is_home(S._word(loaded, t, &"A")))
+			ok = _expect([home, _charges(loaded), _lift_sum(loaded)], [[true, true, true], 1, 0], "saved after %d ticks, %s" % [wait, what]) and ok
+			await _restarted(loaded)
+		loaded.free()
+	return ok
+
+
+## With two DOWNs to choose from, the one goes along whose home is no slot, so no other sentence changes.
+func test_the_down_that_leaves_jump_is_one_no_slot_waits_for() -> bool:
+	var ok := true
+	for slotted_first: bool in [false, true]:
+		var main := await _lift_heart("user://lv/life_jump_choice", func(r: Room) -> void:
+			S._add_words(r, [&"JUMP", &"IS"], Vector2(24, 42), true)
+			var extra: RoomWord = Objects.make("word")
+			extra.name = "Extra"
+			extra.text = &"DOWN"
+			extra.position = Vector2(56, 22)
+			r.add_child(extra)
+			if slotted_first:
+				r.move_child(extra, 0)
+			for y: int in [22, 42]:
+				var slot: RoomSlot = Objects.make("slot")
+				slot.name = "Slot%d" % y
+				slot.position = Vector2(56, y)
+				r.add_child(slot), [&"JUMP", &"JUMP"])
+		var downs: Array = main.tracker.words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == &"DOWN")
+		var up := S._word(main, &"UP", &"A")
+		_move(main, downs[0], DOOR_SLOT)
+		_move(main, downs[1], LIFT_SLOT)
+		_move(main, up, Vector2(64, 50))
+		await _stand_in(main, &"A")
+		await _enter_again(main)
+		var slotted: Word = downs.filter(func(w: Word) -> bool: return w.home_pos == Vector2i(56, 22))[0]
+		ok = _expect(main.player.rules.button(&"JUMP").direction, Vector2.DOWN, "slotted first %s: UP and two DOWNs" % slotted_first) and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect([_is_home(up), downs.map(_is_home)], [true, downs.map(func(w: Word) -> bool: return w != slotted)], "slotted first %s: home" % slotted_first) and ok
 		main.free()
 	return ok
 
