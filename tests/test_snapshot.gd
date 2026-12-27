@@ -358,3 +358,27 @@ func test_restore_recalls_entry_word_crossed_border() -> bool:
 		and _expect(snap.rect.has_point(Vector2i(up.global_position.floor())), true, "back in A"))
 	main.free()
 	return ok
+
+
+## A homing word from another room is not recorded in this room's snapshot, so restore leaves it alone.
+func test_restore_leaves_homing_word_from_other_room_alone() -> bool:
+	var main := _start("user://lv/snap_other_homing")
+	await _frames(5)
+	var bword := _word(main, &"UP", &"B")
+	var home := Homing.home_centre(bword)
+	main.life.homing.send_home(bword)
+	var homing_now: bool = main.life.homing.is_homing(bword)
+	var snap := RoomSnapshot.capture(main.world, main.life.map, &"A", main.tracker.words, main.tracker.objects,
+		main.player.carried, Vector2(8, FLOOR - 8), main.life.homing)
+	var recorded := snap.words.has(bword)
+	await _frames(20)  # the fade finishes and B's word is placed at its home
+	RoomSnapshot.put(main.tracker.words, bword, Vector2(160, FLOOR - 24))  # moved away in B
+	var moved := bword.global_position
+	snap.restore(main.world, main.tracker.words, main.tracker.objects, main.player, main.life.homing)
+	var ok := (_expect(homing_now, true, "B's word is homing at capture")
+		and _expect(recorded, false, "B's homing word not recorded in A")
+		and _expect(bword.global_position.distance_to(moved) < 0.5, true,
+			"B's word untouched at %s, is %s" % [moved, bword.global_position])
+		and _expect(bword.global_position.distance_to(home) > 8.0, true, "not sent home"))
+	main.free()
+	return ok

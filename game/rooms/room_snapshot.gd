@@ -26,10 +26,10 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 	s.rect = map.rect(p_room)
 	s.cells = world.get_cells(s.rect)
 	for t in p_words.tiles():
-		if t is Word and not t.carried and t.is_inside_tree():
+		if t is Word and not t.carried and t.is_inside_tree() and s._inside(t.global_position):
 			if homing.is_homing(t):
 				s.words[t] = null
-			elif s._inside(t.global_position):
+			else:
 				s.words[t] = t.global_position
 				if t.flight > 0.0:
 					s.flying.append(t)
