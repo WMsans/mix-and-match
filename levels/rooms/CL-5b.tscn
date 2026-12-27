@@ -1,11 +1,45 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_r7iui"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_lq44a"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ywokm"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_k1wrt"]
+[ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_35vfw"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="5_s7785"]
 
 [node name="CL-5b" type="Node2D" unique_id=736219647]
 script = ExtResource("1_r7iui")
 screens = Rect2i(7, 5, 1, 1)
 
-[node name="in" parent="." unique_id=882253129 instance=ExtResource("2_ywokm")]
-position = Vector2(240, 216)
+[node name="Door" parent="." unique_id=111746167 instance=ExtResource("2_lq44a")]
+position = Vector2(84, 196)
+text = &"DOOR"
+anchored = true
+
+[node name="Is" parent="." unique_id=1812531681 instance=ExtResource("2_lq44a")]
+position = Vector2(100, 196)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=227340060 instance=ExtResource("3_k1wrt")]
+position = Vector2(116, 196)
+
+[node name="Up" parent="." unique_id=960222605 instance=ExtResource("2_lq44a")]
+position = Vector2(212, 200)
+text = &"UP"
+
+[node name="Not" parent="." unique_id=2098005818 instance=ExtResource("2_lq44a")]
+position = Vector2(450, 198)
+text = &"NOT"
+
+[node name="Vault" parent="." unique_id=508853455 instance=ExtResource("4_35vfw")]
+position = Vector2(404, 212)
+size = Vector2i(20, 18)
+track = Vector2i(-18, 0)
+
+[node name="Bars" parent="." unique_id=491217800 instance=ExtResource("5_s7785")]
+position = Vector2(404, 88)
+size = Vector2i(20, 124)
+
+[node name="w" parent="." unique_id=821291414 instance=ExtResource("2_ywokm")]
+position = Vector2(14, 230)

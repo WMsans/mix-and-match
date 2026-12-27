@@ -6,6 +6,8 @@ const LEVELS := "res://levels"
 const DOC := "res://docs/design-docs/03-region-centre.md"
 ## Roughened edges of two rooms may differ, and an opening may miss its row, by this many cells.
 const SLACK := 4
+## The colour of `ROCK` in a room's picture.
+const PLUG_ROCK := "808080ff"
 
 var tree: SceneTree
 
@@ -52,13 +54,15 @@ func _doc_rooms(doc: String) -> Dictionary:
 	return out
 
 
-## The rows of the Centre doc's tables of shared openings (§1.1): [room, room, axis, from, to, opened by], cells
-## from..to-1 along the shared edge.
+## The rows of the Centre doc's tables of shared openings (§1.1): [room, room, axis, from, to, opened by, matter that
+## plugs it], cells from..to-1 along the shared edge. A row "once the `ROCK` plug is gone" names its plug; else "".
 func _doc_openings() -> Array:
 	var row := RegEx.create_from_string("(?m)^\\| `([A-Z]+-\\w+)` [↔→] `([A-Z]+-\\w+)` \\| `([xy])=(\\d+)\\.\\.(\\d+)`.*\\| ([^|]+) \\|$")
+	var plug := RegEx.create_from_string("once the `([A-Z]+)` plug is gone")
 	var out := []
 	for m in row.search_all(FileAccess.get_file_as_string(DOC)):
-		out.append([m.get_string(1), m.get_string(2), m.get_string(3), int(m.get_string(4)), int(m.get_string(5)), m.get_string(6)])
+		out.append([m.get_string(1), m.get_string(2), m.get_string(3), int(m.get_string(4)), int(m.get_string(5)), m.get_string(6),
+				plug.search(m.get_string()).get_string(1).to_lower() if plug.search(m.get_string()) else ""])
 	return out
 
 
@@ -101,7 +105,12 @@ func test_the_docs_openings_fit_the_grid() -> bool:
 	return ok
 
 
-## A row marked built is open in both rooms.
+## The cell is air, or of the plug the doc names for this opening.
+func _open(color: Color, plug: String) -> bool:
+	return color.a == 0.0 or (plug == "rock" and color.to_html() == PLUG_ROCK)
+
+
+## A row marked built is open in both rooms, but for the plug it names.
 func test_built_openings_are_open() -> bool:
 	var rows := _doc_openings().filter(func(r: Array) -> bool: return r[5] == "built")
 	var session := LevelSession.open(LEVELS)
@@ -119,12 +128,13 @@ func test_built_openings_are_open() -> bool:
 			for c in range(r[3], r[4]):
 				var cell := Vector2i(c, 0) if r[2] == "x" else Vector2i(0, c)
 				cell += (matter.get_size() - Vector2i.ONE) * side.maxi(0)
-				open += int(matter.get_pixelv(cell).a == 0.0)
+				open += int(_open(matter.get_pixelv(cell), r[6]))
 			ok = _expect(open >= r[4] - r[3] - SLACK, true, "%s: %d cells open in %s" % [r, open, r[i]]) and ok
 	return ok
 
 
-## Wherever a room's edge is open, the doc has an opening there and the room behind it is open too.
+## Wherever a room's edge is open, the doc has an opening there and the room behind it is open too, but for the
+## plug the doc names.
 func test_no_opening_leads_into_rock() -> bool:
 	var set: PixelMaterialSet = load("res://game/materials/material_set.tres")
 	var levels := LevelLoader.load_levels(LEVELS, preload("res://tools/check_levels.gd").material_names(set))
@@ -142,27 +152,31 @@ func test_no_opening_leads_into_rock() -> bool:
 			var first := place * size + (size - Vector2i.ONE) * side.maxi(0)
 			var other: String = at.get(place + side, "")
 			var from := -1
-			var behind := 0  # open cells of the other room beside this run
+			var behind: Array[Color] = []  # the other room's cells beside this run
 			var length := size.x if along.x else size.y
 			for i in length + 1:
 				var cell := first + along * i
 				if i < length and levels.image.get_pixelv(cell).a == 0.0:
 					if from < 0:
 						from = i
-						behind = 0
-					if other != "" and levels.image.get_pixelv(cell + side).a == 0.0:
-						behind += 1
+						behind = []
+					if other != "":
+						behind.append(levels.image.get_pixelv(cell + side))
 				elif from >= 0:
 					var axis := "x" if along.x else "y"
 					var pair := [at[place], other]
 					pair.sort()
 					var listed := false
+					var plug := ""
 					for r: Array in rows:
 						var named := [r[0], r[1]]
 						named.sort()
-						listed = listed or (named == pair and r[2] == axis and from >= r[3] - SLACK and i <= r[4] + SLACK)
+						if named == pair and r[2] == axis and from >= r[3] - SLACK and i <= r[4] + SLACK:
+							listed = true
+							plug = r[6]
 					var what := "%s %s=%d..%d to '%s'" % [at[place], axis, from, i, other]
 					ok = _expect(listed, true, what + " is in the doc") and ok
-					ok = _expect(behind >= i - from - SLACK, true, what + " is open behind") and ok
+					var open := behind.filter(_open.bind(plug)).size()
+					ok = _expect(open >= i - from - SLACK, true, what + " is open behind") and ok
 					from = -1
 	return ok

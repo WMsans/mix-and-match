@@ -201,6 +201,10 @@ func _snap_pass() -> void:
 			if t.get_mass() > 0.0 and t.linear_velocity.length() < thrown_speed:
 				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 			else:
+				if not t.slot and not _knocked(t) and group_of(t).size() == 1:
+					var shift := _into_slot(_pos(t), t.linear_velocity)
+					if shift != Vector2.ZERO:
+						_shift_group(t, shift, t.linear_velocity)
 				_fly(t, get_physics_process_delta_time())
 		if t is Word and t.flight > 0.0:
 			t.flight = maxf(t.flight - get_physics_process_delta_time(), 0.0)
@@ -305,6 +309,30 @@ func _fly(w: Word, delta: float) -> void:
 	w.linear_velocity = d * along + across.move_toward(Vector2.ZERO, air_drag * (0.5 if along < 0.0 else 1.0) * delta)
 	w.float_time -= delta
 	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < apex_speed else 1.0
+
+
+## How far a single word at `at`, flying at `v`, is from the middle of an open slot between two anchored words just ahead
+## of it, if it is off the line to it by no more than a snap allows and nothing is in between; else zero. Such a slot is
+## exactly a word wide: nothing thrown by hand meets that, and what does still catches on their corners.
+func _into_slot(at: Vector2, v: Vector2) -> Vector2:
+	var ahead := Vector2(signf(v.x), 0) if absf(v.x) > absf(v.y) else Vector2(0, signf(v.y))
+	for s in _slots:
+		var to := s.global_position - at
+		var far := to.dot(ahead)
+		if (s.occupant or far <= 0.0 or far > REACH or (to - ahead * far).length() > snap_skew
+				or not _between_words(s, ahead.orthogonal())):
+			continue
+		# from the start box to the halfway one to the slot there is no gap: each is less than a word from the next
+		if _free_of([Vector2.ZERO], at, [to - ahead * far / 2.0, to]).size() == 2:
+			return to
+	return Vector2.ZERO
+
+
+## Anchored words stand against both sides of the slot along `axis`.
+func _between_words(s: WordSlot, axis: Vector2) -> bool:
+	return [-1.0, 1.0].all(func(side: float) -> bool:
+		var beside := s.global_position + axis * side * Vector2(Word.SIZE)
+		return _tiles.any(func(t: Node2D) -> bool: return t is FixedWord and t.global_position.is_equal_approx(beside)))
 
 
 func _bucket(buckets: Dictionary, p: Vector2) -> Array:
@@ -514,6 +542,8 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Re
 	if apart and range(1, Word.SIZE.x).any(func(i: int) -> bool:
 			return _inside(hands, layout.values(), at + velocity.normalized() * i)):
 		velocity = Vector2.ZERO
+	if piece.size() == 1 and velocity != Vector2.ZERO:
+		at += _into_slot(at, velocity)
 	for w in piece:
 		w.holder.add_child(w)  # the same place as before, or its welds would not find it
 		w.global_position = at + layout[w]

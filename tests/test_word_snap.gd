@@ -190,3 +190,26 @@ func test_fast_word_snaps_to_free_end() -> bool:
 			return (two.linear_velocity.distance_to(is_word.linear_velocity) < 1.0
 					and ws.rules.describe() == PackedStringArray(["JUMP IS 2"]))
 	return false
+
+
+## A slot between two anchored words is exactly as wide as a word (`C-01`'s `JUMP NEED _ GROUND`): one thrown at it
+## within snap_skew of its middle goes in, from below as from above; one farther off hits the words beside it.
+func test_throw_fills_a_slot_between_words() -> bool:
+	var ok := true
+	for v: Vector2 in [Vector2(0, -460), Vector2(0, 460)]:
+		for off: float in [-5.0, -2.7, -1.0, -0.02, 0.0, 0.3, 1.5, 2.7, 5.0]:
+			var ws := _ws(Rect2i(0, 0, 256, 20) if v.y < 0.0 else Rect2i())
+			var y := 20 if v.y < 0.0 else 84
+			Objects.add_fixed(ws, &"NEED", Vector2(84, y))
+			var slot := Objects.add_slot(ws, Vector2(100, y))
+			Objects.add_fixed(ws, &"GROUND", Vector2(116, y))
+			var w := Objects.add_word(ws, &"NOT", Vector2(100 + off, y - signf(v.y) * 18), &"r")
+			w.thrown = true
+			w.joined.connect(func() -> void: w.linear_velocity = v, CONNECT_ONE_SHOT)
+			await Fixture.frames(tree, 40)
+			if (slot.occupant == w) != (absf(off) < 3.0):
+				printerr("thrown %s, %.2f off the middle: %s, word at %s" % [v, off, "in" if slot.occupant else "not in", w.get_body_position()])
+				ok = false
+			for child in tree.root.get_children():
+				child.free()
+	return ok

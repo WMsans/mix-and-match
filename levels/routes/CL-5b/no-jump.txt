@@ -1,0 +1,19 @@
+# Without a jump (1* is in COYOTE's slot, 2 lies in C-02): UP off the boss, and the drop takes the player out.
+start CL-5b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two 240 330
+begin
+expect gone JUMP IS 1
+expect gone JUMP IS 2
+walk 200
+grab UP
+walk 364
+until room C-02
+expect room C-02

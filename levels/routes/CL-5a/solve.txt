@@ -1,0 +1,49 @@
+# The secret loop as the player first meets it, DOOR -1: UP into CL-5a's slot (DOOR 0, the gate stays open), over the shelf into CL-5b,
+# UP into the slot there (DOOR +1: the vault opens), NOT off the altar, down on to C-02's bridge.
+# (By setup: the words of the finished ring lie where the player has them by then, 2 in C-01, 1 in C-03.)
+start CL-5a hole
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+begin
+expect live DOOR IS UP
+walk 78
+jump 50
+grab UP
+walk 100
+walk 150
+throw up
+wait 20
+shot zero
+expect slot CL-5a/Up CL-5a/Slot
+until still CL-5a/Gate
+expect object CL-5a/Gate 422 208
+leap 255 300
+walk right
+until room CL-5b
+walk 100
+walk 170
+jump 205
+grab UP
+walk 122
+throw up
+wait 20
+expect slot CL-5b/Up CL-5b/Slot
+until still CL-5b/Vault
+expect object CL-5b/Vault 404 194
+shot vault
+walk 430
+jump 448
+grab NOT
+expect hands NOT
+walk 364
+until room C-02
+until ground
+expect hands NOT
+expect near 362 128 6
