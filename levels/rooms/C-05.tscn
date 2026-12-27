@@ -48,3 +48,6 @@ position = Vector2(236, 46)
 position = Vector2(15, 74)
 size = Vector2i(26, 16)
 matter = &"rock"
+
+[node name="trial" parent="." unique_id=932328524 instance=ExtResource("2_5dtrp")]
+position = Vector2(448, 266)

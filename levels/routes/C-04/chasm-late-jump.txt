@@ -1,6 +1,6 @@
 # Nor by a jump late in the air-walk: the grace lets it go off, but the low roof stops it at once.
 # Each `expect` proves the jump fired: it gives up the air-walk, so 12 ticks on the player is elsewhere
-# than without it (87, 103, 107, 123, 90 by feet).
+# than without it (87, 103, 107, 123, 90 by feet). Later still, in the fall, one does get across: chasm-later-jump.
 start C-04 crawl
 begin
 never area C-04 422 60 58 30

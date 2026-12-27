@@ -1,0 +1,18 @@
+# Known way past C-04's chasm from the start of the game (JUMP IS 1, COYOTE 1): a jump pressed below the lip, in the fall, still goes
+# off, and nothing lies over the pit to stop it. It only leads to CL-4a's first ledge, whose own gap has a grate (CL-4a/before-two),
+# and back into C-04's pit, which is walked out of.
+start C-04 crawl
+begin
+walk 340
+keys right 34
+keys right+jump 20
+keys right 40
+expect room CL-4a
+until ground
+walk 14
+keys left 90
+wait 60
+expect room C-04
+expect near 326 104 20
+walk 300
+expect near 300 84 12

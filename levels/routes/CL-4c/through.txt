@@ -1,0 +1,57 @@
+# From CL-4a's top ledge up the stairs, under the column and W, through the one-way grate and down the 204 into C-05's E cave;
+# out of it by the return chute into C-04's hall.
+start CL-4a top
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+put CL-4b/One CL-4b/Slot
+begin
+walk 398
+keys jump+left 20
+keys left 10
+until ground
+walk 340
+expect room CL-4c
+walk 324
+keys jump 12
+keys jump+left 14
+keys left 6
+until ground
+expect near 290 216 20
+walk 270
+jump 250
+expect near 250 176 6
+walk 200
+shot hall
+walk 158
+jump 138
+expect near 138 136 6
+walk 108
+jump 90
+expect near 90 98 6
+walk 70
+jump 52
+expect near 52 66 6
+walk 44
+jump 32
+expect near 32 40 8
+walk 16
+until ground
+expect near 16 62 4
+shot vestibule
+keys left 90
+until ground
+expect room C-05
+shot landed
+walk 290
+until room C-04
+until ground
+expect near 292 84 14

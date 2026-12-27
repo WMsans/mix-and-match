@@ -121,6 +121,10 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   2:1 is still walkable, drawn `smooth`. Use it where words are thrown in: a 45° bank catches them too shallow to go home.
 - A player who falls into deep water at a run bobs up about 45 cells above it, without a jump.
 - `COYOTE IS n` crosses a level gap of about `20n + 8` cells between sheer edges; a sloped far side catches the player sooner.
+  A jump that wasn't used still goes off in the air: at the end of the air-walk it adds about 10 cells under a 17-high roof, and in the
+  fall past the edge about 60. So lay a `drop` grate 2 cells under the floor over the whole gap (the fall goes through, the jump stops
+  at it), and make the gap wider than one count less reaches with such a jump: 64, 86 and 106 hold for 3, 4 and 5 (`CL-4a`, `CL-4b`).
+  The walls under the grate lean away, so that no word rests on them, and the pit is 145 deep or more against a pile of 8.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
 - A sideways throw carries a word about 125 cells.
 - Words are 16-cell steps: solid, and the player can carry them in from other rooms. One cell on an edge holds a word, so it can
