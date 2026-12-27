@@ -1,4 +1,4 @@
-# UP into CL-5b's slot first (by setup), then UP into CL-5a's: DOOR +1, and CL-5a's gate shuts before the player. A long restart sends UP home and the gate opens again.
+# UP into CL-5b's slot first (by setup), then UP into CL-5a's: DOOR +1, and CL-5a's gate shuts before the player. A restart puts UP back on its ledge, and the gate opens again.
 start CL-5a hole
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -25,7 +25,7 @@ expect object CL-5a/Gate 422 182
 leap 255 300
 walk right
 expect near 418 199 4
-restart long
+restart
 wait 40
 expect home CL-5a/Up
 expect object CL-5a/Gate 422 208

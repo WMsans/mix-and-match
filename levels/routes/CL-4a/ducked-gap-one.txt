@@ -21,6 +21,7 @@ until ground
 expect near 140 228 40
 restart
 walk 40
+expect near 40 84 6
 keys right 16
 keys right+down 16
 keys right+jump 15
@@ -29,6 +30,7 @@ until ground
 expect near 140 228 40
 restart
 walk 40
+expect near 40 84 6
 keys right 15
 keys right+down 24
 keys right+jump 15
@@ -37,6 +39,7 @@ until ground
 expect near 140 228 40
 restart
 walk 40
+expect near 40 84 6
 keys right 17
 keys right+down 30
 keys right+jump 15
@@ -45,6 +48,7 @@ until ground
 expect near 140 228 40
 restart
 walk 40
+expect near 40 84 6
 keys right 16
 keys right+down 4
 keys right 7

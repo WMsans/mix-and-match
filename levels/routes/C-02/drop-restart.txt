@@ -16,7 +16,7 @@ jump 240
 walk 364
 until room C-02
 until ground
-keys restart 2
-wait 40
+walk 300
+restart
 until ground
 expect near 364 130 8
