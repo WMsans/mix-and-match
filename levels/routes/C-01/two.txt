@@ -1,0 +1,92 @@
+# 2 in hand over the door from C-18, and into JUMP IS _ in place of 1: JUMP IS 2. (Up to the floor-door as in CL-1b/solve; here 2 is put in the hands.)
+start C-18 drop
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put CL-1b/Two hands
+begin
+walk 330
+setdown
+wait 20
+walk 150
+jump 118
+expect near 118 150 6
+walk 104
+grab DOOR
+walk 150
+until ground
+leap 306 368
+walk 432
+throw up
+wait 20
+expect slot C-18/Door C-18/Slot
+expect live JUMP NEED DOOR
+walk 356
+grab 2
+walk 460
+keys jump+right 16
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+until ground
+expect room C-01
+walk 28
+until ground
+walk 60
+walk 100
+walk 160
+setdown
+wait 20
+walk 136
+grab 1
+expect gone JUMP IS 1
+walk 90
+setdown
+wait 20
+walk 104
+walk 158
+grab 2
+walk 162
+walk 150
+throw left
+wait 20
+expect live JUMP IS 2
+expect slot CL-1b/Two C-01/Slot
+shot two
+walk 230
+keys jump 16
+keys jump 2
+wait 1
+keys jump 16
+until ground

@@ -1,0 +1,16 @@
+# DOOR -1, as the player first gets there: the floor-door is sunk, and it is a walk over it and down to C-18.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+expect object CL-1a/Gate 284 220
+walk 316
+until room C-18
+until ground
+expect near 316 192 12

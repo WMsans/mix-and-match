@@ -1,0 +1,84 @@
+# JUMP IS UP (C-16's UP still stands): both stairs can be climbed all the same, each jump taken at a ledge's tip.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+begin
+expect live JUMP IS UP
+walk 86
+keys jump 20
+keys jump+left 40
+until ground
+expect near 49 68 6
+walk 72
+keys jump 4
+keys jump+right 24
+until ground
+expect near 104 24 14
+walk 104
+keys jump 25
+keys jump+right 40
+until room CL-1b
+until ground
+walk 109
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 214 16
+walk 76
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 142 16
+walk 72
+keys jump 4
+keys jump+right 24
+until ground
+expect near 125 106 28
+walk 82
+until room CL-1a
+until ground
+walk 84
+until ground
+walk 100
+walk 262
+keys jump 20
+keys jump+right 24
+until ground
+walk 342
+keys jump 4
+keys jump+right 24
+until ground
+expect near 384 136 22
+walk 411
+keys jump 8
+keys jump+right 40
+until ground
+expect near 440 98 18
+walk 426
+keys jump 14
+keys jump+left 24
+until ground
+expect near 390 60 18
+walk 408
+keys jump 8
+keys jump+right 40
+until ground
+expect near 440 22 18
+walk 430
+keys jump 8
+keys jump+left 40
+until ground
+expect room CL-1b
+expect near 404 248 14
+walk 411
+keys jump 14
+keys jump+right 40
+until ground
+expect near 448 204 18

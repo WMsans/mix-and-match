@@ -1,0 +1,76 @@
+# Home Puzzle #2 from end to end with JUMP IS 1. As the player first gets there: C-02's and C-04's DOWN are out (by setup they lie where they make no rule), C-11's is in: DOOR -1, LIFT +1.
+# UP* out of CL-1a's crossing (LIFT -1), up into the vault's (DOOR +1, it opens), in, up on the balcony, UP* pulled back through the
+# bars (it shuts), down the chute, UP* sunk in the pool; with 2 in hand on the lift it goes home, LIFT is +1, and out over the top.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+expect live LIFT IS UP
+walk 130
+until ground
+walk 172
+wait 2
+grab UP
+shot crossing
+walk 90
+jump 66
+expect near 66 68 8
+jump 104
+expect near 104 24 8
+walk 100
+keys jump+right 25
+until room CL-1b
+keys right 10
+until ground
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+shot gallery
+walk 161
+throw up
+wait 10
+expect slot CL-1a/Up CL-1b/Slot
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 74
+shot open
+walk 206
+expect near 206 110 4
+jump 190
+expect near 190 88 4
+walk left
+grab UP
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 92
+shot shut
+walk 303
+until ground
+expect near 303 196 10
+shot pit
+walk 306
+throw left
+walk 355
+expect hands empty
+wait 5
+grab 2
+walk 340
+until home CL-1a/Up
+until still CL-1b/Lift
+expect near 340 32 4
+shot top
+walk 24
+until room CL-1a
+expect hands 2
+until ground
+expect near 24 112 20
