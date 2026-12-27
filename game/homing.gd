@@ -60,8 +60,8 @@ func is_at_home(word: Word) -> bool:
 	return word.global_position.distance_to(home_centre(word)) <= home_radius
 
 
-## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.
-func home_sentence_words(subject: StringName) -> Array[Word]:
+## Every sentence there would be if every word were at home; their tiles are indices in `words.tiles()`.
+func _home_sentences() -> Array[Sentence]:
 	var tiles := words.tiles()
 	var at := {}  # centre -> index
 	var texts: Array[StringName] = []
@@ -77,15 +77,39 @@ func home_sentence_words(subject: StringName) -> Array[Word]:
 	for centre: Vector2i in at:
 		right[at[centre]] = at.get(centre + Vector2i(Word.SIZE.x, 0), -1)
 		down[at[centre]] = at.get(centre + Vector2i(0, Word.SIZE.y), -1)
+	return RuleParser.parse(texts, right, down)
+
+
+## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.
+func home_sentence_words(subject: StringName) -> Array[Word]:
+	var tiles := words.tiles()
 	var slots := {}
 	for s in words.slots():
 		slots[Vector2i(s.global_position)] = true
 	var out: Array[Word] = []
-	for s in RuleParser.parse(texts, right, down):
+	for s in _home_sentences():
 		if s.live and s.subject == subject:
 			for i in s.tiles:
 				if tiles[i] is Word and slots.has(Vector2i(home_centre(tiles[i]))) and tiles[i] not in out:
 					out.append(tiles[i])
+	return out
+
+
+## The words whose going home adds more `UP` than `DOWN` to what `subject` IS: what they give there less what they give now.
+func words_raising(subject: StringName) -> Array[Word]:
+	var tiles := words.tiles()
+	var gain := {}  # index -> UPs won
+	var count := func(sentences: Array[Sentence], sign: int) -> void:
+		for s in sentences:
+			if s.subject == subject and not s.negated and RuleTable.DIRS.has(s.value):
+				for i in s.tiles:
+					gain[i] = gain.get(i, 0) - sign * int(RuleTable.DIRS[s.value].y)
+	count.call(RuleTable.build(_home_sentences()).active, 1)
+	count.call(words.rules.active, -1)
+	var out: Array[Word] = []
+	for i: int in gain:
+		if gain[i] > 0 and tiles[i] is Word:
+			out.append(tiles[i])
 	return out
 
 

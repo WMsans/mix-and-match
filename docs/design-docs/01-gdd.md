@@ -280,15 +280,17 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   state: a later restart, leaving or saving keeps those words home. Moving, looking,
   jumping, dashing or grabbing after the restart ends the hold; let go and hold again.
   Otherwise the player could drop a word and be on a lift by the time it goes home.
-- **With no gravity** (no net `GRAVITY` direction) the same long hold also sends home every word of the gravity sentence
-  (those whose home is one of its slots) that isn't in hand, from whatever room it is in, out of any slot, sentence or
-  group: a floating player may have no way back to it. In hand means as the hold begins: one the player carried into the
-  room and let go before the hold goes home as well, though the restart puts it back into their hands.
-  A `DOOR` or `LIFT` whose sentence loses its `DOWN` this way changes at once (accepted).
-- **With no jump** (no number in any live `JUMP IS _`) the long hold does the same for the words of `JUMP`'s sentence:
-  `1*` goes home from any room, slot or sentence, but not out of the hands. Otherwise a `1*` left in another
-  sentence, beyond a gap, and a lost `2` would end the game. A `JUMP` that has its number but goes `DOWN` doesn't count:
-  another number wouldn't help. It gains nothing: `1*` at home is where the game starts.
+- **What the player needs to get about comes back from anywhere.** While one of these is missing, the same long hold also
+  sends its words home from whatever room they are in, out of any slot, sentence or group:
+  - no net `GRAVITY` direction: the words of the gravity sentence (those whose home is one of its slots);
+  - no number in any live `JUMP IS _`: the words of `JUMP`'s sentence, `1*`. A `JUMP` that has its number but goes `DOWN`
+    has all it can get;
+  - `LIFT` not above 0: each word that raises the sum by going home, so an `UP*` out of its `LIFT` crossing, or another
+    sentence's `DOWN` in a `LIFT IS _`. A `LIFT`'s own `DOWN*` that was pulled stays out: at home it would lower them.
+
+  A word in hand stays there. In hand means as the hold begins: one the player carried into the room and let go before the
+  hold goes home as well, though the restart puts it back into their hands. A `DOOR`, `LIFT` or `JUMP` whose sentence loses
+  a word this way changes at once (accepted). It is no shortcut: the restart has put the player back at the entrance.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).

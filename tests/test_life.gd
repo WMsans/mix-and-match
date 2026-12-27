@@ -1184,6 +1184,160 @@ func test_weightless_and_jumpless_long_hold() -> bool:
 	return ok
 
 
+const DOOR_SLOT := Vector2(152, 28)  # centres of B's two slots, after its DOOR IS and LIFT IS
+const LIFT_SLOT := Vector2(184, 44)
+
+
+## A main where LIFT is 0: a loose UP in its slot after LIFT IS and an anchored LIFT IS DOWN, in A. B has DOOR IS _ and LIFT IS _.
+func _lift_heart(dir: String, edit_a := Callable()) -> Node:
+	Fixture.write_valid(dir, 3, H)
+	var slot_at := func(room: Room, at: Vector2) -> void:
+		var slot: RoomSlot = Objects.make("slot")
+		slot.name = "Slot%d" % at.x
+		slot.position = at
+		room.add_child(slot)
+	Fixture.edit_room(dir, "A", func(room: Room) -> void:
+		room.get_node("Word").anchored = true
+		room.get_node("Word").position = Vector2(4, 24)
+		S._add_words(room, [&"GRAVITY", &"IS", &"DOWN"], Vector2(76, 4), true)
+		S._add_words(room, [&"LIFT", &"IS", &"DOWN"], Vector2(4, 4), true)
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(76, 26), true)
+		S._add_words(room, [&"UP"], Vector2(108, 26), false)
+		S._add_words(room, [&"DOWN"], Vector2(100, FLOOR - 16), false)
+		slot_at.call(room, Vector2(108, 26))
+		if edit_a.is_valid():
+			edit_a.call(room))
+	Fixture.edit_room(dir, "B", func(room: Room) -> void:
+		room.get_node("Word").free()
+		S._add_words(room, [&"DOOR", &"IS"], Vector2(0, 4), true)
+		S._add_words(room, [&"LIFT", &"IS"], Vector2(16, 36), true)
+		slot_at.call(room, Vector2(16 * 2, 4))
+		slot_at.call(room, Vector2(48, 36)))
+	var main := MAIN.instantiate()
+	main.levels_dir = dir
+	tree.root.add_child(main)
+	await _frames(10)
+	return main
+
+
+func _lift_sum(main: Node) -> int:
+	return -ObjectRules.build(main.tracker.words.rules).lift_dir.y
+
+
+## [UP is at, DOWN is at, the player's room]. LIFT is negative or 0 in all: what goes home raises it.
+func test_long_hold_raises_a_low_lift() -> bool:
+	var ok := true
+	var floor_b := Vector2(150, FLOOR - 8)
+	for c: Array in [[DOOR_SLOT, null, &"A"], [DOOR_SLOT, null, &"B"], [floor_b, null, &"A"],
+			[null, LIFT_SLOT, &"A"], [null, LIFT_SLOT, &"B"], [floor_b, LIFT_SLOT, &"B"], [DOOR_SLOT, LIFT_SLOT, &"A"]]:
+		var what := "UP at %s, DOWN at %s, player in %s" % c
+		var main := await _lift_heart("user://lv/life_lift")
+		var up := S._word(main, &"UP", &"A")
+		var down := S._word(main, &"DOWN", &"A")
+		if c[0] != null:
+			_move(main, up, c[0])
+		if c[1] != null:
+			_move(main, down, c[1])
+		await _stand_in(main, c[2])
+		await _enter_again(main)
+		ok = _expect([_lift_sum(main) <= 0, main.tracker.current], [true, c[2]], what + ": LIFT low, room") and ok
+		ok = _expect(_is_home(up) and _is_home(down), false, what + ": away") and ok
+		await _hold([&"reload"], SHORT, tree)
+		await _frames(FADE)
+		ok = _expect(_is_home(up) and _is_home(down), false, what + ": the short restart leaves them") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		var home := func() -> Array: return [_is_home(up), _is_home(down), _lift_sum(main)]
+		ok = _expect(home.call(), [true, true, 0], what + ": home") and ok
+		await _restarted(main)
+		ok = _expect(home.call(), [true, true, 0], what + ", restarted") and ok
+		main.free()
+	return ok
+
+
+## What wouldn't raise LIFT stays in the other room: a LIFT's own DOWN, loose or in another LIFT slot, and a DOWN that isn't in one.
+## With LIFT above 0 everything there stays.
+func test_long_hold_leaves_what_would_not_raise_the_lift() -> bool:
+	var ok := true
+	for c: Array in [[LIFT_SLOT, true, false], [Vector2(150, FLOOR - 8), true, false], [DOOR_SLOT, true, false], [DOOR_SLOT, false, false],
+			[LIFT_SLOT, false, true], [DOOR_SLOT, false, true]]:
+		var what := "DOWN at %s, its home a LIFT slot %s, LIFT high %s" % c
+		var main := await _lift_heart("user://lv/life_lift_not", func(r: Room) -> void:
+			if c[1]:
+				for n in r.get_children():
+					if n is RoomWord and n.text == &"DOWN" and not n.anchored:
+						n.position = Vector2(36, 42)
+				S._add_words(r, [&"LIFT", &"IS"], Vector2(4, 42), true)
+				var slot: RoomSlot = Objects.make("slot")
+				slot.name = "Down"
+				slot.position = Vector2(36, 42)
+				r.add_child(slot)
+			if c[2]:
+				S._add_words(r, [&"LIFT", &"IS", &"UP", &"LIFT", &"IS", &"UP"], Vector2(4, 42), true))
+		var down: Word
+		for t in main.tracker.words.tiles():
+			if t is Word and t.text == &"DOWN":
+				down = t
+		_move(main, down, c[0])
+		await _stand_in(main, &"A")
+		await _enter_again(main)
+		ok = _expect(_lift_sum(main) > 0, c[2], what + ": LIFT") and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect(_is_home(down), false, what + ": stays") and ok
+		main.free()
+	return ok
+
+
+func test_low_lift_and_the_up_in_hand() -> bool:
+	var ok := true
+	for let_go: bool in [false, true]:
+		var main := await _lift_heart("user://lv/life_lift_hand")
+		var up := S._word(main, &"UP", &"A")
+		_take(main, up)
+		await _stand_in(main, &"B")
+		if let_go:
+			main.player.carried = [] as Array[Word]
+			main.tracker.words.release([up] as Array[Word], Vector2(150, FLOOR - 8), Vector2.ZERO)
+			await _frames(20)
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _expect([up.carried, _is_home(up)], [not let_go, let_go], "let go %s: in hand, home" % let_go) and ok
+		main.free()
+	return ok
+
+
+## Weightless, without a jump and LIFT low at once, gravity's own DOWN standing in the LIFT slot that is UP's home: everything goes home in one hold.
+func test_all_recalls_at_once() -> bool:
+	var ok := true
+	for room: StringName in [&"A", &"B"]:
+		var main := await _gravity_heart("user://lv/life_all", func(r: Room) -> void:
+			S._add_words(r, [&"JUMP", &"IS"], Vector2(36, 34), true)
+			S._add_words(r, [&"1"], Vector2(68, 34), false)
+			S._add_words(r, [&"LIFT", &"IS"], SLOT_A - Vector2(40, 8) + Vector2(0, 12), true)
+			for n in r.get_children():
+				if n is RoomWord and n.text == &"UP":
+					n.position = SLOT_A - Vector2(8, 8) + Vector2(0, 12)
+			for at: Vector2 in [Vector2(68, 34), SLOT_A - Vector2(8, 8) + Vector2(0, 12)]:
+				var slot: RoomSlot = Objects.make("slot")
+				slot.name = "More%d" % at.x
+				slot.position = at
+				r.add_child(slot))
+		var down := S._word(main, &"DOWN", &"A")
+		_move(main, S._word(main, &"UP", &"A"), IN_B + Vector2(-20, 20))
+		_move(main, down, SLOT_A + Vector2(0, 12))
+		_move(main, _one(main), IN_B)
+		await _float_in(main, room)
+		await _enter_again(main)
+		await _frames(100)
+		ok = _expect([S._has(main, "LIFT IS DOWN"), _charges(main), main.player.gravity], [true, 0, Vector2i.ZERO], "%s: all lost" % room) and ok
+		await _hold([&"reload"], LONG, tree)
+		await _frames(FADE + 5)
+		ok = _gravity_back(main, String(room)) and _expect([_charges(main), S._has(main, "LIFT IS DOWN"), S._has(main, "LIFT IS UP")], [1, false, true], "%s: jump, LIFT" % room) and ok
+		main.free()
+	return ok
+
+
 ## As in zero G: a death in the hold doesn't stop it, moving over an edge does.
 func test_death_or_leaving_in_a_jumpless_hold() -> bool:
 	var ok := true

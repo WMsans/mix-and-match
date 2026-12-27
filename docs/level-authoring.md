@@ -43,8 +43,8 @@ one it left. The camera shows the later room meanwhile.
    report why bedrock was needed.
 2. Where a loose word can be carried in, use a grate, not distance: a word thrown out of reach doesn't go home by
    itself, only when the player stands still and holds restart longer, which sends all the room's loose words home
-   (this room's only; in zero G also every word of the gravity sentence that isn't in hand, from any room and out of any
-   sentence, and one carried in and let go before the hold; the same for `1*` while `JUMP` has no number).
+   (this room's only, except for what gravity, the jump or the lifts are missing, which comes from any room and out of any
+   sentence but not out of the hands: GDD §6).
 3. The later room's main prize or lock is in plain view, with no rock in front of it.
 4. Crossing at a run takes at least 1.5 seconds, about 190 cells of path.
 5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine only if the way back is
@@ -144,6 +144,9 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   sentence, so not for `UP` or a `NEED` word that starts beside its slot. A `NEED` word, `DOWN` or `UP` that *starts in* a slot of a
   live `JUMP` sentence would come home from any room too. Before placing one, check what that gives away: the word can't be
   lost, but neither can it be left behind elsewhere as part of a solution, and its recall is a way to change a rule from afar.
+- A place left only by a lift needs an entrance out of the lift's reach: while `LIFT` isn't above 0, the long restart sends home, from
+  anywhere, each word that raises it by going home, and the lift leaves a moment later (`C-07/up-dry-hurry`). It doesn't take a
+  `LIFT`'s own `DOWN*` out of another `LIFT IS _`, since that lowers the sum.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.

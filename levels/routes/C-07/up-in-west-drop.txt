@@ -1,0 +1,28 @@
+# The same straight after the drop from C-08: the long restart puts the player on the landing and sends UP* home, and a run gets on the lift as it leaves,
+# back to where they came from. From C-06's side that can't be done (up-dry-hurry).
+start C-08 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 134
+set C-11/Gate 48 218
+put C-18/Door C-18/Slot
+put CL-1a/Up CORE-1/Slot
+put CL-1b/Two C-01/Slot
+put C-01/One C-03/Slot
+begin
+walk 68
+until room C-07
+until ground
+until still C-07/Lift
+expect object C-07/Lift 56 144
+restart long
+until home CL-1a/Up
+keys left 14
+until room C-08
+until still C-07/Lift
+expect near 68 230 14
+expect deaths 0

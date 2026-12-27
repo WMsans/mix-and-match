@@ -1,8 +1,8 @@
 class_name Life
 extends Node
 ## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
-## and holding it longer, standing still, sends the room's loose words home (in zero G also the gravity sentence's,
-## without a jump also `JUMP`'s).
+## and holding it longer, standing still, sends the room's loose words home, and from anywhere those that gravity, the
+## jump or the lifts are missing.
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
 ## After the restart these end the hold: nobody gets anywhere before the words go home.
@@ -173,17 +173,19 @@ func restart() -> void:
 
 
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
-## With no gravity, so does every word of the gravity sentence that isn't in hand, from any room and out of any other
-## sentence: a floating player may not get to them. The same for `JUMP`'s sentence while no number gives `JUMP` a charge
-## (a `JUMP` that has one but goes `DOWN` isn't that: another number wouldn't help). Of those, the ones the restart put
-## back into the hands go too: they were let go as the hold began, and a player who can't leave the room would never be
-## rid of them.
+## What the player may need to get on goes home from any room and out of any sentence, unless it is in hand: with no
+## gravity the words of the gravity sentence, with no number for `JUMP` those of its sentence (a `JUMP` that has one but
+## goes `DOWN` has all it can get), and while the lifts don't go up each word that would raise them by going home. Of
+## those, the ones the restart put back into the hands go too: they were let go as the hold began, and a player who
+## can't leave the room would never be rid of them.
 func send_words_home() -> void:
 	var anywhere: Array[Word] = []
 	if player.gravity == Vector2i.ZERO:
 		anywhere = homing.home_sentence_words(&"GRAVITY")
 	if player.rules.button(&"JUMP").charges == 0:
 		anywhere.append_array(homing.home_sentence_words(&"JUMP"))
+	if ObjectRules.build(words.rules).lift_dir.y >= 0:
+		anywhere.append_array(homing.words_raising(&"LIFT"))
 	var piece := player.carried
 	if piece.any(func(w: Word) -> bool: return w in anywhere and w not in _kept):
 		player.carried = []
