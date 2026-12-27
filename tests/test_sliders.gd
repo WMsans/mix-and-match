@@ -477,6 +477,33 @@ func test_rider_over_the_edge_is_nudged_into_the_shaft() -> bool:
 	return ok
 
 
+## Off whole cells too: the box is never in the rim, not by a fraction of a cell, and gets up only as fast as the lift.
+func test_rider_between_cells_is_never_in_the_rim() -> bool:
+	var bad := []
+	for tenth in range(0, 90, 7):
+		for east: bool in [false, true]:
+			var x := 146.0 + 4.0 - 7.5 + tenth / 10.0 if east else 114.0 - 4.0 + 7.5 - tenth / 10.0
+			_setup(func(img: Image) -> void:
+				img.fill_rect(Rect2i(60, 100, 54, 40), Fixture.ROCK)
+				img.fill_rect(Rect2i(146, 100, 120, 40), Fixture.ROCK), Vector2(x, 192))
+			_lift(Vector2i(114, 200))
+			_rules([])
+			await Fixture.frames(tree, 10)
+			player.teleport(Vector2(x, player.position.y))
+			_rules(["LIFT IS UP"])
+			var y := player.position.y
+			for i in 150:
+				await Fixture.frames(tree, 1)
+				var solid: int = world.scan_boxes([player.position], [Vector2(player.body_size)]).solid[0]
+				if solid > 0 or player.position.y < y - 5.0:
+					bad.append("x %.1f tick %d: %d cells of rock in the box, y %.1f -> %.1f" % [x, i, solid, y, player.position.y])
+					break
+				y = player.position.y
+			for node: Node in [objects, words, world, player]:
+				node.free()
+	return _expect(bad, [], "riders in the rim")
+
+
 ## A crate counts as floor for one tick after the jump: that must not start an air-walk, which would cut
 ## the jump short.
 func test_full_jump_from_a_crate_with_coyote() -> bool:

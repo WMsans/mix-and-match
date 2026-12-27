@@ -381,8 +381,17 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
 	for j in riders.size():
 		if not blocked[j]:
-			riders[j].teleport(riders[j].global_position + Vector2(step))
+			_move(riders[j], riders[j].global_position + Vector2(step), step)
 	return true
+
+
+## Puts `b` at `to`, one `step` on. What was found free is its box on whole cells: a player a fraction off them can
+## have a column of the shaft's rim in the way, and then goes on to those cells.
+func _move(b: PixelRigidBody, to: Vector2, step: Vector2i) -> void:
+	if b == player and world.probe_boxes([to], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0:
+		var across := Vector2(step.y, step.x).abs()
+		to += across * (_box(b).get_center() - b.global_position).dot(across)
+	b.teleport(to)
 
 
 ## A rider with only part of its box over the slider's edge meets the rim of the shaft: moves it sideways, by
@@ -402,7 +411,8 @@ func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
 	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]  # knows a one-way grate
 	for i in blocked.size():
 		if blocked[i] == 0 and stopped[i] == 0:
-			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
+			# on the whole cells that were probed: a fraction off them it would be a column inside the rim
+			b.teleport(b.global_position + across * (centres[i] - b.global_position).dot(across))
 			return true
 	return false
 
@@ -418,7 +428,7 @@ func _carry(b: PixelRigidBody, step: Vector2i, rect: Rect2i) -> void:
 		p.x = minf(p.x, rect.position.x - half.x) if step.x < 0 else maxf(p.x, rect.end.x + half.x)
 	else:
 		p.y = minf(p.y, rect.position.y - half.y) if step.y < 0 else maxf(p.y, rect.end.y + half.y)
-	b.teleport(p)
+	_move(b, p, step)
 	var toward := b.linear_velocity.dot(d)
 	if toward < 0.0:
 		b.linear_velocity -= d * toward
