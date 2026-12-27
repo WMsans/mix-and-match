@@ -3,7 +3,7 @@
 # from there.
 start CORE-1 w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
@@ -19,7 +19,7 @@ walk 40
 setdown
 wait 40
 expect live GRAVITY IS DOWN
-keys left+jump 3
+keys left+jump 2
 keys left+down+grab 2
 expect hands GRAVITY
 expect gone GRAVITY IS DOWN

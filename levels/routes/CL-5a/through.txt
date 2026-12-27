@@ -1,7 +1,7 @@
 # DOOR -1: from the hole through the open gate into CL-5b and back W to the bottom of the hole, over the plug (still whole here), and no word touched. (By setup: the words of the finished ring lie where the player has them by then, 2 in C-01, 1 in C-03.)
 start CL-5a hole
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40

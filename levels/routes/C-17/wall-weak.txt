@@ -1,7 +1,7 @@
 # ROCK IS WEAK and about a dozen dashes (JUMP IS DASH) break a way through the ROCK wall into the chamber behind it.
 start C-17 e
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

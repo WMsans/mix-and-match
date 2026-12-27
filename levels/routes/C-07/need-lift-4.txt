@@ -2,7 +2,7 @@
 # The highest of the random tries falls 56 cells short of C-08's floor. Here LIFT IS UP stops the lift at that height, in
 # place of the words.
 start C-08 floor
-put C-07/LiftWord C-07/Slot
+add LIFT C-07/Slot
 set C-07/Lift 56 118
 add LIFT hands
 add IS hands

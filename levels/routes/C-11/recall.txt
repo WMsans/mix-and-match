@@ -4,7 +4,7 @@ start C-11 w
 put CORE-2/Down C-11/Slot
 put CORE-2/Gravity CL-3a/Slot
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 begin
 expect live DOOR IS DOWN
 expect gone GRAVITY IS DOWN

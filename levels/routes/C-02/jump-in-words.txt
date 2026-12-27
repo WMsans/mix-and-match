@@ -1,7 +1,7 @@
 # DOOR is positive (C-02's DOWN is away, by setup), so the E gate stands open: a player with three words in hand jumps in from
 # C-03 through the low doorway. The rock over it doesn't hold them, and the words fit.
 start C-03 w
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-04/Down CL-2b/Slot
 set C-02/Gate 452 116
 add DASH hands

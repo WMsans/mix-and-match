@@ -1,7 +1,7 @@
 # Coming back from CL-5b at DOOR +1 the gate rises beside the player as they walk in: nobody is crushed, and the way back E is open.
 start CL-5b w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40

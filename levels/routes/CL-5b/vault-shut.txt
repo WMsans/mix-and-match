@@ -1,7 +1,7 @@
 # Gate: DOOR -1 and, with UP in CL-5b's slot alone, 0: the vault stays shut, walked, jumped and dashed at with DASH IS 3; NOT is not had.
 start CL-5b w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40

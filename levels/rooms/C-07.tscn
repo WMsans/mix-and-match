@@ -32,10 +32,6 @@ anchored = true
 [node name="Slot" parent="." unique_id=2023802802 instance=ExtResource("5_ntacw")]
 position = Vector2(132, 197)
 
-[node name="LiftWord" parent="." unique_id=217138700 instance=ExtResource("4_il4lo")]
-position = Vector2(148, 216)
-text = &"LIFT"
-
 [node name="low" parent="." unique_id=454267874 instance=ExtResource("2_kbewj")]
 position = Vector2(94, 232)
 

@@ -1,7 +1,7 @@
 # After the climb and the push a restart brings the player back on the ramp (they came in last by the ramp), with the stopper in the tunnel and UP at home.
 start C-15 lip
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

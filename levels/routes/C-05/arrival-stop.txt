@@ -1,7 +1,7 @@
 # DOOR was flipped to +1 (C-11's DOWN out again), so the W gate starts to close as the player walks in from CL-2a. Stopping in
 # the doorway is safe (at x=6 the gate rose under this very stop), and so is walking on: the gate is a step too high by then.
 start CL-2a gate
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-04/Down CL-2b/Slot
 set C-05/Gate 28 134
 begin

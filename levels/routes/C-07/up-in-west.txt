@@ -2,7 +2,7 @@
 # dropped into C-07: LIFT -1, C-02's gate shut, no way out of the E half. In C-06 the long restart sends UP* home, LIFT is +1, and the lift goes up as they come in; Home Puzzle #1 works again.
 start C-06 floor
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 144
@@ -10,7 +10,7 @@ set C-02/Gate 452 116
 set C-05/Gate 28 134
 set C-11/Gate 48 218
 put C-18/Door C-18/Slot
-put CL-1a/Up CORE-1/Slot
+put CL-1a/Up CL-4c/Slot
 put CL-1b/Two C-01/Slot
 put C-01/One C-03/Slot
 begin

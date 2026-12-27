@@ -1,7 +1,7 @@
 # RIGHT in JUMP IS _: every jump goes E, and none gets up the step W of it, nor out over the ledges E.
 start C-09 e
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

@@ -1,7 +1,7 @@
 # With JUMP IS 2: the stopper pushed out from the passage, up to the landing, over the gap on to C-15's lip, and on up to C-14's floor.
 start C-16 passage
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

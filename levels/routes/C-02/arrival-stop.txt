@@ -2,7 +2,7 @@
 # before they reach it, so stopping on the way in is safe, and so is the place a restart puts them. The way back is open.
 start C-03 w
 put C-11/Down C-11/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-04/Down CL-2b/Slot
 set C-02/Gate 452 116
 begin

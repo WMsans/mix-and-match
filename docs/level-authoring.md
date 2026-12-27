@@ -56,9 +56,15 @@ one it left. The camera shows the later room meanwhile.
 6. It has its own entrance marker, so dying there puts the player back in the corner.
 7. The later room's loose words are more than 20 cells from the path: grabbing reaches through grates.
 8. A gate route proves the attempts to leave it with every word available by then.
+9. A corner reached only by a climb (a bolted `LIFT` or `DOOR` under a global `JUMP NEEDS LIFT`/`JUMP NEEDS DOOR`, as
+   `CL-4c`'s column and the planned `C-08`/`C-10` peeks): grate the mouth at the climb's top, since a word carried up
+   could be thrown into the room early and lost, and a grate also stops `BLINK`. The peeked room's visible corner must be
+   at rest from its first loaded frame: entering the corner briefly wakes that room's simulation, so no draining liquid,
+   falling sand, moving crusher or one-shot chemistry may sit in view that could fire or empty before the player truly
+   enters. Keep the climb's top hollow free of words and objects.
 
 A corner of a region that isn't built yet is not carved, for the room would show bare rock. Its ground, listed in the region
-doc, holds no words or objects.
+doc, holds no words or objects, and a climb's top hollow is kept free the same way.
 
 ## Words no built room holds
 

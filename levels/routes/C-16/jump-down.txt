@@ -1,7 +1,7 @@
 # DOWN in C-16's JUMP IS _ takes the jump away: the player can walk down to C-17's basin and back up, not on, and gets it out again.
 start C-16 floor
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

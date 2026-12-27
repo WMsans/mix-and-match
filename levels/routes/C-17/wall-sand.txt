@@ -1,7 +1,7 @@
 # ROCK IS SAND turns the ROCK wall to a heap the player walks over; behind it the steps go up to C-16's passage at the chimney's top, with JUMP IS 1.
 start C-17 e
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

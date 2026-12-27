@@ -1,7 +1,7 @@
 # DOWN thrown into JUMP IS _ takes the jump away: the player stays in the pit, E and W, where the word can be taken out again.
 start C-12 pit
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

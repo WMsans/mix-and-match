@@ -1,14 +1,11 @@
-# LIFT thrown into its sentence: the bolted pillar can be climbed, to the hollow at its top.
+# JUMP NEED LIFT standing (built elsewhere, global): the bolted pillar can be climbed, to the hollow at its top.
 start C-08 floor
+add LIFT C-07/Slot
 put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 begin
-walk 396
-grab LIFT
-walk 372
-throw up
-until live JUMP NEED LIFT
+expect live JUMP NEED LIFT
 walk 316
 keys jump 6
 keys jump+right 6

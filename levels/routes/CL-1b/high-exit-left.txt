@@ -1,7 +1,7 @@
 # Off the end of the high exit with left held all the way down: sheer walls, and the landing in CL-1a. The exit is reached by the lift, with 2.
 start CL-1b stair
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40

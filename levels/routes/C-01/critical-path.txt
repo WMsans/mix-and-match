@@ -629,7 +629,7 @@ expect near 104 212
 keys right 90
 until ground
 wait 60
-expect object C-14/Stopper 150 232
+expect object C-14/Stopper 144 236
 expect room C-14
 walk 230
 expect near 230 240

@@ -1,7 +1,7 @@
-# The column without LIFT in the sentence: jumps at its face, pressed twice, held in from above the slot, end on the floor.
+# The column with no JUMP NEEDS LIFT standing: jumps at its face, pressed twice, held in from above, end on the floor.
 start C-10 w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

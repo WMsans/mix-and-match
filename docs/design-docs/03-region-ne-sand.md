@@ -46,10 +46,12 @@ NE Sand introduces no bespoke material sub-types, no copy-keyed "bouncing" slots
 
 `x = 10..13, y = 0..4` plus `(8,0)`, `(8,1)`, `(9,0)`, `(9,1)`, `(7,1)`: **25 screens** (16 Main + 9 Side). Screen = **480×270 cells**.
 
-- **Centre touchpoints (synced with `03-region-centre.md` v19):**
+- **Centre touchpoints (synced with `03-region-centre.md` v20):**
    - `C-07 (9,3)` ↔ `NE-01 (10,3)` (Hera crossing; two-way after pushing `C-07`'s E stair-tunnel stopper).
    - `C-08 (9,2)` ← `NE-02 (10,2)` (one-way player return chute W).
-   - `NE-16 (10,4)` → `C-06 (9,4)` (sand trickle foreshadowing; `C-06` runs its own local sand `Spring` under off-screen pause; floor viewing grate into `CL-4c (10,5)`).
+   - `C-08 (9,2)`'s bolted pillar top climbs into `NE-04 (9,1)`'s bottom corner (grated climb peek; NE-04's visible corner rests settled: no falling crates or sand).
+   - `C-10 (7,2)`'s bolted column top climbs into `SL-3c (7,1)`'s bottom corner beside `APEX-1` (grated climb peek; SL-3c's bore dormant and sand settled).
+   - `NE-16 (10,4)` → `C-06 (9,4)` (sand trickle foreshadowing; `C-06` runs its own local sand `Spring` under off-screen pause); `NE-16`'s bottom corner is `CL-4c (10,5)`'s bolted column climb peek (grated; weir and trickle settled, no sand draining into view).
    - `SL-3a (8,1)` floor viewing grate into `C-09 (8,2)`.
 - **Apex touchpoint (synced with `03-region-centre.md` v19):**
    - `SL-3c (7,1)` ↔ `APEX-1 (6,1)` at `y=224..240` under `GRAVITY* IS LEFT` (or zero-G drift), using `LEFT*` carried from `SL-2b`.

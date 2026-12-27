@@ -1,17 +1,17 @@
 # As up-in-west, and C-06's own UP* stands in CL-1b's LIFT crossing, whose DOWN* is out. It would raise LIFT as much there, but Home Puzzle #1 needs
 # it in C-06: one long restart brings both UP* home.
 start C-06 floor
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-07/Lift 56 144
 set C-02/Gate 452 116
 set C-05/Gate 28 134
 set C-11/Gate 48 218
 put C-18/Door C-18/Slot
-put CL-1a/Up CORE-1/Slot
+put CL-1a/Up CL-4c/Slot
 put CL-1b/Two C-01/Slot
 put C-01/One C-03/Slot
-put CL-1b/Down C-13/Slot
+put CL-1b/Down C-01/NotSlot
 put C-06/Up CL-1b/LiftSlot
 begin
 expect gone JUMP IS 1

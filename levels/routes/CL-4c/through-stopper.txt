@@ -1,7 +1,7 @@
 # The drop into C-05 with its stopper still in place, C-02's gate shut and LIFT -1 (piston and C-07's lift down): the player walks W off
 # the floor into the return chute and stands in C-04's hall.
 start CL-4c out
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-02/Gate 452 116
 put CL-1b/Two C-03/Slot

@@ -3,8 +3,6 @@
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_svj2i"]
 [ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="2_lgptg"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ryyit"]
-[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_xll66"]
-[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_7yv8y"]
 
 [node name="C-10" type="Node2D" unique_id=490121389]
 script = ExtResource("1_svj2i")
@@ -14,23 +12,6 @@ screens = Rect2i(7, 2, 1, 1)
 position = Vector2(104, 38)
 size = Vector2i(8, 144)
 bolted = true
-
-[node name="JumpNeeds" parent="." unique_id=1993736127 instance=ExtResource("3_xll66")]
-position = Vector2(80, 182)
-text = &"JUMP"
-anchored = true
-
-[node name="Needs" parent="." unique_id=288933795 instance=ExtResource("3_xll66")]
-position = Vector2(96, 182)
-text = &"NEED"
-anchored = true
-
-[node name="Slot" parent="." unique_id=850389069 instance=ExtResource("4_7yv8y")]
-position = Vector2(112, 182)
-
-[node name="LiftWord" parent="." unique_id=1654840541 instance=ExtResource("3_xll66")]
-position = Vector2(404, 161)
-text = &"LIFT"
 
 [node name="e" parent="." unique_id=1828199251 instance=ExtResource("2_ryyit")]
 position = Vector2(460, 218)

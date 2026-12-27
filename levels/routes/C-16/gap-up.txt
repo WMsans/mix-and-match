@@ -1,7 +1,7 @@
 # JUMP IS UP doesn't clear the gap from C-16's landing to C-15's lip: jumps at the edge and in the fall past it, pressed twice.
 start C-16 passage
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

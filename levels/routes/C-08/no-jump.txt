@@ -1,4 +1,4 @@
-# Without a jump (1 in hand): over the mound, under the sentence to the E end, and back to the shaft.
+# Without a jump (1 in hand): over the mound, past the pillar to the E end, and back to the shaft.
 start C-08 floor
 put C-01/One hands
 put C-04/Down CL-2b/Slot

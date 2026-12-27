@@ -2,7 +2,7 @@
 # it is pulled again from the piston as at the start, LIFT is +1, and up in C-06 and C-07 Home Puzzle #1 works.
 start C-04 crawl
 put C-04/Down CL-3a/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-07/Lift 56 144
 set C-02/Gate 452 116

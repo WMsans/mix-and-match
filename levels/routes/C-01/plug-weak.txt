@@ -1,7 +1,7 @@
 # ROCK IS WEAK (by setup in hand): UP thrown up at the plug fourteen times breaks it, and from the shelf JUMP IS 2 just gets the player through the hole into CL-5a.
 start C-01 e
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40

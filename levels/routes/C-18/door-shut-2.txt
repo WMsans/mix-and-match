@@ -1,14 +1,14 @@
 # Gate: the same with JUMP IS 2, by setup: it peaks far below the door's top.
 start C-18 drop
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116
 set C-05/Gate 28 106
 set C-11/Gate 48 218
-put C-01/One C-08/Slot
+put C-01/One C-07/Slot
 put CL-1b/Two C-01/Slot
 begin
 expect live JUMP IS 2

@@ -2,7 +2,7 @@
 # the slab can't be reached, and the E bank walks back out of the bowl.
 start C-10 w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

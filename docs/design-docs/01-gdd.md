@@ -28,8 +28,9 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 3. **The world remembers.** Matter persists. What you flood stays flooded until you change it.
 4. **Knowledge is the only upgrade.** The player character never gains anything. The rules
    change; you understand more.
-5. **Words everywhere, and they multiply.** Every room holds at least one complete sentence,
-   and every new word combines with every old one.
+5. **Words everywhere, and they multiply.** Every puzzle room holds at least one complete
+   sentence (a handful of pure connector or foreshadowing rooms hold only an open frame, or
+   none, and lean on a global rule), and every new word combines with every old one.
 6. **Readable chaos.** The simulation is lively, but every puzzle-relevant state is readable
    at a glance and nothing punishes a mis-step.
 

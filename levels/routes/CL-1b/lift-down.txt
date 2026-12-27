@@ -1,7 +1,7 @@
 # C-04's DOWN is home again, so LIFT is -1 with UP* home and UP* going home can't raise the lift:
 # DOWN* is pulled out of the crossing over the stairs' ledge first (+2), and then it does. The puzzle as in solve otherwise.
 start CL-1a w
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-07/Lift 56 -40
 set C-02/Gate 452 116

@@ -95,13 +95,23 @@ rooms have an ordinary path, and the ground where the corner will go holds no wo
 | S | `C-17` → `C-18` | `S-14`, then `S-15` |
 | NW | `C-15`, out through its west edge and back | `NW-16` |
 | NE | `C-08` → `C-09` | `NE-04`, then `SL-3a` |
-| NE | the top of `CL-4c`'s pillar | `NE-16` (reached by the climb, so rule 5 doesn't apply) |
+| NE | the top of `C-08`'s bolted pillar | `NE-04` (reached by the climb, so rule 5 doesn't apply; grated) |
+| NE | the top of `C-10`'s bolted column | `SL-3c` (reached by the climb, so rule 5 doesn't apply; grated) |
+| NE | the top of `CL-4c`'s pillar | `NE-16` (reached by the climb, so rule 5 doesn't apply; grated) |
 
 NW is not between `C-12` and `C-13`: a jump-free path there would reach the drop into NW without
 `JUMP IS 2`.
 
-These replace the cross-region viewing grates of `C-09`, `C-13` and `CL-4c`. `C-08`'s and
-`C-13`'s bolted pillars stay as climbing practice without their views. `C-11`'s Apex skylight stays as light only.
+These replace the cross-region viewing grates of `C-09`, `C-13` and `CL-4c`. `C-08`, `C-10` and
+`CL-4c` keep their bolted lifts as **climb peeks**: `JUMP NEEDS LIFT` is global, so one discovery
+(`C-18`'s `JUMP NEEDS DOOR`, the first `JUMP NEEDS _` sentence built) turns every bolted `LIFT`
+column into a climb, and their tops look into `NE-04`, `SL-3c` and `NE-16` (grate the mouth so a
+carried word can't be thrown early; each future corner must rest stable because entering it wakes
+that room's simulation). `C-13`'s bolted lift and `CORE-1`'s bolted door are cut; they only
+repeated the climb lesson. All `JUMP NEEDS _` frames in `C-08`, `C-10`, `C-13` and `CORE-1` are
+removed (pure connector/foreshadowing rooms may hold no local sentence); `C-07` keeps an empty
+frame for NW's `WATER`, `C-18` holds `DOOR`, and `CL-4c` keeps the one extra `LIFT` frame.
+`C-11`'s Apex skylight stays as light only.
 NW, NE and S get corners inside their own rings by the same rules.
 
 ## Build order

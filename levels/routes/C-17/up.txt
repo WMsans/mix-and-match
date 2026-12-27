@@ -2,14 +2,14 @@
 # the W ledges to the lip and C-16's floor.
 start C-17 basin
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
 set C-02/Gate 452 116
 set C-05/Gate 28 106
 put C-11/Down C-11/Slot
 set C-11/Gate 48 218
-put C-17/Down C-13/Slot
+put C-17/Down CL-4c/Slot
 put C-16/Up C-17/Slot
 begin
 expect live JUMP IS UP

@@ -1,7 +1,7 @@
 # Gate: the same with JUMP IS UP (C-16's UP stands), also from the pit's floor.
 start CL-4a w
 put C-04/Down CL-2b/Slot
-put C-02/Down C-08/Slot
+put C-02/Down C-07/Slot
 put C-11/Down C-11/Slot
 set C-04/Piston 214 -4
 set C-07/Lift 56 -40
