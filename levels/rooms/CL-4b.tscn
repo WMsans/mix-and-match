@@ -34,11 +34,11 @@ position = Vector2(46, 104)
 text = &"1"
 
 [node name="Grate1" parent="." unique_id=784208175 instance=ExtResource("5_42x8i")]
-position = Vector2(136, 122)
-size = Vector2i(86, 2)
+position = Vector2(132, 122)
+size = Vector2i(90, 2)
 drop = true
 
 [node name="Grate2" parent="." unique_id=1790633478 instance=ExtResource("5_42x8i")]
 position = Vector2(270, 122)
-size = Vector2i(106, 2)
+size = Vector2i(109, 2)
 drop = true

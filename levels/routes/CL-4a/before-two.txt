@@ -1,5 +1,6 @@
-# Gate: without the 2 nothing gets to the first 1. JUMP IS 1 with COYOTE 1: a run, and a jump at the lip's edge, in the
-# air-walk, at its last ticks, and in the fall past the one-way grate.
+# Gate: without the 2 nothing gets to the first 1. JUMP IS 1 with COYOTE 1, empty hands, standing: a run, and a jump at the lip's edge, in the
+# air-walk, at its last ticks, and in the fall past the one-way grate. Throws: thrown-back, thrown-late;
+# ducked: ducked-gap-one.
 start CL-4a w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

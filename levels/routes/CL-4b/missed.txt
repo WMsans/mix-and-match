@@ -44,11 +44,13 @@ until ground
 expect near 72 120 12
 keys right 78
 walk 262
+keys right 14
+wait 45
 throw right
-wait 60
-keys right 30
 until ground
+wait 100
 shot epit
+walk 366
 grab 1
 walk 290
 walk 72

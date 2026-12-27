@@ -1,0 +1,154 @@
+# Gate: from the pillar over the last gap (109) with COYOTE 4: a word thrown back or up on the run at the edge, with a jump at the
+# end of the air-walk or early in the fall, and without one.
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+add SAND hands
+begin
+expect hands SAND
+never area CL-4b 383 0 97 120
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 15
+keys left+grab 1
+keys right 39
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 19
+keys left+grab 1
+keys right 35
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 24
+keys left+grab 1
+keys right 29
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 22
+keys up+grab 1
+keys right 32
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 17
+keys left+up+grab 1
+keys right 38
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 16
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 8
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 13
+keys right+up+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80
+restart
+expect hands SAND
+walk 34
+jump 72
+walk 74
+keys right 78
+until ground
+walk 246
+keys right 52
+keys left+grab 1
+keys right 8
+keys right+jump 24
+keys right 60
+until ground
+expect hands empty
+expect near 380 267 80

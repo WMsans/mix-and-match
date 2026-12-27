@@ -1,0 +1,122 @@
+# Gate: the second gap (90) with COYOTE 3: a word thrown back or up on the run at the lip, with a jump at the end of the air-walk,
+# and without one.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+add SAND hands
+begin
+expect hands SAND
+never area CL-4a 368 0 112 84
+never room CL-4b
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 15
+keys left+grab 1
+keys right 29
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 19
+keys left+grab 1
+keys right 25
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 24
+keys left+grab 1
+keys right 19
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 22
+keys up+grab 1
+keys right 22
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 17
+keys left+up+grab 1
+keys right 28
+keys right+jump 16
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 16
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 8
+keys left+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56
+restart
+expect hands SAND
+walk 40
+keys right 72
+until ground
+walk 250
+keys right 13
+keys right+up+grab 1
+keys right 60
+until ground
+expect hands empty
+expect near 395 232 56

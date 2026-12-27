@@ -1,5 +1,5 @@
-# The trial from C-04's crawlway with 2 in C-03 (COYOTE 3): runs over C-04's 60, the first hole and gap of 64, takes 1 off its
-# shelf, puts it in the slot (COYOTE 4) and runs over the second hole and gap of 86 into CL-4b.
+# The trial from C-04's crawlway with 2 in C-03 (COYOTE 3): runs over C-04's 60, the first hole and gap of 69, takes 1 off its
+# shelf, puts it in the slot (COYOTE 4) and runs over the second hole and gap of 90 into CL-4b.
 start C-04 crawl
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

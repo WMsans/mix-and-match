@@ -1,0 +1,37 @@
+# Weightless from CORE-1 into CL-1b: GRAVITY IS DOWN, in hand by setup (IS and DOWN are added words), is laid on CORE-1's floor. On a
+# hop W the player pulls GRAVITY* out of it, throws it back E and drifts on into CL-1b without it. The held restart sends it home
+# from there.
+start CORE-1 w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put CORE-2/Gravity hands
+add IS hands
+add DOWN hands
+begin
+expect live GRAVITY IS DOWN
+walk 40
+setdown
+wait 40
+expect live GRAVITY IS DOWN
+keys left+jump 3
+keys left+down+grab 2
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+wait 4
+throw right
+until room CL-1b
+expect hands empty
+wait 100
+expect room CL-1b
+expect gone GRAVITY IS DOWN
+restart long
+until live GRAVITY IS DOWN
+until ground
+expect home CORE-2/Gravity
+expect room CL-1b

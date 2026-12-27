@@ -1,0 +1,68 @@
+# Gate: the first gap (90) with COYOTE 3, ducked on the last cells of the lip, with a jump at the end of the air-walk. Under a level roof a ducked
+# player has 7 cells over them and gets across; here they rise into the pockets of the roof and stop at the next tooth.
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-08/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+begin
+never area CL-4b 226 0 254 120
+walk 34
+jump 72
+walk 108
+keys right 13
+keys right+down 16
+keys right 14
+keys right+jump 15
+keys right 60
+until ground
+expect near 230 267 100
+restart
+walk 34
+jump 72
+walk 108
+keys right 13
+keys right+down 16
+keys right 15
+keys right+jump 15
+keys right 60
+until ground
+expect near 230 267 100
+restart
+walk 34
+jump 72
+walk 108
+keys right 12
+keys right+down 24
+keys right 6
+keys right+jump 15
+keys right 60
+until ground
+expect near 230 267 100
+restart
+walk 34
+jump 72
+walk 108
+keys right 14
+keys right+down 30
+keys right+jump 15
+keys right 60
+until ground
+expect near 230 267 100
+restart
+walk 34
+jump 72
+walk 108
+keys right 13
+keys right+down 4
+keys right 26
+keys right+jump 15
+keys right 60
+until ground
+expect near 230 267 100

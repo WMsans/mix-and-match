@@ -123,9 +123,12 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - A player who falls into deep water at a run bobs up about 45 cells above it, without a jump.
 - `COYOTE IS n` crosses a level gap of about `20n + 8` cells between sheer edges; a sloped far side catches the player sooner.
   A jump that wasn't used still goes off in the air: at the end of the air-walk it adds about 10 cells under a 17-high roof, and in the
-  fall past the edge about 60. So lay a `drop` grate 2 cells under the floor over the whole gap (the fall goes through, the jump stops
-  at it), and make the gap wider than one count less reaches with such a jump: 64, 86 and 106 hold for 3, 4 and 5 (`CL-4a`, `CL-4b`).
-  A word thrown back on the run adds about 4 more: with the late jump one count less reaches 67, 86 and 107.
+  fall past the edge about 60. So lay a `drop` grate exactly 2 cells under the floor over the whole gap: the fall goes through, the
+  jump stops at it. One cell under, the player can stand on it.
+  Width alone doesn't hold: with 3, a word thrown back at the lip plus the late jump reaches 86, and ducking on the lip's last cells
+  plus the late jump 98, while a plain run with 4 ends at 91. Take the jump away with the roof: teeth 4 wide every 16 cells, 16 over
+  the floor, pockets 9 to 19 deep between them, the last tooth right before the far bank. A run passes under them, a jump goes up into a pocket.
+  So built, gaps of 69, 90 and 109 let 3, 4 and 5 over (`CL-4a`, `CL-4b`; the `thrown-*` and `ducked-*` routes try one count less).
   The walls under the grate lean away, so that no word rests on them, and the pit is 145 deep or more against a pile of 8.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
 - A sideways throw carries a word about 125 cells.
@@ -161,6 +164,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   through: an entrance that is itself in solid matter puts a respawning player in the nearest free place up to 64 above it,
   whatever is between, so keep entrances out of water and sand that can turn solid under a thin roof.
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.
+- A slot in the air only snaps a word that passes close by: thrown sideways, from a few cells. Put its far side flush with a wall, and a
+  word thrown at the wall stops in it from up to 45 cells away (`C-15`, thrown right).
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile
   and doesn't prevent one); a chimney 14 wide (the player fits, a word doesn't); a one-way `drop` grate across the gap or over a

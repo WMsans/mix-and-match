@@ -1,4 +1,4 @@
-# Out of both pits with JUMP IS 1: under the lip, up the shelves behind it, W of the first gap and on to the island.
+# Out of both pits with JUMP IS 1 (with JUMP IS UP the way out is a restart): under the lip, up the shelves behind it, W of the first gap and on to the island.
 start CL-4a w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

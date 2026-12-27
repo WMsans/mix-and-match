@@ -1,4 +1,5 @@
-# Gate: from the pillar COYOTE 4 doesn't cross the 106, run or jumped late, with the second 1 in hand.
+# Gate: from the pillar COYOTE 4 doesn't cross the 109, run or jumped late, with the second 1 in hand all the time.
+# Let go of on the way: thrown-gap-four; ducked: ducked-gap-four.
 start CL-4b w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot

@@ -21,13 +21,14 @@ until ground
 grab 1
 walk 206
 until ground
-walk 143
-throw left
-wait 60
+walk 146
 keys left 14
+wait 30
+throw left
 until ground
+wait 100
 shot pit1
-walk left
+walk 96
 grab 1
 walk 14
 keys jump 12
@@ -52,12 +53,14 @@ expect near 14 84 12
 expect hands 1
 keys right 72
 until ground
-walk 256
+walk 264
+keys right 14
+wait 45
 throw right
-wait 60
-keys right 30
 until ground
+wait 100
 shot pit2
+walk 366
 grab 1
 walk 208
 keys jump 12

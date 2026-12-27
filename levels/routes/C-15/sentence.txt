@@ -1,4 +1,4 @@
-# LIFT* out of LIFT IS _ in the grotto and back in.
+# LIFT* out of LIFT IS _ in the grotto, and back in by a throw at the wall from 30 cells off.
 start C-15 top
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -17,7 +17,7 @@ walk 440
 expect near 440 226 6
 grab LIFT
 until gone LIFT IS LIFT
-walk 444
+walk 418
 throw right
 until live LIFT IS LIFT
 walk 280

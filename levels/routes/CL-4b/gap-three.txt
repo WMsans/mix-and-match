@@ -1,4 +1,5 @@
-# Gate: COYOTE 3 doesn't reach the pillar over the first gap (86), run or jumped late.
+# Gate: COYOTE 3 doesn't reach the pillar over the first gap (90), run or jumped late, standing and with empty hands.
+# With a throw: thrown-gap-three; ducked: ducked-gap-three.
 start CL-4b w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -50,6 +51,15 @@ walk 34
 jump 72
 walk 74
 keys right 64
+keys right+jump 20
+keys right 40
+until ground
+expect near 230 267 90
+restart
+walk 34
+jump 72
+walk 74
+keys right 66
 keys right+jump 20
 keys right 40
 until ground

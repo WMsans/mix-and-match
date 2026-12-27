@@ -1,5 +1,5 @@
-# With 1 in CL-4a's slot (COYOTE 4): takes the second 1, runs over the hole and the gap of 86 on to the pillar, throws 1 up the
-# chimney into the slot (COYOTE 5), runs over the 106, climbs to the bridge and goes back W over CL-4a into CL-4c.
+# With 1 in CL-4a's slot (COYOTE 4): takes the second 1, runs over the hole and the gap of 90 on to the pillar, throws 1 up the
+# chimney into the slot (COYOTE 5), runs over the 109, climbs to the bridge and goes back W over CL-4a into CL-4c.
 start CL-4b w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
