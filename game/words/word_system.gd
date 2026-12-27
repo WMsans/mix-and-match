@@ -204,13 +204,13 @@ func _snap_pass() -> void:
 				_fly(t, get_physics_process_delta_time())
 		if t is Word and t.flight > 0.0:
 			t.flight = maxf(t.flight - get_physics_process_delta_time(), 0.0)
-			t.rested = t.rested + 1 if group_of(t).keys().any(_rests) else 0
+			t.rested = t.rested + 1 if group_of(t).keys().any(rests) else 0
 			if t.rested >= rest_ticks:
 				t.flight = 0.0
 
 
 ## The tile is slow, lies on something (also one that moves, as a lift, but not only on words in flight) or is afloat.
-func _rests(t: Node2D) -> bool:
+func rests(t: Node2D) -> bool:
 	if t is FixedWord or t.linear_velocity.length() < thrown_speed:
 		return true
 	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head

@@ -98,6 +98,7 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		for w in back:
 			if not w.carried:
 				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
+				p_words.start_flight(w)
 	player.respawn(respawn)
 
 

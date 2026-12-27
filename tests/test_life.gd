@@ -818,6 +818,7 @@ func test_weightless_long_hold_takes_gravity_out_of_a_loose_group() -> bool:
 	var loose_is: Array = words.tiles().filter(func(t: Node2D) -> bool: return t is Word and t.text == &"IS")
 	var rest: Array = [S._word(main, &"WATER", &"A"), loose_is[0], loose_is[1], S._word(main, &"UP", &"A")]
 	await _float_in(main, &"A")
+	_move(main, S._word(main, &"UP", &"B"), Vector2(140, 40))  # B's own word hangs, solid, where the piece goes
 	var places := [Vector2(136, 14), Vector2(152, 14), Vector2(168, 30), Vector2(184, 30)]
 	for i in 4:
 		_move(main, rest[i], places[i])

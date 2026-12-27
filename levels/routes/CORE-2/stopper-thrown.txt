@@ -1,0 +1,42 @@
+# A word thrown W at the stopper from CL-2b doesn't shove it out from this side. JUMP IS 2 gets the player up to it with a
+# word in hand; then they step over the edge and back, and at last walk W, jumping.
+start CL-2b floor
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+add SAND hands
+begin
+never area CORE-2 0 0 456 270
+expect live JUMP IS 2
+walk 160
+keys jump 12
+keys left 14
+until ground
+leap 134 58
+until ground
+walk 9
+expect hands SAND
+throw left
+wait 90
+keys left 25
+keys right 12
+wait 90
+keys left 25
+keys right 12
+wait 90
+keys left 25
+keys right 12
+wait 90
+keys left 25
+keys right 12
+wait 90
+keys left 25
+keys right 12
+wait 50
+keys left 40
+keys left+jump 15
+keys left 100
+expect object CORE-2/Stopper 456 181
+# it stayed on this side, in the way
+grab SAND
+walk left
+expect near 480 201 4

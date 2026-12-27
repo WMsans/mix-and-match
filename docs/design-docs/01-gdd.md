@@ -249,7 +249,8 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   14×12 grid.
 - **Matter persists.** Nothing resets when you leave a room.
 - **No off-screen catch-up.** Areas away from the player pause exactly as they are, but a word
-  the player let go of lands first: hanging in the air it would be ground there. When
+  in the air lands first: hanging there it would be ground. What still moves meets the paused
+  words and crates as if they were rock: it can't shove a stopper next door. When
   the player comes near they resume from that state, and any rule changed meanwhile takes
   effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
   always instant and global, even while off-screen rooms pause simulation **(proposal)**.

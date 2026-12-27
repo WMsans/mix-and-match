@@ -108,6 +108,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
 - `BLINK` goes 48 cells through at most 16 of matter and crates, on the line through the player's centre, and never lands in a
   crate. So a stopper that must hold against it is 20 thick, and leaves no gap over it that the centre fits through.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
+  Stand it 4 or more in from the room's edge: then nothing moves it from the next room, a thrown word neither.
 - A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
   the very lip it falls from, and let it fall into the open, where lying on a word shuts nothing. A seat or a pit it must fit
   jams.
@@ -133,7 +134,7 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
-  itself, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.
+  itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.
   So a roof needs no extra thickness against it. `C-16` and `C-17` are still shaped around the old bug. One case still goes
   through: an entrance that is itself in solid matter puts a respawning player in the nearest free place up to 64 above it,
   whatever is between, so keep entrances out of water and sand that can turn solid under a thin roof.

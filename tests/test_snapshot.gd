@@ -191,6 +191,7 @@ func test_restart_carried_piece_missing_middle() -> bool:
 	var other: Word = piece[2] if in_hand and player.carried[0] == piece[0] else piece[0]
 	var ok := (_expect(in_hand, true, "one of LIFT and UP in hand: %s" % [player.carried])
 		and _expect(other.is_inside_tree() and not other.carried, true, "the other set down")
+		and _expect(other.flight > 0.0, true, "no ground while it falls")
 		and _expect(other.global_position.distance_to(Vector2(184, FLOOR - 24)) < 34.0, true, "by the respawn point: %s" % other.global_position)
 		and _expect(piece[1].global_position, Vector2(60, 20), "IS left where it is"))
 	await _frames(5)
