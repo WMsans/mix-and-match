@@ -296,6 +296,7 @@ func set_rules(table: RuleTable) -> void:
 ## Stands at `feet` at rest, nothing in progress; whatever `carried` holds is drawn in hand.
 func respawn(feet: Vector2) -> void:
 	teleport(feet - Vector2(0, 8))
+	forget_place()
 	velocity = Vector2.ZERO
 	_set_state(State.NORMAL)
 	_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO; _leaves = []

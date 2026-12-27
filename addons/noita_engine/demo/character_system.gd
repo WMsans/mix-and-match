@@ -263,62 +263,43 @@ func _on_bodies_stepped() -> void:
 	var liquids: PackedInt32Array = scanned.liquid
 	var materials: PackedStringArray = scanned.liquid_material
 
-	# 5. Unstick. A box overlapping solid cells (painted over, or shoved in) rises 1..64
-	#    cells away from its floor; failing that it moves 1..32 cells to either side, but only
-	#    where no solid cell lies between it and the spot (it slides out of the cells it is in,
-	#    never through a wall). Rare, so the long candidate lists are affordable, and they all go
-	#    in one query per direction.
+	# 5. Unstick. A box overlapping solid cells (matter turned solid around it, or it was shoved in) goes to the
+	#    nearest free spot of its last clear place's ways out (see 9): that place itself, then away from the floor,
+	#    then to either side. Those ways were open then, so it never passes through a wall. With no spot free it
+	#    stays put: every sweep out of solid cells is blocked, until they go or something places it elsewhere.
 	var buried := PackedInt32Array()
 	for i: int in count:
 		if solids[i] > 0:
 			buried.append(i)
 	if not buried.is_empty():
+		var spots := PackedVector2Array()
+		var spot_sizes := PackedVector2Array()
+		var spot_owner := PackedInt32Array()
+		for i: int in buried:
+			var character := _characters[i]
+			var from := character._clear_at
+			var ends := character._ways_out
+			if from == Vector2.INF:  # placed in solid cells: no earlier place, so the nearest free one above it
+				from = pos[i]
+				ends = PackedVector2Array([pos[i] - Vector2(character._frame) * UNSTICK_UP])
+			for ways: PackedVector2Array in [ends.slice(0, 1), ends.slice(1)]:
+				for k: int in UNSTICK_UP + 1:
+					for end: Vector2 in ways:
+						if k <= roundi(from.distance_to(end)):
+							spots.append(from + from.direction_to(end) * k)
+							spot_sizes.append(sizes[i])
+							spot_owner.append(i)
+		var spot_blocked: PackedByteArray = _world.probe_boxes(spots, spot_sizes, SOLID)
 		var freed := {}
-		var ups := PackedVector2Array()
-		var up_sizes := PackedVector2Array()
-		var up_owner := PackedInt32Array()
-		for i: int in buried:
-			var up := -Vector2(_characters[i]._frame)
-			for k: int in range(1, UNSTICK_UP + 1):
-				ups.append(pos[i] + up * k)
-				up_sizes.append(sizes[i])
-				up_owner.append(i)
-		var up_blocked: PackedByteArray = _world.probe_boxes(ups, up_sizes, SOLID)
-		for c: int in up_blocked.size():
-			var i := up_owner[c]
-			if up_blocked[c] != 0 or freed.has(i):
+		for c: int in spots.size():
+			var i := spot_owner[c]
+			if spot_blocked[c] != 0 or freed.has(i):
 				continue
-			pos[i] = ups[c]
+			pos[i] = spots[c]
 			freed[i] = true
-		var sideways := PackedInt32Array()
-		for i: int in buried:
-			if not freed.has(i):
-				sideways.append(i)
-		if not sideways.is_empty():
-			var across := PackedVector2Array()
-			var across_sizes := PackedVector2Array()
-			var across_owner := PackedInt32Array()
-			for i: int in sideways:
-				var side := _across(_characters[i]._frame)
-				var length := sizes[i].dot(side)  # the box's extent along the move
-				var width := sizes[i] - side * length
-				for k: int in range(1, UNSTICK_SIDE + 1):
-					for dir: int in [-1, 1]:
-						# the spot, then the gap between the box and it (the spot again when they touch)
-						across.append(pos[i] + side * dir * k)
-						across_sizes.append(sizes[i])
-						across.append(pos[i] + side * dir * k * 0.5 if k > length else pos[i] + side * dir * k)
-						across_sizes.append(width + side * (k - length) if k > length else sizes[i])
-						across_owner.append(i)
-			var across_blocked: PackedByteArray = _world.probe_boxes(across, across_sizes, SOLID)
-			for c: int in across_owner.size():
-				var i := across_owner[c]
-				if across_blocked[2 * c] != 0 or across_blocked[2 * c + 1] != 0 or freed.has(i):
-					continue
-				pos[i] = across[2 * c]
-				freed[i] = true
 		if not freed.is_empty():
 			scanned = _world.scan_boxes(pos, sizes)  # measure again where they ended up
+			solids = scanned.solid
 			powders = scanned.powder
 			liquids = scanned.liquid
 			materials = scanned.liquid_material
@@ -362,6 +343,18 @@ func _on_bodies_stepped() -> void:
 		# floor row and the unstick below lifts it a whole cell next tick.
 		if pos[i].x != cur[i].x or pos[i].y != cur[i].y:
 			character.teleport(pos[i])
+		elif character.air_walking:
+			# `cur` was levelled, so the body is not there but where the solver moved it, unswept. If cells are in
+			# that way it goes to `pos`, or if it isn't sagging but jumping, up to them: a jump from a stand would
+			# leave its head up to 5 cells inside a low roof.
+			var from := character.get_previous_position()
+			var to := character.get_body_position()
+			var way: Dictionary = _world.sweep_boxes([from], [to], [sizes[i]], BLOCKS)
+			if way.stopped[0] != 0:
+				var jumping := (to - from).dot(Vector2(character._frame)) < -0.5
+				character.teleport(way.position[0] if jumping else pos[i])
+				if jumping:
+					sides[i] = way.sides[0]
 		var frame := character._frame
 		var local := local_sides(sides[i], frame)
 		var body := local_sides(contacts[i], frame) if i < contacts.size() else 0
@@ -385,4 +378,29 @@ func _on_bodies_stepped() -> void:
 		var cells: float = sizes[i].x * sizes[i].y
 		character._submerged = float(liquids[i]) / cells if cells > 0.0 else 0.0
 		character._liquid = StringName(materials[i])
+
+	# 9. The ways out for step 5, while they can be seen: how far each clear box could go away from its floor and to
+	#    either side with no solid cell or grate in the way. Only its leading row or column is swept: the rest follows.
+	var way_from := PackedVector2Array()
+	var way_to := PackedVector2Array()
+	var way_sizes := PackedVector2Array()
+	var way_owner := PackedInt32Array()
+	for i: int in count:
+		if solids[i] > 0:
+			continue
+		_characters[i]._clear_at = pos[i]
+		_characters[i]._ways_out.clear()
+		var up := -Vector2(_characters[i]._frame)
+		var side := _across(_characters[i]._frame)
+		for way: Vector2 in [up * UNSTICK_UP, -side * UNSTICK_SIDE, side * UNSTICK_SIDE]:
+			var axis := way.normalized().abs()
+			var lead := pos[i] + way.normalized() * (sizes[i].dot(axis) - 1.0) / 2.0
+			way_from.append(lead)
+			way_to.append(lead + way)
+			way_sizes.append(sizes[i] - axis * (sizes[i].dot(axis) - 1.0))
+			way_owner.append(i)
+	if not way_from.is_empty():
+		var ends: PackedVector2Array = _world.sweep_boxes(way_from, way_to, way_sizes, SOLID).position
+		for w: int in ends.size():
+			_characters[way_owner[w]]._ways_out.append(pos[way_owner[w]] + ends[w] - way_from[w])
 	last_tick_usec = Time.get_ticks_usec() - start

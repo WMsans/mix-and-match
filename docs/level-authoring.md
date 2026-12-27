@@ -123,10 +123,12 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
   on the E side, the room's only entrance in it. `C-16` and `C-17` share one guard: the hole and ramp between them can't be climbed
   W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
-- **Lifted through rock.** A player on a loose word who jumps under a low roof can end up inside the rock, and the
-  engine then puts them in the nearest free place up to 64 cells higher, through any rock between. So behind a gate leave no free
-  place within 64 cells above a roof that can be reached off a word, or keep that roof less than 32 above the floor, too low to
-  stand on a word there (`C-16`: 22 under its tunnel).
+- **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
+  covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
+  itself, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.
+  So a roof needs no extra thickness against it. `C-16` and `C-17` are still shaped around the old bug. One case still goes
+  through: an entrance that is itself in solid matter puts a respawning player in the nearest free place up to 64 above it,
+  whatever is between, so keep entrances out of water and sand that can turn solid under a thin roof.
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - What holds a gate: water at least 48 deep right up to a sheer edge, no bank (it takes a pile's bottom words, so it slows a pile
