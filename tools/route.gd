@@ -29,7 +29,7 @@ Checks:
   expect word <room>/<word> <x> <y> [distance]           (a loose word's centre, in cells of the player's room)
   expect live|gone <SENTENCE>    expect slot <room>/<word> <room>/<slot>    expect home <room>/<word>
   expect hands <WORD ...>|empty    expect object <room>/<node> <x> <y>
-  expect cell <x> <y> <material>    expect deaths <n>
+  expect cell <x> <y> <material>    expect lit|dark <room>/<beacon>    expect deaths <n>
   never room <room>    never area <room> <x> <y> <w> <h>   (from here to the end)
 Picture:
   shot <name>
@@ -64,7 +64,7 @@ const FORMS := {
 	"until": ["ground", "live <SENTENCE>", "gone <SENTENCE>", "room <room>", "home <path>", "still <path>"],
 	"expect": ["room <room>", "near <x> <y>", "near <x> <y> <distance>", "live <SENTENCE>", "gone <SENTENCE>",
 		"slot <path> <path>", "home <path>", "word <path> <x> <y>", "word <path> <x> <y> <distance>",
-		"hands empty", "hands <WORDS>", "object <path> <x> <y>", "cell <x> <y> <material>",
+		"hands empty", "hands <WORDS>", "object <path> <x> <y>", "lit <path>", "dark <path>", "cell <x> <y> <material>",
 		"deaths <n>"],
 	"never": ["room <room>", "area <room> <x> <y> <w> <h>"],
 	"shot": ["<name>"],

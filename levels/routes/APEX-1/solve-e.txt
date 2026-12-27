@@ -1,0 +1,132 @@
+# The mirror: in from the NE under GRAVITY IS LEFT, up the W island's steps to the boulder, UP for LEFT, up the chimney,
+# LEFT for UP in the niche: the fluid pours W and the beacon lights.
+# Setup: GRAVITY and IS come from the Core, LEFT from a region that isn't built; they lie as a column where they would land.
+# A restart after that gives GRAVITY IS UP back in hand, and the beacon stays lit.
+start APEX-1 e
+add LEFT C-09/Slot
+put CORE-2/Gravity 17 168
+put CL-2b/Is 17 184
+put APEX-1/Added1 17 200
+begin
+wait 60
+keys up 8
+wait 20
+grab
+wait 5
+keys up 60
+wait 10
+keys jump 14
+keys jump+down 5
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump+up 14
+keys up 8
+wait 30
+keys jump 6
+keys jump+up 14
+keys up 13
+wait 20
+keys down 1
+keys left+grab 2
+wait 30
+keys down 12
+wait 10
+keys left+grab 2
+wait 5
+throw up
+wait 30
+grab UP
+wait 5
+throw up-left
+wait 5
+wait 20
+wait 60
+wait 60
+keys jump+right 6
+keys right 24
+wait 30
+grab LEFT
+walk 264
+keys jump+left 11
+keys up+grab 2
+keys right 30
+wait 60
+walk 268
+keys left 4
+keys jump+left 24
+keys left 12
+walk 199
+wait 10
+grab
+wait 5
+keys right 14
+wait 120
+walk 222
+wait 10
+keys jump+left 14
+wait 20
+walk 196
+wait 5
+keys left 1
+keys up+grab 2
+wait 30
+walk 230
+wait 15
+grab LEFT
+wait 10
+walk 222
+wait 10
+keys jump+left 14
+wait 20
+walk 200
+keys jump+left 12
+wait 30
+walk 176
+wait 5
+keys left 1
+keys up+grab 2
+wait 20
+walk 182
+wait 10
+keys up+grab 2
+wait 5
+throw right
+wait 5
+wait 15
+grab LEFT
+wait 5
+throw up
+wait 5
+wait 60
+wait 200
+
+expect live GRAVITY IS LEFT
+expect room APEX-2
+expect lit APEX-2/Beacon
+expect deaths 0
+restart
+wait 60
+expect hands GRAVITY IS UP
+expect live GRAVITY IS UP
+expect lit APEX-2/Beacon
+expect deaths 0

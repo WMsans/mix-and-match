@@ -2,10 +2,46 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_lqxoe"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_pkise"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_a0bja"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_i1imc"]
+[ext_resource type="PackedScene" path="res://game/objects/beacon/beacon.tscn" id="5_u4poa"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="6_toowk"]
 
 [node name="APEX-2" type="Node2D" unique_id=1109756700]
 script = ExtResource("1_lqxoe")
 screens = Rect2i(6, 0, 1, 1)
 
 [node name="in" parent="." unique_id=1221097518 instance=ExtResource("2_pkise")]
-position = Vector2(240, 216)
+position = Vector2(276, 262)
+
+[node name="Jump" parent="." unique_id=1310305079 instance=ExtResource("3_a0bja")]
+position = Vector2(258, 227)
+text = &"JUMP"
+anchored = true
+
+[node name="Is" parent="." unique_id=1131341522 instance=ExtResource("3_a0bja")]
+position = Vector2(274, 227)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=181326015 instance=ExtResource("4_i1imc")]
+position = Vector2(290, 227)
+
+[node name="Down" parent="." unique_id=2048551829 instance=ExtResource("3_a0bja")]
+position = Vector2(112, 224)
+text = &"DOWN"
+
+[node name="Beacon" parent="." unique_id=2027036070 instance=ExtResource("5_u4poa")]
+position = Vector2(240, 90)
+bowls = Array[Rect2i]([Rect2i(28, 60, 52, 64), Rect2i(400, 60, 52, 64)])
+enough = 1000
+color = Color(0.3, 0.27, 0.2, 1)
+radius = 60.0
+
+[node name="Glow" parent="." unique_id=1359087452 instance=ExtResource("6_toowk")]
+position = Vector2(240, 210)
+color = Color(0.6, 0.5, 0.35, 1)
+radius = 130.0
+
+[node name="Niche" parent="." unique_id=1289100963 instance=ExtResource("4_i1imc")]
+position = Vector2(174, 169)

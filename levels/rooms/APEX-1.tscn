@@ -2,10 +2,46 @@
 
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_80xwr"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_y50ov"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_7lm7c"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_ehw0c"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="5_ba8sg"]
 
 [node name="APEX-1" type="Node2D" unique_id=1475218220]
 script = ExtResource("1_80xwr")
 screens = Rect2i(6, 1, 1, 1)
 
-[node name="in" parent="." unique_id=2131236332 instance=ExtResource("2_y50ov")]
-position = Vector2(240, 216)
+[node name="w" parent="." unique_id=2131236332 instance=ExtResource("2_y50ov")]
+position = Vector2(18, 104)
+
+[node name="e" parent="." unique_id=1335735702 instance=ExtResource("2_y50ov")]
+position = Vector2(462, 240)
+
+[node name="skylight" parent="." unique_id=1260446907 instance=ExtResource("2_y50ov")]
+position = Vector2(240, 246)
+
+[node name="Jump" parent="." unique_id=392384073 instance=ExtResource("3_7lm7c")]
+position = Vector2(94, 249)
+text = &"JUMP"
+anchored = true
+
+[node name="Is" parent="." unique_id=1650537622 instance=ExtResource("3_7lm7c")]
+position = Vector2(110, 249)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=1890781636 instance=ExtResource("4_ehw0c")]
+position = Vector2(126, 249)
+
+[node name="Up" parent="." unique_id=1238846762 instance=ExtResource("3_7lm7c")]
+position = Vector2(231, 146)
+text = &"UP"
+
+[node name="Shaft" parent="." unique_id=867078912 instance=ExtResource("5_ba8sg")]
+position = Vector2(240, 60)
+color = Color(0.6, 0.54, 0.42, 1)
+radius = 120.0
+
+[node name="Skylight" parent="." unique_id=419011202 instance=ExtResource("5_ba8sg")]
+position = Vector2(240, 236)
+color = Color(0.2, 0.24, 0.3, 1)
+radius = 200.0

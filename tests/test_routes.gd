@@ -63,6 +63,8 @@ expect hands JUMP IS
 expect hands empty
 expect object A/Lift 10 20
 expect cell 4 30 rock
+expect lit A/Beacon
+expect dark A/Beacon
 expect deaths 0
 never room C
 never area A 0 0 10 10
@@ -73,7 +75,7 @@ shot end
 func test_every_step_parses() -> bool:
 	var r := Route.parse(EVERY_STEP)
 	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.deaths, 1, "allowed deaths")
-		and _expect([r.setup.size(), r.steps.size()], [6, 43], "steps"))
+		and _expect([r.setup.size(), r.steps.size()], [6, 45], "steps"))
 
 
 func test_mistakes_are_named_by_line() -> bool:
@@ -207,7 +209,8 @@ func test_words_by_hand_and_by_setup() -> bool:
 
 func test_unknown_names_fail_before_playing() -> bool:
 	for pair: Array in [["start A nowhere\nbegin\nexpect room A", "room A has no entrance 'nowhere'"], ["start A w\nput A/Two hands\nbegin\nexpect room A", "room A has no word 'Two'"],
-			["start A w\nbegin\nwait 5\nexpect object A/Lift 1 1", "room A has no door, lift or crate 'Lift'"], ["start Z w\nbegin\nexpect room Z", "no room 'Z'"]]:
+			["start A w\nbegin\nwait 5\nexpect object A/Lift 1 1", "room A has no door, lift or crate 'Lift'"], ["start A w\nbegin\nwait 5\nexpect lit A/Lift", "room A has no beacon 'Lift'"],
+			["start Z w\nbegin\nexpect room Z", "no room 'Z'"]]:
 		var out := await _play(pair[0])
 		if not (_expect([out.ok, out.text], [false, pair[1]], "names") and _expect(out.tick, 0, "before the first tick")):
 			return false

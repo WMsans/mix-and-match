@@ -97,6 +97,8 @@ func _check_names(step: Dictionary) -> void:
 					_word(a[1])
 				"still", "object":
 					_object(a[1])
+				"lit", "dark":
+					_beacon(a[1])
 				"live", "gone":
 					for text in a.slice(1):
 						if not _words.tiles().any(func(t: Node2D) -> bool: return t.get(&"text") == text):
@@ -179,6 +181,10 @@ func _object(path: String) -> Object:
 		if s.home == at:
 			return s
 	return null
+
+
+func _beacon(path: String) -> RoomBeacon:
+	return _node(path, "beacon", func(n: Node) -> bool: return n is RoomBeacon) as RoomBeacon
 
 
 # --- setup ----------------------------------------------------------------------------------
@@ -544,6 +550,9 @@ func _expect(a: PackedStringArray) -> void:
 			var at := now.position - Vector2i(room.position)
 			if (at - Vector2i(a[2].to_int(), a[3].to_int())).length() > 2.0:
 				_failed = "it is at %s" % at
+		"lit", "dark":
+			if _beacon(a[1]).lit != (a[0] == "lit"):
+				_failed = "it is dark" if a[0] == "lit" else "it is lit"
 		"cell":
 			var got: StringName = _main.world.get_material_at(Vector2i(_origin()) + Vector2i(a[1].to_int(), a[2].to_int()))
 			if got != StringName(a[3]):

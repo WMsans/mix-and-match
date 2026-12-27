@@ -1,0 +1,33 @@
+# Under gravity DOWN: from the floor up the W island step by step, and over the gap to the wall under the NW doorway (rock until
+# the NW is built), as high as its sill.
+# Setup: UP lies aside at the E end.
+start APEX-1 skylight
+put APEX-1/Up 420 230
+begin
+wait 60
+walk 229
+keys jump 12
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+walk left
+keys jump+left 14
+until ground
+expect near 44 107 8
+keys jump+left 14
+expect near 13 90 20
+expect deaths 0
