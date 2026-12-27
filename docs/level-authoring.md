@@ -132,6 +132,11 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
   on the E side, the room's only entrance in it. `C-16` and `C-17` share one guard: the hole and ramp between them can't be climbed
   W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
+- A word that can bring a lost jump back has its home inside that guard too: the player can walk from the slot to it, and carry it
+  back into the slot, without a jump. The slot's own `UP` is such a word: when a `DOWN` stands in another room, taking `UP` out is
+  what takes the jump away, and the long restart sends a lost `UP` home (`C-16/up-lost`). Where the guard is a single room that
+  can't be left without a jump (`C-09`, `C-12`), an ordinary restart puts the word back in the slot as well; where it spans two
+  rooms, one walk over the edge makes the loss the new start.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.

@@ -24,12 +24,15 @@ expect near 90 100 6
 walk 300
 expect room C-16
 expect near 300 210 6
+walk 346
+grab UP
 walk 387
 keys jump 20
 walk 240
 jump left
-walk 112
+walk 180
 expect room C-17
+throw right
 walk 124
 grab LEFT
 until gone JUMP IS LEFT

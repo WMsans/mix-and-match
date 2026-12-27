@@ -25,4 +25,4 @@ walk 128
 keys left 100
 expect room C-16
 until ground
-expect near 60 198 30
+expect near 50 198 50

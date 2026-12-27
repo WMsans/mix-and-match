@@ -47,5 +47,5 @@ anchored = true
 position = Vector2(328, 166)
 
 [node name="Up" parent="." unique_id=1978802364 instance=ExtResource("5_gtnja")]
-position = Vector2(40, 184)
+position = Vector2(352, 184)
 text = &"UP"

@@ -1,4 +1,4 @@
-# UP carried from the W cave to JUMP IS _, up the chimney, the stopper pushed W out of the tunnel; then down, UP taken out, and up
+# UP picked up beside JUMP IS _ and thrown into it, up the chimney, the stopper pushed W out of the tunnel; then down, UP taken out, and up
 # the steps with JUMP IS 1.
 start C-15 top
 put C-04/Down CL-2b/Slot
@@ -19,12 +19,10 @@ until ground
 walk 148
 until room C-16
 until ground
-walk 58
-grab UP
-leap 186 230
-expect near 230 178 10
-walk 210
+walk 215
 until ground
+walk 340
+grab UP
 walk 344
 throw left
 until live JUMP IS UP

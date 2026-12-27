@@ -11,11 +11,10 @@ put C-11/Down C-11/Slot
 set C-11/Gate 48 218
 begin
 never area C-16 397 0 83 174
-walk 58
-grab UP
-leap 186 230
-walk 210
+walk 215
 until ground
+walk 340
+grab UP
 walk 387
 wait 6
 keys jump 14

@@ -25,10 +25,10 @@ until ground
 walk 148
 until room C-16
 until ground
-walk 58
-grab UP
 walk 215
 until ground
+walk 340
+grab UP
 walk 344
 throw left
 until live JUMP IS UP

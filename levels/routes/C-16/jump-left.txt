@@ -18,6 +18,8 @@ throw left
 until live JUMP IS LEFT
 walk right
 jump right
+walk 346
+grab UP
 walk 387
 keys jump 20
 walk 240
@@ -26,6 +28,8 @@ keys left+jump 20
 walk 112
 expect room C-17
 jump left
+throw left
+wait 40
 walk 300
 expect room C-16
 walk 336

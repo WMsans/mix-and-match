@@ -1,4 +1,4 @@
-# After the climb and the push a restart brings the player back on the ramp (they came in last by the ramp), with the stopper in the tunnel and UP in hand, as they came in.
+# After the climb and the push a restart brings the player back on the ramp (they came in last by the ramp), with the stopper in the tunnel and UP at home.
 start C-15 lip
 put C-04/Down CL-2b/Slot
 put C-02/Down C-08/Slot
@@ -12,11 +12,10 @@ begin
 walk 148
 until room C-16
 until ground
-walk 58
-grab UP
-leap 186 230
-walk 210
+walk 215
 until ground
+walk 340
+grab UP
 walk 344
 throw left
 until live JUMP IS UP
@@ -30,4 +29,4 @@ restart long
 expect near 276 230 8
 expect object C-16/Stopper 352 102
 expect gone JUMP IS UP
-expect hands UP
+expect home C-16/Up

@@ -31,7 +31,7 @@ keys left 6
 keys left+jump 14
 keys left 40
 until ground
-expect near 100 200 60
+expect near 90 200 80
 leap 184 230
 expect near 230 178 10
 jump 274
@@ -53,7 +53,7 @@ keys left 6
 keys left+jump 14
 keys left 40
 until ground
-expect near 100 200 60
+expect near 90 200 80
 leap 184 230
 expect near 230 178 10
 jump 274
@@ -75,4 +75,4 @@ keys left 6
 keys left+jump 14
 keys left 40
 until ground
-expect near 100 200 60
+expect near 90 200 80
