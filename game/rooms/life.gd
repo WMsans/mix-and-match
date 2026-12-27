@@ -177,15 +177,15 @@ func restart() -> void:
 
 
 ## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
-## What the player may need to get on goes home from any room and out of any sentence, unless it is in hand: with no
-## gravity the words of the gravity sentence, with no number for `JUMP` those of its sentence (a `JUMP` that has one but
-## goes `DOWN` has all it can get), and while the lifts don't go up what holds them down or would raise them at home.
-## An `UP` that leaves a `JUMP` sentence takes a `DOWN` out of another along. Of all those, the ones the restart put back
-## into the hands go too: they were let go as the hold began, and a player who can't leave the room would never be rid
-## of them.
+## What the player may need to get on goes home from any room and out of any sentence, unless it is in hand: while
+## gravity doesn't pull DOWN the words of the gravity sentence, with no number for `JUMP` those of its sentence (a `JUMP` that
+## has one but goes `DOWN` has all it can get), and while the lifts don't go up what holds them down or would raise them
+## at home. An `UP` that leaves a `JUMP` sentence takes a `DOWN` out of another along. Of all those, the ones the restart
+## put back into the hands go too: they were let go as the hold began, and a player who can't leave the room would never
+## be rid of them.
 func send_words_home() -> void:
 	var anywhere: Array[Word] = []
-	if player.gravity == Vector2i.ZERO:
+	if player.gravity != Vector2i.DOWN:
 		anywhere = homing.home_sentence_words(&"GRAVITY")
 	if player.rules.button(&"JUMP").charges == 0:
 		anywhere.append_array(homing.home_sentence_words(&"JUMP"))

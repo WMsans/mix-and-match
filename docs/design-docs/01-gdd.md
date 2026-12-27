@@ -283,7 +283,7 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   Otherwise the player could drop a word and be on a lift by the time it goes home.
 - **What the player needs to get about comes back from anywhere.** While one of these is missing, the same long hold also
   sends its words home from whatever room they are in, out of any slot, sentence or group:
-  - no net `GRAVITY` direction: the words of the gravity sentence (those whose home is one of its slots);
+  - `GRAVITY` not pulling `DOWN` (none, or turned): the words of the gravity sentence (those whose home is one of its slots);
   - no number in any live `JUMP IS _`: the words of `JUMP`'s sentence, `1*`. A `JUMP` that has its number but goes `DOWN`
     has all it can get;
   - `LIFT` not above 0: what holds it down or would raise it at home. So an `UP*` out of its `LIFT` crossing, and any `DOWN` in a
