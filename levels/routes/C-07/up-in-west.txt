@@ -1,4 +1,4 @@
-# CL-1a's UP* is left dry in CL-4c (where it makes no rule), so LIFT stays at -1 and C-07's lift stays down:
+# CL-1a's UP* is left dry in CL-4c (where it makes no rule), so LIFT sums to -3 (2 UP / 5 DOWN, i.e. <= 0) and C-07's lift stays down:
 # C-08's pushed stopper keeps C-07 and C-08 passable both ways at LIFT <= 0.
 start C-08 floor
 put CL-1a/Up CL-4c/Slot
