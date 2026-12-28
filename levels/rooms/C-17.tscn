@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://4pebe8icv6v0"]
 
-[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_x3lu0"]
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_x3lu0"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_iut7i"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_7atvh"]
 [ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_fwbie"]
