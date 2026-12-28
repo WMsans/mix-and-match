@@ -231,7 +231,7 @@ func _physics_process(delta: float) -> void:
 	var crushed := _crushed
 	_crushed = false
 	_grace = maxf(_grace - delta, 0.0)
-	if _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
+	if not player.creative and _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
 		die()
 	_here += delta
 	_grip = _grip + delta if player.has_hold() else 0.0

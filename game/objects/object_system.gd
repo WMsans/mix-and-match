@@ -172,7 +172,7 @@ func bodies() -> Array[PixelRigidBody]:
 	for t in words.tiles():
 		if t is Word and not t.carried and t.is_inside_tree():
 			out.append(t)
-	if player and player.is_inside_tree():
+	if player and player.is_inside_tree() and not player.creative:
 		out.append(player)
 	return out
 
@@ -346,7 +346,7 @@ func _loose_word(t: Node2D) -> bool:
 
 ## The held walk direction that pushes `crate`, or ZERO when the player isn't walking into it.
 func _push_dir(crate: Rect2i) -> Vector2i:
-	if player == null or _floor == Vector2i.ZERO:
+	if player == null or player.creative or _floor == Vector2i.ZERO:
 		return Vector2i.ZERO
 	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)
 	var held := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
@@ -448,6 +448,8 @@ func _slow_pushing_player() -> void:
 	if player == null:
 		return
 	player.run_scale = 1.0
+	if player.creative:
+		return
 	if _floor == Vector2i.ZERO:
 		return
 	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)

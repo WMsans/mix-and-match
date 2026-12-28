@@ -157,6 +157,9 @@ var glide_fall: float:
 @export var blink_through := 16
 ## A dash on the floor crumbles WEAK matter this far around what blocked it.
 @export var crumble_radius := MatterSystem.CRUMBLE_RADIUS
+@export_group("Creative")
+## Free-flight speed in cells per second while creative mode is on.
+@export var creative_speed := 300.0
 @export_group("Look")
 ## The outline of the words grab would take.
 @export var target_outline := Color(1, 1, 1, 0.8)
@@ -169,6 +172,8 @@ signal respawned
 
 ## While true every move, jump, dash and grab key reads as up (RoomCamera's look).
 var input_locked := false
+## Creative mode (F1): free flight with no gravity, collision, damage or word interaction.
+var creative := false
 
 ## Follows the player; RoomCamera locks it to the room.
 @onready var camera: Camera2D = $Camera
@@ -296,6 +301,8 @@ func set_rules(table: RuleTable) -> void:
 
 ## Stands at `feet` at rest, nothing in progress; whatever `carried` holds is drawn in hand.
 func respawn(feet: Vector2) -> void:
+	if creative:
+		_set_creative(false)
 	teleport(feet - Vector2(0, 8))
 	forget_place()
 	velocity = Vector2.ZERO
@@ -347,12 +354,12 @@ func _just(action: StringName) -> bool:
 
 ## Standing on a refill floor in the normal state: where look may start.
 func can_look() -> bool:
-	return _state == State.NORMAL and &"GROUND" in touching()
+	return not creative and _state == State.NORMAL and &"GROUND" in touching()
 
 
 ## Standing on something, swimming or climbing: held by what is here, not only passing in the air, as on a flying word.
 func has_hold() -> bool:
-	return (is_on_floor() and not _on_flying_word()) or _state == State.CLIMB or get_submerged_fraction() >= swim_depth
+	return not creative and ((is_on_floor() and not _on_flying_word()) or _state == State.CLIMB or get_submerged_fraction() >= swim_depth)
 
 
 func _on_flying_word() -> bool:
@@ -399,6 +406,8 @@ func _held_dir() -> Vector2:
 ## The refill conditions touched now: GROUND, WALL (pushing into one, or a solid cell in a side column
 ## of the 1-cell ring around the hitbox) and the matter in or on that ring.
 func touching() -> Array[StringName]:
+	if creative:
+		return []
 	var out: Array[StringName] = []
 	var world := get_world_node()
 	# Ruling 17: zero G has no floor, so any surface touched is GROUND
@@ -432,6 +441,11 @@ func touching() -> Array[StringName]:
 
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed(&"creative"):
+		_set_creative(not creative)
+	if creative:
+		_fly(delta)
+		return
 	# With no rise last tick that a tick of gravity wouldn't end, rising on the floor is no launch: a loose body underfoot
 	# is pushing the player out of itself, and that speed fades but never gets to 0. A dash or pickup may resume a launch,
 	# and a level one (JUMP IS LEFT) never rises: while its hold runs (half a tick: float residue) it hasn't landed.
@@ -523,6 +537,46 @@ func _physics_process(delta: float) -> void:
 	_grounded = is_on_floor()
 	_prev_velocity = velocity
 	_dash_fresh = false
+	_fit_sprite()
+
+
+## Turns creative mode on or off, taking the body out of physics and cell collision while on.
+func _set_creative(on: bool) -> void:
+	if on == creative:
+		return
+	creative = on
+	velocity = Vector2.ZERO
+	_lift = 0.0
+	_lift_speed = null
+	_leaves = []
+	_target = []
+	_held.queue_redraw()
+	if on:
+		_set_state(State.NORMAL)
+		_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO
+		_climb = 0.0; _glide_with = &""; _jumped_with = &""; _directed = false; _no_control = 0.0
+		_var_time = 0.0; _var_auto = false; _auto_jump = false; _coyote = 0.0; _remembered = []; _grace = 0.0
+		_buffer = {&"JUMP": 0.0, &"DASH": 0.0}; _queued = {&"JUMP": 0, &"DASH": 0}
+		_floor = false; _ceiling = false; _wall = 0; _was_on_floor = false; _submerged = 0.0; _liquid = &""
+		if _system:
+			_system.remove(self)
+		cell_proxies = false
+		paused = true
+		gravity_scale = 0.0
+	else:
+		cell_proxies = true
+		paused = false
+		gravity_scale = 1.0
+		forget_place()
+		if _system:
+			_system.add(self)
+
+
+## Free flight: direction keys move in screen axes, ignoring terrain and gravity.
+func _fly(delta: float) -> void:
+	var dir := _held_dir()
+	if dir != Vector2.ZERO:
+		teleport(global_position + dir.normalized() * creative_speed * delta)
 	_fit_sprite()
 
 

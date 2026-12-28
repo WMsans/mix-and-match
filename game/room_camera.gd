@@ -6,6 +6,8 @@ extends Node
 
 ## Cells per second the view pans while looking, and back.
 @export var look_speed := 480.0
+## Camera limits in creative mode, where the view follows the player everywhere.
+const FREE_LIMIT := 1_000_000
 
 var camera: Camera2D
 ## Set before adding.
@@ -17,6 +19,7 @@ var map: RoomMap
 var looking := false
 
 var _room := &""
+var _free := false
 
 
 func _ready() -> void:
@@ -28,6 +31,8 @@ func _ready() -> void:
 ## Limits to room `id`; without `glide` the view jumps there at once.
 func set_room(id: StringName, glide: bool) -> void:
 	_room = id
+	if player.creative:
+		return
 	var r := map.rect(id)
 	camera.limit_left = r.position.x
 	camera.limit_top = r.position.y
@@ -43,6 +48,21 @@ func snap() -> void:
 
 ## Look starts standing on the ground and ends on release or once the player leaves the ground.
 func _physics_process(delta: float) -> void:
+	if player.creative != _free:
+		_free = player.creative
+		if _free:
+			camera.limit_left = -FREE_LIMIT
+			camera.limit_top = -FREE_LIMIT
+			camera.limit_right = FREE_LIMIT
+			camera.limit_bottom = FREE_LIMIT
+		else:
+			camera.offset = Vector2.ZERO
+			if _room != &"":
+				set_room(_room, false)
+	if _free:
+		looking = false
+		player.input_locked = false
+		return
 	var held := Input.is_action_pressed(&"look") and _room != &""
 	if held and not looking:
 		looking = player.can_look()
