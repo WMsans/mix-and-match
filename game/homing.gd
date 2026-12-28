@@ -3,6 +3,11 @@ extends Node
 ## Lost words go home: a loose word that sits in lava, deep liquid or buried, or leaves the world,
 ## fades out, reappears at its home and fades in. Words at home, in a slot or anchored are never lost.
 
+const HomingVfxScript := preload("res://game/homing_vfx.gd")
+const SHIMMER_LOW_HZ := 3.0
+const SHIMMER_HIGH_HZ := 10.0
+const SHIMMER_COLOR := Color(1.0, 0.88, 0.45)
+
 @export var lost_after := 2.0
 ## Liquid cells above a word that drown it.
 @export var drown_depth := 32
@@ -23,11 +28,15 @@ var room_rect := Rect2i()
 
 var _fades := {}  # Word -> seconds since send_home
 var _lost := {}  # Word -> seconds it has been drowned or buried
+var _shimmer := {}  # Word -> shimmer phase
+var _vfx
 var _class := {}  # material name -> PixelMaterial.CLASS_*
 var _held := {}  # liquid material name -> true while a rule holds it SOLID
 
 
 func _ready() -> void:
+	_vfx = HomingVfxScript.new()
+	add_child(_vfx)
 	for m: PixelMaterial in world.material_set.materials:
 		_class[m.get_material_name()] = m.material_class
 	words.rules_changed.connect(_on_rules)
@@ -44,6 +53,19 @@ func _on_rules(table: RuleTable) -> void:
 
 static func home_centre(word: Word) -> Vector2:
 	return Vector2(word.home_pos) + Vector2(Word.SIZE) / 2
+
+
+## Zero to one as a word sits lost, reaching one when it homes.
+func drown_progress(word: Word) -> float:
+	return clampf(float(_lost.get(word, 0.0)) / lost_after, 0.0, 1.0)
+
+
+func active_trails() -> int:
+	return _vfx.trail_count() if _vfx else 0
+
+
+func active_flashes() -> int:
+	return _vfx.flash_count() if _vfx else 0
 
 
 ## True from `send_home` until the word is placed at home and unpaused.
@@ -68,6 +90,8 @@ func send_home(word: Word) -> void:
 	word.paused = true
 	_fades[word] = 0.0
 	_lost.erase(word)
+	_stop_shimmer(word)
+	_vfx.add_trail(word, word.global_position, home_centre(word), fade_time)
 
 
 func _physics_process(delta: float) -> void:
@@ -85,6 +109,35 @@ func _physics_process(delta: float) -> void:
 			_lost.erase(w)
 		elif _is_lost(w, delta):
 			send_home(w)
+		elif _lost.has(w):
+			_pulse_shimmer(w, delta)
+		if not _lost.has(w):
+			_stop_shimmer(w)
+	_prune_shimmer()
+
+
+func _pulse_shimmer(w: Word, delta: float) -> void:
+	var progress := drown_progress(w)
+	var freq := lerpf(SHIMMER_LOW_HZ, SHIMMER_HIGH_HZ, progress)
+	var phase: float = float(_shimmer.get(w, 0.0)) + TAU * freq * delta
+	_shimmer[w] = phase
+	var amount := 0.65 + 0.35 * sin(phase)
+	var tint := Color.WHITE.lerp(SHIMMER_COLOR, amount)
+	tint.a = w.modulate.a
+	w.modulate = tint
+
+
+func _stop_shimmer(w: Word) -> void:
+	if _shimmer.erase(w):
+		w.modulate = Color.WHITE
+
+
+func _prune_shimmer() -> void:
+	for k in _shimmer.keys():
+		if not is_instance_valid(k):
+			_shimmer.erase(k)
+		elif not _lost.has(k):
+			_stop_shimmer(k)
 
 
 func _in_room(w: Word) -> bool:
@@ -94,12 +147,14 @@ func _in_room(w: Word) -> bool:
 func _step_fades(delta: float) -> void:
 	for k in _fades.keys():  # untyped: a freed key would error on a typed loop variable
 		if not is_instance_valid(k):
+			_vfx.cancel_trail(k)
 			_fades.erase(k)
 			continue
 		var w: Word = k
 		if w.carried or not w.is_inside_tree():  # grabbed mid-fade: leave it alone
-			w.modulate.a = 1.0
+			w.modulate = Color.WHITE
 			w.paused = false
+			_vfx.cancel_trail(w)
 			_fades.erase(w)
 			continue
 		var before: float = _fades[w]
@@ -109,6 +164,7 @@ func _step_fades(delta: float) -> void:
 			place(w)
 		w.modulate.a = (1.0 - t / fade_time) if t < fade_time else minf((t - fade_time) / fade_time, 1.0)
 		if t >= 2.0 * fade_time:
+			w.modulate = Color.WHITE
 			_fades.erase(w)
 
 
@@ -127,6 +183,7 @@ func place(w: Word) -> void:
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO
 	w.paused = false
+	_vfx.add_flash(centre)
 
 
 ## The nearest free spot at least 16 cells from `centre`, trying a word-and-a-gap to either side, then up.
