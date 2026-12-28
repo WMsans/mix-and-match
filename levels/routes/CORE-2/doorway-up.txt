@@ -1,0 +1,14 @@
+# Shared doorway return under GRAVITY IS UP: from the CORE-2 side the corridor ceiling holds the player at the
+# doorway's y=180..204 band, and walking east crosses into CL-2b along the flush ceiling (<=44c x/y steps).
+start CORE-2 e
+set CORE-2/Stopper 516 216
+put CORE-2/Down hands
+add UP CORE-2/SlotE
+begin
+expect live GRAVITY IS UP
+wait 60
+until ground
+expect near 444 196 8
+keys right 80
+until room CL-2b
+expect room CL-2b

@@ -8,7 +8,7 @@ keys left 20
 wait 20
 keys left 2
 wait 60
-expect object C-08/Stopper 40 185
+expect object C-08/Stopper 44 186
 expect near 72 142 12
 walk 56
 until ground
@@ -73,8 +73,7 @@ keys jump 14
 keys jump+left 12
 until ground
 expect near 28 202 10
-keys jump 8
-keys jump+right 12
+keys jump+right 14
 until ground
 expect near 50 186 12
 walk 60

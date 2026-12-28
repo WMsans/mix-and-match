@@ -1,0 +1,13 @@
+# Shared doorway return under GRAVITY IS LEFT: from the CL-2b floor the player walks up to the doorway's
+# y=180..204 band and falls west through the shared doorway into CORE-2.
+start CL-2b floor
+set CORE-2/Stopper 516 216
+put CORE-2/Down hands
+add LEFT CORE-2/SlotE
+begin
+expect live GRAVITY IS LEFT
+wait 90
+expect near 74 224 8
+keys up 14
+until room CORE-2
+expect room CORE-2

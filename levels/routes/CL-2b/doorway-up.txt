@@ -1,0 +1,22 @@
+# Shared doorway return under GRAVITY IS UP: the carved W ceiling return steps (<=14c in x and y) lead from
+# CL-2b's ceiling to the shared doorway, and the player enters CORE-2.
+start CL-2b floor
+set CORE-2/Stopper 516 216
+put CORE-2/Down hands
+add UP CORE-2/SlotE
+begin
+expect live GRAVITY IS UP
+wait 90
+keys jump+left 18
+wait 20
+keys left 60
+keys jump+left 14
+wait 20
+keys left 60
+keys jump+left 14
+wait 20
+keys left 60
+keys jump+left 14
+wait 20
+keys left 30
+expect room CORE-2
