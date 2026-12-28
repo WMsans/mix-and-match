@@ -1,4 +1,4 @@
-[gd_resource type="PixelMaterial" format=3]
+[gd_resource type="PixelMaterial" format=3 uid="uid://gw4ggqs7splu"]
 
 [ext_resource type="Texture2D" uid="uid://bbbv5g6w0rec5" path="res://textures/db32/blocks/ice_icicles.png" id="1_tex"]
 [ext_resource type="Texture2D" uid="uid://o3ogfrwb2ulj" path="res://textures/db32/blocks/coral_block_cauliflower.png" id="2_crust"]

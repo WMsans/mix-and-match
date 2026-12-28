@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dmodteturvh2a"]
 
-[ext_resource type="PackedScene" path="res://game/objects/skylight/skylight.tscn" id="9_skylt"]
-[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3cprg"]
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_3cprg"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_2l8ce"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_snnqh"]
 [ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_ixhd8"]
 [ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_bywh7"]
+[ext_resource type="PackedScene" path="res://game/objects/skylight/skylight.tscn" id="9_skylt"]
 
 [node name="C-11" type="Node2D" unique_id=190176272]
 script = ExtResource("1_3cprg")
