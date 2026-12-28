@@ -1,4 +1,5 @@
-# From the lift over the mound and the gallery W to C-09, and back down to the lift.
+# From the lift over the mound and the gallery W to C-09 (pushing the stopper into its recess and jumping over
+# the stepped shaft), and back down to the lift.
 start C-08 floor
 put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
@@ -7,12 +8,34 @@ begin
 walk 210
 leap 206 160
 expect near 160 142 10
+walk 96
+keys left 20
+wait 20
+keys left 2
+wait 60
+expect object C-08/Stopper 40 185
+expect near 72 142 12
+walk 56
+until ground
+expect near 56 186 10
+jump 10
+until ground
+expect near 10 142 10
 walk -20
 expect room C-09
 expect near 460 142
-walk 500
+walk 490
 expect room C-08
-walk 240
+expect near 10 142 10
+jump 50
+until ground
+expect near 50 186 12
+walk 60
+keys jump 14
+keys jump+right 12
+until ground
+expect near 84 142 16
+walk 262
 until ground
 walk 100
 expect near 100 230

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_rdvwl"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_dm3dv"]
 [ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="2_vocfs"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="4_fo7si"]
 
 [node name="C-08" type="Node2D" unique_id=544859978]
 script = ExtResource("1_rdvwl")
@@ -18,3 +19,8 @@ position = Vector2(104, 230)
 
 [node name="gallery" parent="." unique_id=2022511040 instance=ExtResource("2_dm3dv")]
 position = Vector2(60, 142)
+
+[node name="Stopper" parent="." unique_id=433482364 instance=ExtResource("4_fo7si")]
+position = Vector2(68, 126)
+size = Vector2i(24, 16)
+matter = &"rock"

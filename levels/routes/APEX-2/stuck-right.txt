@@ -1,42 +1,55 @@
-# After the ending: GRAVITY IS RIGHT hangs in the niche, the player goes down to APEX-1 and comes back up, so the room's
-# entry state has it hanging and a short restart keeps it. The long restart sends GRAVITY home all the same.
-# Setup: the sentence hangs in the niche already. JUMP IS 2, as the player has by then.
+# After the ending: GRAVITY IS RIGHT hangs in the niche. Climb the stepped east wall with the DOWN return key in
+# hand, pin against the niche, put DOWN down and pull RIGHT out; the wall is then crossed at the stopped niche
+# height, DOWN is carried back under the sentence and thrown into the empty place below IS, and gravity falls
+# back to DOWN with no long restart.
 start APEX-2 in
 add RIGHT C-09/Slot
 put CORE-2/Gravity APEX-2/Niche
-put CL-1b/Two C-01/Slot
-put C-01/One C-03/Slot
 put CL-2b/Is 182 193
 put APEX-2/Added1 182 209
+put APEX-2/Down hands
 begin
-wait 60
-keys jump 22
-wait 1
-keys jump+down 8
-keys down 4
-until room APEX-1
-wait 40
-expect room APEX-1
-keys up 40
-expect room APEX-2
-wait 60
-restart
-wait 60
-expect room APEX-2
-expect live GRAVITY IS RIGHT
-restart long
-until live GRAVITY IS DOWN
-until ground
-wait 60
-expect home CORE-2/Gravity
-expect lit APEX-2/Beacon
-walk 285
-walk 240
-until room APEX-1
+wait 90
+keys up 24
+wait 10
+keys jump+up 5
+keys jump+up 10
+wait 30
+keys jump+down 5
+keys jump+down 10
+wait 30
+setdown
+expect hands empty
+wait 5
+keys jump 10
+grab RIGHT
+expect hands RIGHT
+throw left
+expect hands empty
+wait 20
+keys up 15
+wait 10
+keys right 45
+wait 20
+keys up 20
+wait 10
+keys right 20
+wait 10
+keys left 10
+wait 10
+keys down 25
+wait 20
+grab DOWN
+expect hands DOWN
+keys left 45
+wait 15
+keys down 45
+wait 15
+keys left 20
+wait 15
+throw left
+wait 30
+expect live GRAVITY IS DOWN
 until ground
 wait 20
-jump 300
-walk 420
-expect near 420 247 8
-expect lit APEX-2/Beacon
 expect deaths 0
