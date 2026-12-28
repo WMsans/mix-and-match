@@ -1,0 +1,66 @@
+# Review Focus #1: the exact stuck player C-07b rescues arrives with C-06's UP* already pulled (LIFT = -1) and
+# left dry on C-07's landing. C-07b's opposing DOOR gates still open and close identically because C-06 changes
+# only LIFT, never DOOR. Same route as solve.txt, plus checks that C-07's lift stays down and UP* stays dry.
+start C-07 landing
+put C-02/Down CL-2b/Slot
+put C-04/Down C-07/Slot
+put C-06/Up 120 136
+begin
+expect live DOOR IS UP
+expect object C-07/Lift 56 144
+expect word C-06/Up 120 136 8
+keys jump+right 20
+keys right 300
+until room C-07b
+walk 160
+until ground
+expect near 160 150 8
+shot entry
+walk 196
+grab UP
+expect hands UP
+expect live DOOR IS DOWN
+until still C-07b/Gate1
+expect object C-07b/Gate1 224 150
+until still C-07b/Gate2
+expect object C-07b/Gate2 420 124
+shot pulled
+walk 245
+throw down
+expect hands empty
+shot well
+until home C-07b/Up
+shot homed
+until live DOOR IS UP
+until still C-07b/Gate1
+expect object C-07b/Gate1 224 124
+until still C-07b/Gate2
+expect object C-07b/Gate2 420 98
+walk 380
+until ground
+walk 460
+keys right 60
+until room NE-01
+walk 40
+expect near 40 150 10
+shot ne01
+keys left 60
+until room C-07b
+until ground
+walk 414
+keys jump 16
+keys left 12
+until ground
+expect near 400 106 12
+shot mid
+jump left
+until ground
+walk 330
+expect near 330 80 8
+shot walkway
+walk 212
+until ground
+expect near 212 150 10
+walk 160
+expect near 160 150 8
+shot back

@@ -87,14 +87,18 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 - **Breaking a sentence:** a word thrown into a group, or a dash into it, knocks the struck
   word loose **(proposal)**. The player can also grab one word out of a group.
 - **Carrying (proposal):** the player holds one rigid piece at a time (one word or one
-  snapped group). Carrying doesn't slow movement. Throw is aimed in 8 directions with a fixed
-  arc; thrown words obey the rules like everything else. The thrower gets the throw's recoil, but no push from the
-  word itself: the two pass through each other until it rests clear of them.
+  snapped group). Carrying doesn't slow movement. **No horizontal throws:** neutral or
+  sideways release sets the piece down beside the player; `UP`/`UP-LEFT`/`UP-RIGHT` throws
+  straight up (`vx = 0`, zero recoil); `DOWN` on the floor sets down; `DOWN` in mid-air or
+  `DOWN-LEFT`/`DOWN-RIGHT` throws down or down-diagonal. Thrown words obey the rules like
+  everything else. The thrower gets a throw's recoil, but no push from the word itself: the
+  two pass through each other until it rests clear of them.
 - **Home.** Every loose word has a **home**: the slot the designer placed it in, marked by a
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
-    outside the world) fades and reappears at home. The player can also send a room's loose
-    words home by standing still and holding restart longer (§6).
+    outside the world) fades and reappears at home. Every homing event shows purely visual
+    global cues — a buildup pulse/glints while the timer runs, a glowing streak to home, and
+    an arrival flash — without changing the timer, physics or route determinism.
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
   - If a home slot is occupied, the homing word takes it and the occupying word pops to the
@@ -248,7 +252,7 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
 
 - **One continuous world:** four ring regions plus side loops; layout in
   [02-world.md](02-world.md). Screen = 480×270 cells. Working size ≈ 110 screens within a
-  14×12 grid.
+  15×12 grid (`levels/world.tres` overrides the `14×12` `WorldData` default).
 - **Matter persists.** Nothing resets when you leave a room.
 - **No off-screen catch-up.** Areas away from the player pause exactly as they are, but a word
   in the air lands first: hanging there it would be ground. What still moves meets the paused
@@ -257,7 +261,8 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
   always instant and global, even while off-screen rooms pause simulation **(proposal)**.
 - **Solvability rules for level design:**
-  1. Words are indestructible and go home when lost, when you die, or when restart is held longer.
+  1. Words are indestructible and go home when lost (lava, deep water, burial, out of world)
+     or when you die. There is no long-hold recall; recovery comes from level design and rules.
   2. Every room has a safe entrance marker (never inside a closed gate or hazard).
   3. Any matter a puzzle consumes comes from a renewable source (springs, chutes) or the
      puzzle doesn't consume it.
@@ -276,27 +281,13 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   death. The hold only counts once you have arrived in a room (stood, swum or climbed for a
   moment, a word in flight not counting, or been in the air for a while), so a jump that
   peeks over its edge can't restart beyond it.
-- **Stand still and keep holding** after the restart, and every loose word in the room goes
-  home (§3.1): not the one in your hands, nor words in a slot or snapped to an anchored
-  word. This is how a word thrown out of reach comes back. It also changes the room's entry
-  state: a later restart, leaving or saving keeps those words home. Moving, looking,
-  jumping, dashing or grabbing after the restart ends the hold; let go and hold again.
-  Otherwise the player could drop a word and be on a lift by the time it goes home.
-- **What the player needs to get about comes back from anywhere.** While one of these is missing, the same long hold also
-  sends its words home from whatever room they are in, out of any slot, sentence or group:
-  - `GRAVITY` not pulling `DOWN` (none, or turned): the words of the gravity sentence (those whose home is one of its slots);
-  - no number in any live `JUMP IS _`: the words of `JUMP`'s sentence, `1*`. A `JUMP` that has its number but goes `DOWN`
-    has all it can get;
-  - `LIFT` not above 0: what holds it down or would raise it at home. So an `UP*` out of its `LIFT` crossing, and any `DOWN` in a
-    `LIFT IS _` that isn't its home. A `LIFT`'s own `DOWN*` that was pulled and stands in no other `LIFT` sentence stays out.
-
-  An `UP` that this takes out of a `JUMP IS _` takes a `DOWN` out of another along, if one stands there: the two cancelled,
-  and the `DOWN` alone would take the jump away.
-
-  A word in hand stays there. In hand means as the hold begins: one the player carried into the room and let go before the
-  hold goes home as well, though the restart puts it back into their hands. A `DOOR`, `LIFT` or `JUMP` whose sentence loses
-  a word this way changes at once (accepted). It is hardly a shortcut: the restart
-  has put the player back at the entrance (accepted: with `JUMP IS 2` a run without a tick to spare catches `C-07`'s lift as it leaves).
+- **No long-hold recall.** Holding restart longer does nothing extra. Softlocks are closed
+  by pure level and rule design — horizontal throws removed, gentle zero-G float-steering,
+  crate-push word displacement, stepped doorway returns, steppable stoppers, and room geometry
+  — never by a hidden cross-room recall or pause-menu escape hatch.
+- **Restart scope:** a word that started inside the room and crossed into an adjacent room
+  during the visit is restored too; words mid-homing are left alone. Changes in other rooms
+  stay.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).
@@ -384,8 +375,7 @@ persistent), off-screen areas (simulate until settled / fast-forward on wake / p
 rule scope (global / radius / altars → global), sentence formation (free adjacency / fixed
 frames / magnetic snap + anchors → magnetic), progression (knowledge / pouch / tool upgrades
 → knowledge), missing rules (Baba-pure / hidden defaults / anchored basics → Baba-pure with
-anchored basics), safety (recall button / room restart → room restart,
-which recalls the room's loose words when held longer), keys (words / small
+anchored basics), safety (room restart only — short Celeste-style rewind, no long-hold recall), keys (words / small
 keys / physical keys → words), death (word drops / word goes home → goes home, used as a
 tool).
 

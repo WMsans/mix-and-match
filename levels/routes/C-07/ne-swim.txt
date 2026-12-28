@@ -20,25 +20,20 @@ until ground
 leap 70 100
 walk 170
 wait 60
-keys right 200
-wait 60
-keys right 40
+walk 430
 wait 30
-keys jump+right 12
-keys right 4
-keys jump+right 20
-wait 30
+expect near 430 160 20    # in the east channel, before the open C-07b seam
 keys jump 14
 wait 2
-keys jump+right 30
-wait 60
-expect near 475 160       # under the ledge, against the E wall
-keys left 34
+keys jump+right 8
 wait 30
-expect near 405 160 14    # under the channel roof
+expect room C-07
+walk 405
+wait 20
+expect near 405 160 10    # under the channel roof
 keys jump 14
 wait 2
-keys jump+right 30
-wait 60
+keys jump+right 8
+wait 30
 expect cell 372 151 water
 expect room C-07

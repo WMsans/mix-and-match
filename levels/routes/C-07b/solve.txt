@@ -1,0 +1,64 @@
+# Optional word-homing tutorial C-07b, arriving from C-07 with DOOR = +1: swim east through the y=130..266
+# water seam, walk onto C-07b's dry floor, pull UP* out of the crossing, pass open Gate 1, drop UP* into the
+# deep well, watch it home to flip DOOR back to +1 (Gate 1 shuts, Gate 2 opens), visit NE-01's grated preview
+# corner, and return over Gate 1 by the step ledge and one-way drop grate.
+start C-07 landing
+put C-02/Down CL-2b/Slot
+put C-04/Down C-07/Slot
+begin
+expect live DOOR IS UP
+expect live LIFT IS UP
+keys right 320
+until room C-07b
+walk 160
+until ground
+expect near 160 150 8
+shot entry
+walk 196
+grab UP
+expect hands UP
+expect live DOOR IS DOWN
+until still C-07b/Gate1
+expect object C-07b/Gate1 224 150
+until still C-07b/Gate2
+expect object C-07b/Gate2 420 124
+shot pulled
+walk 245
+throw down
+expect hands empty
+shot well
+until home C-07b/Up
+shot homed
+until live DOOR IS UP
+until still C-07b/Gate1
+expect object C-07b/Gate1 224 124
+until still C-07b/Gate2
+expect object C-07b/Gate2 420 98
+walk 380
+until ground
+walk 460
+keys right 60
+until room NE-01
+walk 40
+expect near 40 150 10
+shot ne01
+keys left 60
+until room C-07b
+until ground
+walk 414
+keys jump 16
+keys left 12
+until ground
+expect near 400 106 12
+shot mid
+jump left
+until ground
+walk 330
+expect near 330 80 8
+shot walkway
+walk 212
+until ground
+expect near 212 150 10
+walk 160
+expect near 160 150 8
+shot back

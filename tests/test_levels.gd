@@ -8,6 +8,8 @@ const DOC := "res://docs/design-docs/03-region-centre.md"
 const SLACK := 4
 ## The colour of `ROCK` in a room's picture.
 const PLUG_ROCK := "808080ff"
+## The colour of `WATER` in a room's picture: a water seam is open to swim through.
+const OPEN_WATER := "3060e0ff"
 
 var tree: SceneTree
 
@@ -66,10 +68,38 @@ func _doc_openings() -> Array:
 	return out
 
 
+## NE-01 is a placeholder: a west preview corner meeting C-07b's east doorway, a grate beyond it, and no playable NE words or objects.
+func test_ne01_is_a_placeholder_preview_corner() -> bool:
+	var session := LevelSession.open(LEVELS)
+	var room := session.room(&"NE-01")
+	var ok := _expect(room != null, true, "NE-01 exists")
+	if room == null:
+		return false
+	ok = _expect(room.screens, Rect2i(11, 3, 1, 1), "NE-01 is at (11,3)") and ok
+	var extra: Array = []
+	var grates := 0
+	for child in room.get_children():
+		if child is RoomGrate:
+			grates += 1
+		elif not child is RoomEntrance:
+			extra.append(child.name)
+	ok = _expect(extra, [], "NE-01 holds only its corner markers and grate") and ok
+	ok = _expect(grates, 1, "NE-01 has a grate") and ok
+	var c07b := session.room(&"C-07b")
+	if not _expect(c07b != null, true, "C-07b exists"):
+		return false
+	for edge in [[session.matter(&"C-07b"), 479], [session.matter(&"NE-01"), 0]]:
+		for y in range(118, 150):
+			if not _open(edge[0].get_pixel(edge[1], y), ""):
+				ok = _expect(false, true, "placeholder opening at x=%d y=%d is open" % [edge[1], y]) and ok
+				break
+	return ok
+
+
 func test_every_room_of_the_doc_is_at_its_place() -> bool:
 	var places := _doc_rooms(DOC)
 	var session := LevelSession.open(LEVELS)
-	var ok := _expect(places.size(), 33, "rooms in the doc")
+	var ok := _expect(places.size(), 34, "rooms in the doc")
 	for id: String in places:
 		var room := session.room(StringName(id))
 		ok = _expect(room.screens if room else null, places[id], id) and ok
@@ -105,9 +135,9 @@ func test_the_docs_openings_fit_the_grid() -> bool:
 	return ok
 
 
-## The cell is air, or of the plug the doc names for this opening.
+## The cell is air or water, or of the plug the doc names for this opening.
 func _open(color: Color, plug: String) -> bool:
-	return color.a == 0.0 or (plug == "rock" and color.to_html() == PLUG_ROCK)
+	return color.a == 0.0 or color.to_html() == OPEN_WATER or (plug == "rock" and color.to_html() == PLUG_ROCK)
 
 
 ## A row marked built is open in both rooms, but for the plug it names.

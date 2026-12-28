@@ -74,4 +74,4 @@ func test_shipped_levels_are_valid() -> bool:
 	var set: PixelMaterialSet = load("res://game/materials/material_set.tres")
 	var r := LevelLoader.load_levels("res://levels", preload("res://tools/check_levels.gd").material_names(set))
 	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.ok(), true, "ok")
-		and _expect(r.image.get_size(), Vector2i(6720, 3240), "image size"))
+		and _expect(r.image.get_size(), Vector2i(7200, 3240), "image size"))
