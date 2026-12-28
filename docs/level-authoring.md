@@ -124,9 +124,11 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   crate. So a stopper that must hold against it is 20 thick, and leaves no gap over it that the centre fits through.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
   Stand it 4 or more in from the room's edge: then nothing moves it from the next room, a thrown word neither.
-- A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
-  the very lip it falls from, and let it fall into the open, where lying on a word shuts nothing. A seat or a pit it must fit
-  jams.
+- A pushed or gravity-settling crate displaces any loose, non-slotted, non-carried word in its forward/settling band (and a
+  loose snapped group, intact when space fits) to the nearest reachable free spot clear of walls, grates and crates,
+  preferring up then away from the crate; it never homes the word. Only when no reachable free spot exists does a word still
+  stop the crate or hold it 16 cells high. Stand a stopper at the very lip it falls from, and let it fall into the open. A
+  seat or a pit the crate itself must fit still jams.
 - Under an anchored word hung 19 above the floor, draw the floor `smooth`: a bump closes the way.
 - A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
   are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.

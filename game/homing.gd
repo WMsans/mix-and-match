@@ -91,7 +91,8 @@ func send_home(word: Word) -> void:
 	_fades[word] = 0.0
 	_lost.erase(word)
 	_stop_shimmer(word)
-	_vfx.add_trail(word, word.global_position, home_centre(word), fade_time)
+	if _vfx:
+		_vfx.add_trail(word, word.global_position, home_centre(word), fade_time)
 
 
 func _physics_process(delta: float) -> void:
@@ -147,14 +148,16 @@ func _in_room(w: Word) -> bool:
 func _step_fades(delta: float) -> void:
 	for k in _fades.keys():  # untyped: a freed key would error on a typed loop variable
 		if not is_instance_valid(k):
-			_vfx.cancel_trail(k)
+			if _vfx:
+				_vfx.cancel_trail(k)
 			_fades.erase(k)
 			continue
 		var w: Word = k
 		if w.carried or not w.is_inside_tree():  # grabbed mid-fade: leave it alone
 			w.modulate = Color.WHITE
 			w.paused = false
-			_vfx.cancel_trail(w)
+			if _vfx:
+				_vfx.cancel_trail(w)
 			_fades.erase(w)
 			continue
 		var before: float = _fades[w]
@@ -183,7 +186,8 @@ func place(w: Word) -> void:
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO
 	w.paused = false
-	_vfx.add_flash(centre)
+	if _vfx:
+		_vfx.add_flash(centre)
 
 
 ## The nearest free spot at least 16 cells from `centre`, trying a word-and-a-gap to either side, then up.

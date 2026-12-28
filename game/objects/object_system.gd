@@ -334,12 +334,12 @@ func _hits_band(w: Word, band: Rect2i) -> bool:
 	return Rect2(band).intersects(w.rect())
 
 
-## True when `t` is a loose Word, not carried, slotted or held in a fixed group.
+## True when `t` is a loose Word, not carried, slotted, paused (mid-fade homing) or held in a fixed group.
 func _loose_word(t: Node2D) -> bool:
 	if not (t is Word):
 		return false
 	var w: Word = t
-	if w.carried or not w.is_inside_tree() or w.slot != null:
+	if w.carried or not w.is_inside_tree() or w.slot != null or w.paused:
 		return false
 	return not words.is_fixed_group(words.group_of(w))
 

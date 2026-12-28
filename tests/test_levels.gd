@@ -57,14 +57,18 @@ func _doc_rooms(doc: String) -> Dictionary:
 
 
 ## The rows of the Centre doc's tables of shared openings (§1.1): [room, room, axis, from, to, opened by, matter that
-## plugs it], cells from..to-1 along the shared edge. A row "once the `ROCK` plug is gone" names its plug; else "".
+## plugs it, water seam], cells from..to-1 along the shared edge. A row "once the `ROCK` plug is gone" names its plug;
+## only the C-07 ↔ C-07b water seam allows water instead of air.
 func _doc_openings() -> Array:
 	var row := RegEx.create_from_string("(?m)^\\| `([A-Z]+-\\w+)` [↔→] `([A-Z]+-\\w+)` \\| `([xy])=(\\d+)\\.\\.(\\d+)`.*\\| ([^|]+) \\|$")
 	var plug := RegEx.create_from_string("once the `([A-Z]+)` plug is gone")
 	var out := []
 	for m in row.search_all(FileAccess.get_file_as_string(DOC)):
-		out.append([m.get_string(1), m.get_string(2), m.get_string(3), int(m.get_string(4)), int(m.get_string(5)), m.get_string(6),
-				plug.search(m.get_string()).get_string(1).to_lower() if plug.search(m.get_string()) else ""])
+		var a := m.get_string(1)
+		var b := m.get_string(2)
+		out.append([a, b, m.get_string(3), int(m.get_string(4)), int(m.get_string(5)), m.get_string(6),
+				plug.search(m.get_string()).get_string(1).to_lower() if plug.search(m.get_string()) else "",
+				(a == "C-07" and b == "C-07b") or (a == "C-07b" and b == "C-07")])
 	return out
 
 
@@ -135,9 +139,9 @@ func test_the_docs_openings_fit_the_grid() -> bool:
 	return ok
 
 
-## The cell is air or water, or of the plug the doc names for this opening.
-func _open(color: Color, plug: String) -> bool:
-	return color.a == 0.0 or color.to_html() == OPEN_WATER or (plug == "rock" and color.to_html() == PLUG_ROCK)
+## The cell is air, of the plug the doc names, or (only in the C-07 ↔ C-07b water seam) water.
+func _open(color: Color, plug: String, water := false) -> bool:
+	return color.a == 0.0 or (water and color.to_html() == OPEN_WATER) or (plug == "rock" and color.to_html() == PLUG_ROCK)
 
 
 ## A row marked built is open in both rooms, but for the plug it names.
@@ -158,7 +162,7 @@ func test_built_openings_are_open() -> bool:
 			for c in range(r[3], r[4]):
 				var cell := Vector2i(c, 0) if r[2] == "x" else Vector2i(0, c)
 				cell += (matter.get_size() - Vector2i.ONE) * side.maxi(0)
-				open += int(_open(matter.get_pixelv(cell), r[6]))
+				open += int(_open(matter.get_pixelv(cell), r[6], r[7]))
 			ok = _expect(open >= r[4] - r[3] - SLACK, true, "%s: %d cells open in %s" % [r, open, r[i]]) and ok
 	return ok
 
@@ -198,15 +202,17 @@ func test_no_opening_leads_into_rock() -> bool:
 					pair.sort()
 					var listed := false
 					var plug := ""
+					var water := false
 					for r: Array in rows:
 						var named := [r[0], r[1]]
 						named.sort()
 						if named == pair and r[2] == axis and from >= r[3] - SLACK and i <= r[4] + SLACK:
 							listed = true
 							plug = r[6]
+							water = r[7]
 					var what := "%s %s=%d..%d to '%s'" % [at[place], axis, from, i, other]
 					ok = _expect(listed, true, what + " is in the doc") and ok
-					var open := behind.filter(_open.bind(plug)).size()
+					var open := behind.filter(_open.bind(plug, water)).size()
 					ok = _expect(open >= i - from - SLACK, true, what + " is open behind") and ok
 					from = -1
 	return ok

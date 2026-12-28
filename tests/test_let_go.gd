@@ -84,8 +84,8 @@ func _expect(actual: Variant, expected: Variant, what: String) -> bool:
 	return false
 
 
-## The fastest the player goes sideways and up in the second and a half after letting go: no more than the recoil and two
-## ticks of the aim's own key, and up not at all (in zero G the two ticks steer gently instead).
+## The fastest the player goes sideways and up in the second and a half after letting go: no more than two ticks
+## of the aim's own key, and up not at all (in zero G the two ticks steer gently instead).
 func _still(place: String, floating: bool, above: int, count: int, step := Vector2(16, 0), ducked := false) -> bool:
 	var ok := true
 	for aim: Array in AIMS:
@@ -103,7 +103,7 @@ func _still(place: String, floating: bool, above: int, count: int, step := Vecto
 		if floating:
 			limit += 2.0 * _player.zero_g_accel / 60.0
 		else:
-			limit = _player.throw_recoil + 40.0
+			limit = (_player.run_speed if ducked else 2.0 * _player.run_accel / 60.0) + 0.5
 		var up_limit := limit if floating else 1.0
 		var what := "%s, %s, %d above, %d words, ducked %s, %s" % [place, "weightless" if floating else "heavy", above, count, ducked, aim]
 		ok = _expect(most.x <= limit, true, "%s: %.0f sideways" % [what, most.x]) and ok
@@ -149,7 +149,7 @@ func test_weightless() -> bool:
 	return ok
 
 
-## On the run in a low tunnel, thrown back: no faster than the run and the recoil.
+## On the run in a low tunnel, thrown back: no faster than the run.
 func test_running_under_a_low_roof() -> bool:
 	var ok := true
 	for aim: Array in AIMS:
@@ -162,7 +162,7 @@ func test_running_under_a_low_roof() -> bool:
 		for i in 40:
 			most = maxf(most, absf(_player.velocity.x))
 			await Fixture.frames(tree, 1)
-		ok = _expect(most <= 125.0 + _player.throw_recoil, true, "%.0f, thrown %s" % [most, aim]) and ok
+		ok = _expect(most <= _player.run_speed + 0.5, true, "%.0f, thrown %s" % [most, aim]) and ok
 		_clear()
 	return ok
 

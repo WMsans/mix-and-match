@@ -64,20 +64,14 @@ const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &
 		MatterRules.ROCK_SEAL: &"ROCK", MatterRules.ICE_SEAL: &"ICE", MatterRules.WOOD_SEAL: &"WOOD"}
 @export_group("Carry and throw")
 @export var grab_reach := 20.0
-## Sideways throws leave along throw_side (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
-## WordSystem.THROW_FLOAT): about 140 cells.
+## Thrown words fly like Theo (see WordSystem.THROW_FLOAT): about 140 cells.
 @export var throw_speed := 460.0
 ## A word underfoot faster than this is in flight, and nothing to stand on for good (see has_hold).
 @export var flying_speed := 10.0
 ## A body underfoot that the player rises from faster than this is no ground any more (see _has_footing).
 @export var leaving_speed := 60.0
-@export var throw_side := Vector2(1, -0.4)
-## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
-@export var throw_recoil := 111.0
 ## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
 @export var lift_time := 0.16
-## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
-@export_range(0.0, 90.0, 0.1, "radians_as_degrees") var up_diagonal := deg_to_rad(55.0)
 @export_group("Dash and dig")
 ## A dash or dig: the player holds still dash_freeze (Celeste's 0.05 s freeze), then moves. A dash goes
 ## dash_len cells in dash_time (Celeste's DashSpeed 240 for DashTime .15, scaled by dash_scale: 52 cells), a

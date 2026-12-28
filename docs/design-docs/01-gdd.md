@@ -97,7 +97,7 @@ walk all the way around to set it, come back, and drop in at exactly the right s
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
     outside the world) fades and reappears at home. Every homing event shows purely visual
-    global cues — a buildup pulse/glints while the timer runs, a glowing streak to home, and
+    global cues — a buildup pulse while the timer runs, a glowing streak to home, and
     an arrival flash — without changing the timer, physics or route determinism.
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
@@ -343,7 +343,7 @@ Base: `noita_engine` addon (Godot 4.7 GDExtension). Required additions, from
 4. **Live body gravity as a vector** (currently a scalar read once at start), per body class
    (crates, words) so `CRATE IS LEFT` and `WORD IS FLOAT` work.
 5. **Room snapshots** for restart, and **whole-world save/load**.
-6. **Arena sized to the world** (~14×12 screens ≈ 6720×3240 cells ≈ 175 MB of cells);
+6. **Arena sized to the world** (~15×12 screens ≈ 7200×3240 cells ≈ 175 MB of cells);
    paused-chunk compression if memory becomes a problem.
 
 Game-side (GDScript): word bodies (`PixelRigidBody`, fixed rotation, snapping via
