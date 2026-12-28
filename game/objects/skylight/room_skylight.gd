@@ -170,6 +170,7 @@ func _update_particles(delta: float) -> void:
 
 func _draw() -> void:
 	var size := _room_size()
+	var bounds := Rect2(-position, Vector2(size))
 	var length := beam_length_for(size)
 	var rotation := deg_to_rad(beam_rotation)
 	var draw_rotation := rotation + PI * 0.5
@@ -186,27 +187,83 @@ func _draw() -> void:
 		var alpha := float(s["alpha"]) * strength * color.a * BLOOM_ALPHA
 		if strip_width < 0.5 or alpha <= 0.0:
 			continue
-		var halo_width := strip_width + BLOOM_PAD
-		var origin := start + across * float(s["offset"])
-		draw_set_transform(origin, draw_rotation, Vector2.ONE)
-		draw_texture_rect_region(bloom_texture,
-				Rect2(-4.0, -halo_width * 0.5, float(s["length"]) + 8.0, halo_width),
-				Rect2(0.0, 0.0, 80.0, float(BLOOM_WEIGHTS.size())),
-				Color(color.r, color.g, color.b, alpha))
+		_draw_strip(start, direction, across, float(s["offset"]), -4.0, float(s["length"]) + 8.0,
+				strip_width + BLOOM_PAD, bloom_texture, Color(color.r, color.g, color.b, alpha), bounds)
 	for s in strips:
 		var strip_width := float(s["width"])
 		var alpha := float(s["alpha"]) * strength * color.a
 		if strip_width < 0.5 or alpha <= 0.0:
 			continue
-		var origin := start + across * float(s["offset"])
-		draw_set_transform(origin, draw_rotation, Vector2.ONE)
-		draw_texture_rect_region(texture,
-				Rect2(0.0, -strip_width * 0.5, float(s["length"]), strip_width),
-				Rect2(0.0, 0.0, 80.0, 1.0), Color(color.r, color.g, color.b, alpha))
-	_draw_particles(draw_rotation)
+		_draw_strip(start, direction, across, float(s["offset"]), 0.0, float(s["length"]),
+				strip_width, texture, Color(color.r, color.g, color.b, alpha), bounds)
+	_draw_particles(draw_rotation, Rect2(Vector2.ZERO, Vector2(size)))
 
 
-func _draw_particles(draw_rotation: float) -> void:
+## One beam strip clipped to the room, so beams of adjacent rooms never overlap.
+func _draw_strip(start: Vector2, direction: Vector2, across: Vector2, lateral: float, along: float,
+		strip_length: float, strip_width: float, texture: Texture2D, tint: Color, bounds: Rect2) -> void:
+	var half := strip_width * 0.5
+	var centre := start + across * lateral
+	var points := PackedVector2Array([
+		centre + direction * along - across * half,
+		centre + direction * (along + strip_length) - across * half,
+		centre + direction * (along + strip_length) + across * half,
+		centre + direction * along + across * half,
+	])
+	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	var clipped := _clip_polygon(points, uvs, bounds)
+	var clipped_points: PackedVector2Array = clipped[0]
+	if clipped_points.size() < 3:
+		return
+	var colors := PackedColorArray()
+	colors.resize(clipped_points.size())
+	colors.fill(tint)
+	draw_polygon(clipped_points, colors, clipped[1], texture)
+
+
+## Sutherland-Hodgman clip of a convex polygon (points and their UVs) to `rect`.
+static func _clip_polygon(points: PackedVector2Array, uvs: PackedVector2Array, rect: Rect2) -> Array:
+	var p := points
+	var u := uvs
+	for edge: Array in [[0, rect.position.x, true], [0, rect.end.x, false],
+			[1, rect.position.y, true], [1, rect.end.y, false]]:
+		var clipped := _clip_edge(p, u, int(edge[0]), float(edge[1]), bool(edge[2]))
+		p = clipped[0]
+		u = clipped[1]
+		if p.is_empty():
+			break
+	return [p, u]
+
+
+static func _clip_edge(points: PackedVector2Array, uvs: PackedVector2Array, axis: int, limit: float,
+		keep_greater: bool) -> Array:
+	var out_points := PackedVector2Array()
+	var out_uvs := PackedVector2Array()
+	var count := points.size()
+	for i in count:
+		var a := points[i]
+		var b := points[(i + 1) % count]
+		var ua := uvs[i]
+		var ub := uvs[(i + 1) % count]
+		var va := a.x if axis == 0 else a.y
+		var vb := b.x if axis == 0 else b.y
+		var in_a := va >= limit if keep_greater else va <= limit
+		var in_b := vb >= limit if keep_greater else vb <= limit
+		if in_a:
+			_push(out_points, out_uvs, a, ua)
+		if in_a != in_b:
+			var t := (limit - va) / (vb - va)
+			_push(out_points, out_uvs, a.lerp(b, t), ua.lerp(ub, t))
+	return [out_points, out_uvs]
+
+
+static func _push(points: PackedVector2Array, uvs: PackedVector2Array, at: Vector2, uv: Vector2) -> void:
+	if points.is_empty() or points[points.size() - 1].distance_squared_to(at) > 0.0001:
+		points.append(at)
+		uvs.append(uv)
+
+
+func _draw_particles(draw_rotation: float, room: Rect2) -> void:
 	if _particles.is_empty():
 		return
 	for p in _particles:
@@ -217,7 +274,7 @@ func _draw_particles(draw_rotation: float) -> void:
 		elif t > 0.75:
 			fade = 1.0 - (t - 0.75) / 0.25
 		var alpha := GLOW_ALPHA * fade * clampf(strength, 0.0, 1.0)
-		if alpha <= 0.0:
+		if alpha <= 0.0 or not room.has_point(p["pos"]):
 			continue
 		var at: Vector2 = p["pos"] - position
 		draw_set_transform(at.floor(), draw_rotation, Vector2.ONE)
