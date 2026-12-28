@@ -11,7 +11,7 @@ set C-11/Gate 48 218
 put C-01/One CL-2b/Slot
 add 2 C-01/Slot
 put C-12/Down 148 248
-put C-15/Lift2 148 232
+put C-18/Door 148 232
 begin
 walk 104
 keys right 90

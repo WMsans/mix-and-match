@@ -10,7 +10,7 @@ set C-02/Gate 452 116
 set C-05/Gate 28 106
 set C-11/Gate 48 218
 put CL-1b/Two C-16/Slot
-put CL-3b/DoorWord hands
+put C-18/Door hands
 begin
 expect live JUMP IS 2
 expect live JUMP IS 1

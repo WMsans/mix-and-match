@@ -10,13 +10,13 @@ set C-02/Gate 452 116
 set C-05/Gate 28 106
 set C-11/Gate 48 218
 put C-16/Up C-16/Slot
-put C-15/Lift2 334 200
+put C-12/Down 334 200
 put CL-4c/Lift 334 184
-put C-14/Door2 334 168
+put C-09/Up 334 168
 put C-17/Down 350 200
-put CL-3b/DoorWord 350 184
+put CL-2b/Is 350 184
 put CL-1b/Down 350 168
-put CL-3a/LiftWord 350 152
+put CL-5b/Not 350 152
 put C-18/Door 350 136
 begin
 expect live JUMP IS UP

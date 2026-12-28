@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ck2gb0unnogth"]
 
-[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3s6v6"]
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_3s6v6"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_47nqt"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_qwnu6"]
 [ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_yryiu"]
 [ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_1khn0"]
-[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="5_fvmnn"]
+[ext_resource type="PackedScene" path="res://game/objects/skylight/skylight.tscn" id="6_r4qcd"]
 
 [node name="CL-5a" type="Node2D" unique_id=1401500386]
 script = ExtResource("1_3s6v6")
@@ -33,13 +33,11 @@ position = Vector2(422, 208)
 size = Vector2i(4, 30)
 track = Vector2i(-26, 0)
 
-[node name="Beam" parent="." unique_id=1285722950 instance=ExtResource("5_fvmnn")]
-position = Vector2(238, 12)
-color = Color(0.2, 0.24, 0.3, 1)
-radius = 300.0
-
 [node name="hole" parent="." unique_id=1402861746 instance=ExtResource("2_47nqt")]
 position = Vector2(206, 230)
 
 [node name="e" parent="." unique_id=1896788455 instance=ExtResource("2_47nqt")]
 position = Vector2(466, 230)
+
+[node name="Skylight" parent="." unique_id=2073154468 instance=ExtResource("6_r4qcd")]
+position = Vector2(240, 16)

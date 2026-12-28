@@ -10,7 +10,7 @@ set C-05/Gate 28 106
 set C-11/Gate 48 218
 put C-16/Up C-16/Slot
 put CL-1a/Up CL-1b/Slot
-put C-15/Lift2 256 94
+put CL-4c/Lift 256 94
 begin
 expect live JUMP IS UP
 walk 109

@@ -11,7 +11,7 @@ put C-11/Down C-11/Slot
 set C-11/Gate 48 218
 put C-01/One CL-2b/Slot
 add 2 C-01/Slot
-put C-15/Lift2 402 76
+put CL-4c/Lift 402 76
 begin
 walk 402
 grab LIFT

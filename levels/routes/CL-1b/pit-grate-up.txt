@@ -11,9 +11,9 @@ set C-05/Gate 28 106
 set C-11/Gate 48 218
 put C-16/Up C-16/Slot
 put CL-1a/Up CL-1b/Slot
-put C-15/Lift2 303 188
+put C-18/Door 303 188
 put CL-4c/Lift 303 172
-put C-14/Door2 303 156
+put CL-5b/Not 303 156
 begin
 walk 109
 keys jump 8

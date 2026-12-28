@@ -21,6 +21,7 @@ position = Vector2(104, 230)
 position = Vector2(60, 142)
 
 [node name="Stopper" parent="." unique_id=433482364 instance=ExtResource("4_fo7si")]
+visible = false
 position = Vector2(68, 126)
 size = Vector2i(24, 16)
 matter = &"rock"

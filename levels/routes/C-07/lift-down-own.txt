@@ -1,7 +1,7 @@
-# C-04's DOWN* stands in CL-3a's LIFT IS _, so LIFT is 0 and C-07's lift stays still:
+# C-04's DOWN* stands in CL-2a's LIFT IS _, so LIFT is 0 and C-07's lift stays still:
 # C-08's pushed stopper still keeps C-07 and C-08 passable both ways at LIFT <= 0.
 start C-08 floor
-put C-04/Down CL-3a/Slot
+put C-04/Down CL-2a/Slot
 set C-08/Stopper 44 186
 set C-07/Lift 56 144
 begin

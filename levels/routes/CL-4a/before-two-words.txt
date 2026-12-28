@@ -10,13 +10,13 @@ set C-02/Gate 452 116
 set C-05/Gate 28 106
 set C-11/Gate 48 218
 set C-05/Stopper 278 354
-put C-15/Lift2 128 228
+put C-12/Down 128 228
 put CL-4c/Lift 128 212
-put C-14/Door2 128 196
+put C-09/Up 128 196
 put C-17/Down 128 180
-put CL-3b/DoorWord 128 164
+put CL-2b/Is 128 164
 put CL-1b/Down 128 148
-put CL-3a/LiftWord 128 132
+put CL-5b/Not 128 132
 put C-18/Door 128 116
 begin
 never area CL-4a 142 0 338 84
