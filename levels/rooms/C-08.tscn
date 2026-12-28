@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dawox2wdwhxuk"]
 
-[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_rdvwl"]
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_rdvwl"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_dm3dv"]
 [ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="2_vocfs"]
 [ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="4_fo7si"]
@@ -21,6 +21,7 @@ position = Vector2(104, 230)
 position = Vector2(60, 142)
 
 [node name="Stopper" parent="." unique_id=433482364 instance=ExtResource("4_fo7si")]
+visible = false
 position = Vector2(68, 126)
 size = Vector2i(24, 16)
 matter = &"rock"

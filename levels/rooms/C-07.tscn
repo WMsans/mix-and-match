@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cibm6y4kqgiyt"]
 
-[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_xguhp"]
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_xguhp"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_kbewj"]
 [ext_resource type="PackedScene" path="res://game/objects/spring/spring.tscn" id="2_nlcij"]
 [ext_resource type="PackedScene" path="res://game/objects/lift/lift.tscn" id="3_2kgk7"]
