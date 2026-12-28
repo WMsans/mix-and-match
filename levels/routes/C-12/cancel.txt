@@ -16,9 +16,9 @@ begin
 expect live JUMP IS UP
 walk 444
 grab DOWN
-walk 438
+walk 416
 shot pit
-throw left
+throw up
 until live JUMP IS DOWN
 wait 10
 expect slot C-12/Down C-12/Slot

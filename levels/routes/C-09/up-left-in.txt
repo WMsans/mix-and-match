@@ -14,8 +14,8 @@ walk 276
 until ground
 walk 384
 grab UP
-walk 104
-throw left
+walk 88
+throw up
 until live JUMP IS UP
 walk 53
 keys jump 14

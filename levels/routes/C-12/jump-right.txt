@@ -14,9 +14,8 @@ begin
 never room C-11
 never room C-13
 never area C-12 0 100 350 100
-walk 440
-
-throw left
+walk 416
+throw up
 until live JUMP IS RIGHT
 walk left
 jump left

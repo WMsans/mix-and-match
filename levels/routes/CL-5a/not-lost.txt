@@ -10,18 +10,12 @@ set C-02/Gate 452 116
 set C-11/Gate 48 218
 put C-01/One C-03/Slot
 put CL-1b/Two C-01/Slot
-put CL-5a/Up CL-5a/Slot
+put CL-5a/Up 20 222
 put CL-5b/Up CL-5b/Slot
 set CL-5b/Vault 404 194
 set CL-5a/Gate 422 182
 put C-12/Down 70 222
 begin
-walk 150
-grab UP
-walk 200
-throw right
-wait 60
-expect object CL-5a/Gate 422 182
 walk 90
 grab DOWN
 walk 150
@@ -38,7 +32,7 @@ leap 255 300
 walk right
 until room CL-5b
 walk 60
-throw left
+throw down-left
 wait 20
 expect object CL-5b/Vault 404 194
 walk 195

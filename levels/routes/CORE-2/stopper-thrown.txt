@@ -15,7 +15,7 @@ leap 134 58
 until ground
 walk 9
 expect hands SAND
-throw left
+setdown
 wait 90
 keys left 25
 keys right 12

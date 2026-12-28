@@ -4,7 +4,7 @@ put C-06/Up hands
 begin
 never area CL-2b 0 0 388 270
 walk 440
-throw left
+throw up
 wait 40
 walk 420
 grab UP
@@ -19,7 +19,7 @@ wait 60
 walk 400
 grab UP
 walk 400
-throw up-left
+throw up
 wait 60
 grab UP
 expect hands UP

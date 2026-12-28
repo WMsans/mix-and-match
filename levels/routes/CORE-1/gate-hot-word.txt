@@ -9,9 +9,8 @@ add HOT hands
 begin
 until live WORD IS HOT
 walk 335
-throw right
+keys right+grab 2
 wait 60
-walk right
 grab WORD alone
 expect hands WORD
 expect live WORD IS HOT

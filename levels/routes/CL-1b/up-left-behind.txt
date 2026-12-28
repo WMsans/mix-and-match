@@ -34,7 +34,7 @@ grab UP
 until still CL-1b/Vault
 expect object CL-1b/Vault 174 92
 walk 240
-throw left
+throw down-left
 wait 30
 walk 303
 until ground

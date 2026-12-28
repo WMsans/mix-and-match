@@ -10,7 +10,7 @@ begin
 expect live JUMP IS JUMP
 until live JUMP IS BLINK
 walk 250
-throw up-right
+throw up
 wait 60
 walk 160
 keys jump 12
@@ -22,31 +22,17 @@ keys left 30
 until ground
 never area CORE-2 0 0 440 270
 expect near 9 208 14
-walk 44
-keys left+jump 4
-wait 30
-walk 34
-keys left+jump 4
-wait 30
-walk 30
-keys jump 6
-keys left 2
-wait 30
-walk 20
-keys left+jump 4
-wait 30
-walk 10
-keys left+jump 4
-wait 30
-walk 2
-keys left+jump 4
-wait 30
 walk left
 keys left+jump 4
-wait 20
+wait 30
+keys left+jump 4
+wait 30
+keys left+jump 4
+wait 30
+never area CORE-2 0 0 440 270
+expect near 480 201 6
 expect live JUMP IS BLINK
 expect object CORE-2/Stopper 456 181
-walk left
 shot stopper
 expect room CORE-2
 expect near 480 201 3

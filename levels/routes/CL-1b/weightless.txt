@@ -1,23 +1,17 @@
-# The world weightless, GRAVITY* in hand (by setup at CL-1b's E end) and thrown away there: the held restart sends it home.
+# World weightless with GRAVITY let go in CL-1b: gentle zero-G steering drifts away and back to recover it.
 start CL-1b e
-put C-04/Down CL-2b/Slot
-put C-02/Down C-07/Slot
-put C-11/Down C-11/Slot
-set C-04/Piston 214 -4
-set C-07/Lift 56 -40
-set C-02/Gate 452 116
-set C-05/Gate 28 106
-set C-11/Gate 48 218
 put CORE-2/Gravity hands
 begin
 expect gone GRAVITY IS DOWN
-throw right
-wait 60
+keys grab 2
 expect hands empty
-expect room CL-1b
-wait 300
-restart long
-until live GRAVITY IS DOWN
-until ground
-expect home CORE-2/Gravity
-expect room CL-1b
+expect word CORE-2/Gravity 474 196 8
+keys left 30
+wait 30
+keys right 30
+wait 30
+expect near 462 204 20
+expect word CORE-2/Gravity 474 196 8
+grab GRAVITY
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN

@@ -248,7 +248,7 @@ func test_a_restart_keeps_the_setup() -> bool:
 
 
 func test_restart_long_is_rejected() -> bool:
-	var errors := Route.parse("start A w\nbegin\nrestart long").errors
+	var errors := Route.parse("start A w\nbegin\nrestart extra").errors
 	return _expect(errors.has("line 3: restart: expected nothing"), true, "parse error: %s" % errors)
 
 

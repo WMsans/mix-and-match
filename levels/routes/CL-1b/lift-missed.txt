@@ -51,36 +51,14 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 until home CL-1a/Up
 wait 120
 grab 2
 restart
 expect near 124 250 4
-expect hands empty
-expect home CL-1b/Two
-walk 90
-until room CL-1a
-until ground
-walk 84
-until ground
-walk 110
-walk 130
-until ground
-walk 172
-wait 2
-grab UP
-walk 90
-jump 66
-expect near 66 68 8
-jump 104
-expect near 104 24 8
-walk 100
-keys jump+right 25
-until room CL-1b
-keys right 10
-until ground
+expect hands UP
 walk 112
 jump 70
 expect near 70 214 6
@@ -108,7 +86,7 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5

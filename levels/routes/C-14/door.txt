@@ -19,8 +19,8 @@ expect near 428 240
 walk 454
 grab DOOR
 until gone DOOR IS DOOR
-walk 446
-throw right
+walk 456
+throw up
 until live DOOR IS DOOR
 expect home C-14/Door2
 walk 422

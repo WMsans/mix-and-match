@@ -13,7 +13,6 @@ expect object C-11/Gate 48 218
 walk -20
 expect room C-11
 until still C-11/Gate
-expect gone DOOR IS DOWN
 expect live DOOR IS UP
 expect object C-11/Gate 48 190
 wait 40
@@ -23,10 +22,9 @@ until ground
 grab DOWN
 leap 208 164
 expect near 164 218
-walk 138
-throw left
-until live DOOR IS DOWN
-wait 10
+walk 128
+throw up
+wait 30
 expect slot C-11/Down C-11/Slot
 until still C-11/Gate
 expect object C-11/Gate 48 218
@@ -37,7 +35,6 @@ walk 74
 expect near 74 218
 walk 128
 grab DOWN
-until gone DOOR IS DOWN
 until still C-11/Gate
 expect object C-11/Gate 48 190
 walk left

@@ -7,7 +7,12 @@
 start C-01 start
 begin
 # C-01 to C-02, pull DOWN
-walk 486
+walk 440
+expect near 440 178 8
+jump 466
+until ground
+expect near 466 150 8
+walk 500
 until room C-02
 walk 120
 grab DOWN
@@ -16,7 +21,7 @@ walk 150
 leap 152 236
 walk 384
 leap 386 450
-throw left
+setdown
 walk 494
 expect room C-03
 walk 494
@@ -29,7 +34,7 @@ until room C-05
 until still C-04/Piston
 expect near 219 266 6
 # push the stopper into the return chute
-throw left
+throw down-left
 keys right 100
 until still C-05/Stopper
 until ground
@@ -47,6 +52,9 @@ walk 262
 expect room C-05
 expect near 262 266 6
 # back to the landing, up to C-06
+walk 198
+grab DOWN
+throw down-left
 walk 180
 leap 160 116
 expect near 116 222
@@ -96,13 +104,18 @@ expect near 100 232
 walk 92
 leap 91 52
 expect near 52 188
-walk 28
-jump 68
-expect near 68 144 10
+walk 58
+until still C-07/Lift
 expect object C-07/Lift 56 144
-walk 98
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
 expect hands UP
-throw right
+throw down-right
 expect hands empty
 walk 68
 expect near 68 144
@@ -119,6 +132,19 @@ expect near 104 230
 walk 210
 leap 206 160
 expect near 160 142 10
+walk 96
+keys left 20
+wait 20
+keys left 2
+wait 60
+expect object C-08/Stopper 44 186
+expect near 72 142 12
+walk 56
+until ground
+expect near 56 186 10
+jump 10
+until ground
+expect near 10 142 10
 walk -20
 expect room C-09
 expect near 460 142
@@ -129,8 +155,8 @@ walk 276
 until ground
 walk 384
 grab UP
-walk 104
-throw left
+walk 88
+throw up
 until live JUMP IS UP
 expect slot C-09/Up C-09/Slot
 walk 104
@@ -158,7 +184,7 @@ expect room C-10
 expect near 460 218
 # drop C-09's UP behind us, in C-09
 expect hands UP
-throw right
+setdown
 expect hands empty
 wait 20
 # CL-3a, Core corner, CL-3b, up into C-11
@@ -217,10 +243,9 @@ grab DOWN
 expect hands DOWN
 leap 208 164
 expect near 164 218
-walk 138
-throw left
-until live DOOR IS DOWN
-wait 10
+walk 128
+throw up
+wait 30
 expect slot C-11/Down C-11/Slot
 until still C-11/Gate
 expect object C-11/Gate 48 218
@@ -275,8 +300,8 @@ until ground
 walk 389
 wait 5
 grab UP
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS UP
 walk 387
 keys jump 20
@@ -287,7 +312,7 @@ walk 366
 wait 30
 walk 340
 until ground
-walk left
+walk 194
 keys jump+left 14
 keys left 40
 until ground
@@ -296,11 +321,18 @@ until ground
 walk 336
 grab UP
 expect gone JUMP IS UP
-walk 232
-jump left
-expect near 200 235 8
-jump left
-expect near 166 200 16
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 8
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 24
 leap 186 232
 expect near 232 178 10
 jump 274
@@ -315,12 +347,12 @@ expect near 460 112 6
 walk 460
 walk 500
 until room CL-1a
-walk 60
-throw left
+keys left+grab 2
 wait 30
+walk 60
 walk 130
 until ground
-walk 172
+walk 174
 wait 2
 grab UP
 shot crossing
@@ -365,7 +397,7 @@ until ground
 expect near 303 196 10
 shot pit
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5
@@ -451,8 +483,8 @@ walk 104
 walk 158
 grab 2
 walk 162
-walk 150
-throw left
+walk 136
+throw up
 wait 20
 expect live JUMP IS 2
 expect slot CL-1b/Two C-01/Slot
@@ -462,7 +494,7 @@ until ground
 expect near 92 166 10
 grab 1
 expect hands 1
-throw right
+throw down-right
 expect hands empty
 wait 20
 walk 20
@@ -517,21 +549,12 @@ walk 300
 expect room C-16
 walk 340
 expect near 340 200
-# C-16 floor to the passage, by the ledges and the stopper
-walk 232
-jump left
-expect near 200 235 8
-jump left
-expect near 166 200 16
-leap 186 232
-expect near 232 178 10
-jump 274
-expect near 274 156 10
-walk 304
-jump 328
-expect near 328 140 8
-jump 356
-expect near 356 118 8
+# C-16 floor to the passage: up the chimney with JUMP IS 2
+walk 387
+keys jump 20
+keys jump+right 12
+until ground
+expect near 404 114 12
 walk 460
 expect near 460 112 6
 # C-16 passage to C-15 lip, up to C-14 floor
@@ -629,7 +652,7 @@ expect near 104 212
 keys right 90
 until ground
 wait 60
-expect object C-14/Stopper 144 236
+expect object C-14/Stopper 150 232
 expect room C-14
 walk 230
 expect near 230 240

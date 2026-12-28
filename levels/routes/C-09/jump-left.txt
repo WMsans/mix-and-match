@@ -15,8 +15,8 @@ walk 306
 until ground
 walk 276
 until ground
-walk 104
-throw left
+walk 88
+throw up
 until live JUMP IS LEFT
 walk left
 expect near 52 218

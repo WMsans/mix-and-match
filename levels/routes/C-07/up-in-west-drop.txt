@@ -1,28 +1,71 @@
-# The same straight after the drop from C-08: the long restart puts the player on the landing and sends UP* home, and a run gets on the lift as it leaves,
-# back to where they came from. From C-06's side the run is much longer (up-dry-hurry).
+# Same at LIFT=-1 after dropping from C-08: the stopped stone keeps C-07 and C-08 passable both ways.
 start C-08 floor
-put C-04/Down CL-2b/Slot
-put C-02/Down C-07/Slot
-put C-11/Down C-11/Slot
-set C-04/Piston 214 -4
-set C-07/Lift 56 -40
-set C-02/Gate 452 116
-set C-05/Gate 28 134
-set C-11/Gate 48 218
-put C-18/Door C-18/Slot
-put CL-1a/Up CL-4c/Slot
-put CL-1b/Two C-01/Slot
-put C-01/One C-03/Slot
+set C-08/Stopper 44 186
+set C-07/Lift 56 144
 begin
-walk 68
-until room C-07
-until ground
-until still C-07/Lift
+wait 30
 expect object C-07/Lift 56 144
-restart long
-until home CL-1a/Up
-keys left 14
-until room C-08
-until still C-07/Lift
-expect near 68 230 14
+walk 210
+leap 206 160
+expect near 160 142 10
+walk 72
+expect near 72 142 12
+walk 56
+until ground
+expect near 56 186 10
+walk 28
+wait 5
+until ground
+expect near 28 202 10
+walk 38
+wait 5
+until ground
+expect near 38 245 10
+walk 20
+wait 5
+until ground
+expect room C-07
+expect near 20 18 10
+walk 38
+wait 5
+until ground
+expect near 38 61 10
+walk 20
+wait 5
+until ground
+expect near 20 104 10
+walk 38
+wait 5
+until ground
+expect near 38 147 10
+walk 16
+wait 5
+until ground
+expect near 16 188 10
+walk 20
+keys jump 10
+keys jump+right 12
+until ground
+expect near 35 147 10
+walk 37
+keys jump 12
+keys jump+left 12
+until ground
+expect near 22 104 10
+walk 20
+keys jump 12
+keys jump+right 12
+until ground
+expect near 35 61 10
+walk 37
+keys jump 12
+keys jump+left 12
+until ground
+expect near 22 18 10
+walk 20
+keys jump 12
+keys jump+right 12
+until ground
+expect room C-08
+expect near 35 245 10
 expect deaths 0

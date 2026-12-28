@@ -1,36 +1,12 @@
-# GRAVITY let go in CL-2b, and the player drifts off W without it, as far as CORE-1's third seal. A push
-# off the rock there, also after a restart, takes them back to CL-2b, where the long restart sends the word home.
-# The stopper is in its bowl already: first-pull-* play the first pull, with it still in the corridor.
-start CORE-2 w
+# GRAVITY let go in CL-2b: zero-G steering reaches the loose word and recovers it.
+start CL-2b floor
 set CORE-2/Stopper 516 216
+put CORE-2/Gravity 150 193
 begin
-walk 150
+expect gone GRAVITY IS DOWN
+keys left 40
 wait 20
-keys right 34
-keys right+grab 3
+keys up 35
+wait 20
+grab GRAVITY
 expect hands GRAVITY
-expect gone GRAVITY IS DOWN
-until room CL-2b
-wait 100
-expect near 176 201 6
-throw left
-wait 60
-expect hands empty
-keys jump 3
-until room CORE-1
-wait 60
-expect near 331 201 4
-expect gone GRAVITY IS DOWN
-shot adrift
-restart
-expect room CORE-1
-keys jump 3
-until room CL-2b
-wait 100
-restart long
-until home CORE-2/Gravity
-until live GRAVITY IS DOWN
-expect live GRAVITY IS DOWN
-expect room CL-2b
-until ground
-expect near 176 250 8

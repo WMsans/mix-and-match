@@ -35,7 +35,7 @@ dash right
 walk 240
 jump right
 walk 236
-throw right
+setdown
 wait 60
 expect word CL-1a/Up 230 110 40
 walk right

@@ -15,8 +15,8 @@ never area C-17 0 0 82 270
 expect live JUMP IS UP
 walk 112
 grab DOWN
-walk 120
-throw right
+walk 124
+throw up
 until live JUMP IS DOWN
 jump 96
 jump 112

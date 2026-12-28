@@ -24,8 +24,8 @@ until ground
 walk 389
 wait 5
 grab UP
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS UP
 shot snapped
 walk 387
@@ -40,7 +40,7 @@ shot pushed
 walk 340
 until ground
 shot out
-walk left
+walk 194
 keys jump+left 14
 keys left 40
 until ground
@@ -49,20 +49,26 @@ until ground
 walk 336
 grab UP
 expect gone JUMP IS UP
-walk 232
-jump left
-expect near 200 235 8
-jump left
-expect near 166 200 16
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 8
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 24
 leap 186 232
 expect near 232 178 10
 jump 274
 expect near 274 156 10
 walk 304
 jump 328
-expect near 328 140 8   # on the stopper
+expect near 328 140 8
 jump 356
 expect near 356 118 8
 walk 460
 expect near 460 112 6
-shot end

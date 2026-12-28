@@ -24,7 +24,7 @@ wait 5
 keys jump 10
 grab RIGHT
 expect hands RIGHT
-throw left
+keys left+grab 2
 expect hands empty
 wait 20
 keys up 15
@@ -47,7 +47,7 @@ keys down 45
 wait 15
 keys left 20
 wait 15
-throw left
+keys left+grab 2
 wait 30
 expect live GRAVITY IS DOWN
 until ground

@@ -59,7 +59,7 @@ until ground
 expect near 303 196 10
 shot pit
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5

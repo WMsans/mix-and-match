@@ -76,14 +76,19 @@ shot arrival
 walk 92
 leap 91 52
 expect near 52 188
-walk 28
-jump 68
-expect near 68 144 10
+walk 58
+until still C-07/Lift
 expect object C-07/Lift 56 144
-walk 98
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
 expect hands UP
 shot landing
-throw right
+throw down-right
 expect hands empty
 walk 68
 expect near 68 144

@@ -6,10 +6,17 @@ put C-04/Down CL-2b/Slot
 set C-04/Piston 214 -4
 begin
 leap 91 52
-walk 28
-jump 68
-walk 98
-throw right
+walk 58
+until still C-07/Lift
+expect object C-07/Lift 56 144
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
+throw down-right
 wait 30
 expect hands empty
 restart
@@ -27,12 +34,18 @@ restart
 expect near 94 232
 expect hands UP
 leap 91 52
-walk 28
-jump 68
-walk 98
-throw right
+walk 58
+until still C-07/Lift
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
+throw down-right
 until home C-06/Up
-until still C-07/Lift      # not on it this time
+until still C-07/Lift
 expect object C-07/Lift 56 -40
 wait 5
 expect slot C-06/Up C-06/Slot
@@ -40,5 +53,4 @@ walk 20
 until ground
 walk 75
 until room C-06
-until ground
 expect room C-06

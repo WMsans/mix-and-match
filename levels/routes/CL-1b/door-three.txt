@@ -98,6 +98,11 @@ expect room C-01
 walk 28
 until ground
 walk 160
+walk 440
+expect near 440 178 8
+jump 466
+until ground
+expect near 466 150 8
 walk 500
 until room C-02
 walk 116

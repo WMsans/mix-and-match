@@ -31,7 +31,7 @@ walk right
 expect near 170 110 6
 walk 150
 jump right
-throw up-right
+throw up
 wait 60
 grab UP
 walk 150
