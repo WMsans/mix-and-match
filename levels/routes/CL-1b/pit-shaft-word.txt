@@ -1,0 +1,62 @@
+# Gate: the same off a word laid on the lift, which is as high as a pile there can be stood on: the shaft is 14 wide, a word 16.
+start CL-1b stair
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+put CL-1a/Up CL-1b/Slot
+put C-15/Lift2 256 94
+begin
+expect live JUMP IS UP
+walk 109
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 214 16
+walk 76
+keys jump 8
+keys jump+left 40
+until ground
+expect near 60 142 16
+walk 72
+keys jump 4
+keys jump+right 24
+until ground
+expect near 125 106 28
+walk 206
+expect near 206 110 4
+keys jump 8
+keys jump+left 14
+until ground
+expect near 190 88 8
+walk left
+grab UP
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 92
+walk 240
+throw down-left
+wait 40
+grab LIFT
+expect hands LIFT
+walk 303
+until ground
+expect near 303 196 10
+never area CL-1b 0 0 480 60
+walk 340
+keys jump 6
+wait 1
+throw down
+wait 60
+expect hands empty
+expect near 340 180 4
+keys jump 24
+wait 1
+keys jump 60
+until ground
+keys jump 24
+expect near 340 84 12

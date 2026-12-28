@@ -1,0 +1,33 @@
+# After the flip: from C-11 through the open gate, over the pit with the sentence, across the pool under the catwalk and the
+# gallery to C-13, and the same way back.
+start C-11 w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk -20
+expect room C-12
+jump 412
+expect near 412 172
+leap 406 366
+expect near 366 200 8
+shot shore
+walk 60
+walk -16
+expect room C-13
+expect near 464 206
+walk 500
+expect room C-12
+walk 340
+walk 360
+leap 366 412
+expect near 412 172
+walk 500
+expect room C-11
+walk 74
+expect near 74 218

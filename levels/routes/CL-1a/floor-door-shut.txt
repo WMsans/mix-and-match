@@ -1,0 +1,24 @@
+# DOOR turned positive while the player was away (by setup C-11's DOWN is at home; the floor-door still stands open): it rises as they come in.
+# Hurrying straight at it nobody is crushed, it can't be passed, and the way back W to C-16 is open.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+keys right 150
+wait 10
+expect object CL-1a/Gate 284 194
+expect near 280 220 6
+jump right
+jump
+dash right
+duck 20
+keys down+right 30
+expect near 280 220 6
+shot shut
+walk -10
+expect room C-16

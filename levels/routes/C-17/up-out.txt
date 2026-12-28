@@ -1,0 +1,41 @@
+# UP stands in C-16 and DOWN in C-17: the jump is plain. UP taken out in C-16: no jump, but it is a walk down to DOWN; without it
+# the jump is back.
+start C-17 basin
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-16/Up C-16/Slot
+begin
+never area C-17 0 0 82 270
+expect live JUMP IS UP
+walk 112
+grab DOWN
+walk 124
+throw up
+until live JUMP IS DOWN
+jump 96
+jump 112
+walk 300
+expect room C-16
+walk 336
+grab UP
+until gone JUMP IS UP
+expect live JUMP IS DOWN
+walk 387
+keys jump 20
+expect near 387 200 6
+walk 112
+expect room C-17
+jump left
+setdown
+walk 122
+grab DOWN
+until gone JUMP IS DOWN
+jump right
+walk 300
+expect room C-16

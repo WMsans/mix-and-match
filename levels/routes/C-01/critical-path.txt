@@ -1,0 +1,668 @@
+# A new game from C-01 through the Centre critical path (03-region-centre.md §5, steps 1-8) to C-14's NW ledge.
+# No setup: every state comes from play. Steps: 1, C-01 to C-02; 2, C-02 DOWN, C-03, C-04 DOWN and the piston ride;
+# 3, C-05's stopper, C-06, Home Puzzle #1, lift to C-08; 4, C-09's shelf, C-10, the Core corner (CL-3a/CL-3b), C-11's flip;
+# 5, C-12, C-13, C-14, C-15's drop, C-16's chimney and stopper, CL-1a; 6, Home Puzzle #2, the floor-door, C-18;
+# 7, C-18's door up into C-01, 2 into JUMP IS _, back over the door; 8, C-17, C-16, up C-15, C-14, C-13, C-12's step-gap,
+# C-13's balcony, the drop to C-14's NW ledge and its stopper pushed out. NW is still rock, so it ends on the ledge.
+start C-01 start
+begin
+# C-01 to C-02, pull DOWN
+walk 440
+expect near 440 178 8
+jump 466
+until ground
+expect near 466 150 8
+walk 500
+until room C-02
+walk 120
+grab DOWN
+until still C-02/Gate
+walk 150
+leap 152 236
+walk 384
+leap 386 450
+setdown
+walk 494
+expect room C-03
+walk 494
+expect room C-04
+walk 209
+jump 219
+keys jump 5
+grab DOWN
+until room C-05
+until still C-04/Piston
+expect near 219 266 6
+# push the stopper into the return chute
+throw down-left
+keys right 100
+until still C-05/Stopper
+until ground
+wait 30
+expect object C-05/Stopper 278 354
+walk 290
+until ground
+jump 318
+until ground
+expect near 318 40 8
+walk 326
+leap 312 264
+until ground
+walk 262
+expect room C-05
+expect near 262 266 6
+# back to the landing, up to C-06
+walk 198
+grab DOWN
+throw down-left
+walk 180
+leap 160 116
+expect near 116 222
+leap 122 172
+expect near 172 178
+leap 166 116
+expect near 116 134
+leap 120 166
+expect near 166 90
+walk 176
+leap 196 224
+expect near 224 46
+leap 222 188
+expect room C-06
+expect near 188 272
+walk 194
+leap 188 152
+expect room C-06
+expect near 152 228
+# jump the gap from the west landing onto the main floor
+leap 160 244
+expect near 244 228 12
+# Home Puzzle #1
+walk 338
+grab UP
+walk 246
+leap 233 156
+walk 140
+leap 130 92
+expect near 92 180
+leap 84 44
+walk 40
+walk left
+expect room CL-2b
+walk 400
+leap 406 450
+expect near 450 94 10
+walk 520
+expect room C-06
+leap 58 96
+expect near 96 50
+leap 86 50
+expect room C-07
+expect near 48 276
+leap 48 100
+expect near 100 232
+walk 92
+leap 91 52
+expect near 52 188
+walk 58
+until still C-07/Lift
+expect object C-07/Lift 56 144
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
+expect hands UP
+throw down-right
+expect hands empty
+walk 68
+expect near 68 144
+until home C-06/Up
+wait 5
+expect slot C-06/Up C-06/Slot
+until room C-08
+until still C-07/Lift
+expect object C-07/Lift 56 -40
+expect near 68 230
+walk 104
+expect near 104 230
+# C-08 to C-09
+walk 210
+leap 206 160
+expect near 160 142 10
+walk 96
+keys left 20
+wait 20
+keys left 2
+wait 60
+expect object C-08/Stopper 44 186
+expect near 72 142 12
+walk 56
+until ground
+expect near 56 186 10
+jump 10
+until ground
+expect near 10 142 10
+walk -20
+expect room C-09
+expect near 460 142
+# C-09 shelf
+walk 306
+until ground
+walk 276
+until ground
+walk 384
+grab UP
+walk 88
+throw up
+until live JUMP IS UP
+expect slot C-09/Up C-09/Slot
+walk 104
+keys jump 34
+keys jump+left 16
+keys left 10
+until ground
+expect near 80 130 20
+walk 24
+expect near 24 129
+walk 130
+until ground
+expect near 130 218
+walk 88
+grab UP
+until gone JUMP IS UP
+# C-09 floor to C-10 and down to CL-3a
+expect near 88 218 12
+expect hands UP
+walk 60
+jump 38
+expect near 38 179 10
+walk -20
+expect room C-10
+expect near 460 218
+# drop C-09's UP behind us, in C-09
+expect hands UP
+setdown
+expect hands empty
+wait 20
+# CL-3a, Core corner, CL-3b, up into C-11
+walk 310
+until ground
+walk 392
+until room CL-3a
+until ground
+expect near 392 36 20
+walk 120
+until ground
+walk 100
+until ground
+walk 165
+until ground
+expect room CL-3a
+walk 176
+until ground
+walk 100
+until room CORE-2
+until ground
+expect near 90 28 20
+walk 40
+expect near 40 28 6
+walk -40
+until ground
+expect room CORE-1
+expect near 440 28 6
+walk 360
+until room CL-3b
+walk 286
+until ground
+expect near 286 207 6
+walk 297
+keys jump 18
+keys jump+left 14
+until ground
+walk 260
+jump 234
+walk 222
+jump 194
+walk 176
+jump 146
+expect near 146 36 10
+walk 122
+keys jump 18
+keys jump+right 14
+until ground
+expect room C-11
+expect near 140 262 12
+# C-11: grab DOWN, throw it into the crossing, wait for the W gate, go W into C-12
+walk right
+until ground
+expect near 227 252 12
+grab DOWN
+expect hands DOWN
+leap 208 164
+expect near 164 218
+walk 128
+throw up
+wait 30
+expect slot C-11/Down C-11/Slot
+until still C-11/Gate
+expect object C-11/Gate 48 218
+walk 8
+expect near 8 218
+walk -20
+expect room C-12
+# C-12 through to C-13
+jump 412
+expect near 412 172
+leap 406 366
+expect near 366 200 8
+walk 60
+walk -16
+expect room C-13
+expect near 464 206
+# C-13 lower way to C-14
+walk 436
+until ground
+expect near 436 246
+walk 410
+until room C-14
+until ground
+walk 390
+expect near 390 196
+walk 358
+until ground
+expect near 358 240
+leap 354 290
+walk 230
+expect near 230 240
+# C-14 through C-15 to C-16
+walk 326
+until room C-15
+until ground
+walk 296
+until ground
+walk 340
+until ground
+walk 30
+until ground
+walk 100
+until ground
+expect near 106 240 16
+walk 148
+until room C-16
+until ground
+expect near 148 200 30
+# C-16 chimney and stopper
+walk 215
+until ground
+walk 389
+wait 5
+grab UP
+walk 336
+throw up
+until live JUMP IS UP
+walk 387
+keys jump 20
+keys jump+right 12
+until ground
+expect near 404 114 12
+walk 366
+wait 30
+walk 340
+until ground
+walk 194
+keys jump+left 14
+keys left 40
+until ground
+walk 215
+until ground
+walk 336
+grab UP
+expect gone JUMP IS UP
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 8
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 24
+leap 186 232
+expect near 232 178 10
+jump 274
+expect near 274 156 10
+walk 304
+jump 328
+expect near 328 140 8
+jump 356
+expect near 356 118 8
+walk 460
+expect near 460 112 6
+walk 460
+walk 500
+until room CL-1a
+keys left+grab 2
+wait 30
+walk 60
+walk 130
+until ground
+walk 174
+wait 2
+grab UP
+shot crossing
+walk 90
+jump 66
+expect near 66 68 8
+jump 104
+expect near 104 24 8
+walk 100
+keys jump+right 25
+until room CL-1b
+keys right 10
+until ground
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+shot gallery
+walk 161
+throw up
+wait 10
+expect slot CL-1a/Up CL-1b/Slot
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 74
+shot open
+walk 206
+expect near 206 110 4
+jump 190
+expect near 190 88 4
+walk left
+grab UP
+until still CL-1b/Vault
+expect object CL-1b/Vault 174 92
+shot shut
+walk 303
+until ground
+expect near 303 196 10
+shot pit
+walk 306
+throw down-left
+walk 355
+expect hands empty
+wait 5
+grab 2
+walk 340
+until home CL-1a/Up
+until still CL-1b/Lift
+expect near 340 32 4
+shot top
+walk 24
+until room CL-1a
+expect hands 2
+until ground
+expect near 24 112 20
+walk 316
+until room C-18
+until ground
+walk 330
+setdown
+wait 20
+walk 150
+jump 118
+expect near 118 150 6
+walk 104
+grab DOOR
+walk 150
+until ground
+leap 306 368
+walk 432
+throw up
+wait 20
+expect slot C-18/Door C-18/Slot
+expect live JUMP NEED DOOR
+walk 356
+grab 2
+walk 460
+keys jump+right 16
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+until ground
+expect room C-01
+walk 28
+until ground
+walk 60
+walk 100
+walk 160
+setdown
+wait 20
+walk 136
+grab 1
+expect gone JUMP IS 1
+walk 90
+setdown
+wait 20
+walk 104
+walk 158
+grab 2
+walk 162
+walk 136
+throw up
+wait 20
+expect live JUMP IS 2
+expect slot CL-1b/Two C-01/Slot
+# move C-01's 1 out of the way, then back over C-18's door into C-18, W to C-17
+walk 90
+until ground
+expect near 92 166 10
+grab 1
+expect hands 1
+throw down-right
+expect hands empty
+wait 20
+walk 20
+until ground
+expect near 20 190 12
+keys jump+left 16
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+until ground
+expect room C-18
+walk -20
+expect room C-17
+expect near 460 192
+# C-17 floor to C-16
+walk 60
+jump 34
+expect near 34 190 8
+jump 62
+expect near 58 148 8
+leap 54 24
+expect near 24 104 8
+jump 70
+expect near 70 60 8
+walk 112
+until ground
+walk 300
+expect room C-16
+walk 340
+expect near 340 200
+# C-16 floor to the passage: up the chimney with JUMP IS 2
+walk 387
+keys jump 20
+keys jump+right 12
+until ground
+expect near 404 114 12
+walk 460
+expect near 460 112 6
+# C-16 passage to C-15 lip, up to C-14 floor
+walk 410
+leap 400 366
+walk 341
+until ground
+leap 346 316
+expect near 316 84 8
+jump 290
+expect near 290 48 10
+walk 270
+keys left 54
+keys left+jump 16
+wait 1
+keys left+jump 30
+keys left 30
+until ground
+expect room C-15
+jump 84
+expect near 84 212 8
+jump 54
+expect near 54 184 8
+walk 30
+keys jump 12
+keys jump+right 16
+until ground
+expect near 60 140 14
+walk 280
+jump 336
+expect near 334 97 12
+jump 296
+expect near 296 58 8
+jump 336
+expect near 336 14 8
+leap 331 290
+expect room C-14
+expect near 290 240 10
+# C-14 floor up to C-13, then into C-12 at the pit
+leap 294 356
+expect near 356 240 8
+jump 380
+expect near 380 196 8
+leap 402 446
+expect near 446 152 10
+leap 428 392
+expect near 392 108 14
+leap 398 434
+expect near 434 64 14
+leap 428 392
+expect near 392 20 14
+leap 398 434
+expect room C-13
+expect near 434 246 14
+leap 432 456
+expect near 456 206 14
+walk 500
+expect room C-12
+walk 388
+until ground
+expect near 388 240 16
+# C-12 step-gap to C-13 balcony
+walk 386
+jump 366
+leap 360 318
+expect near 318 162
+walk 300
+keys left 57
+keys left+jump 14
+keys left 6
+keys left+jump 14
+until ground
+expect near 110 84 45
+walk -20
+expect room C-13
+expect near 460 84
+# C-13 balcony over the hole down to C-14's NW ledge, stopper out, and back to the ledge
+walk 455
+leap 194 130
+expect near 126 84 14
+walk 64
+until room C-14
+until ground
+expect near 64 90 24
+walk 100
+until ground
+expect near 104 134 8
+walk 60
+until ground
+expect near 56 172 12
+walk 90
+until ground
+walk 104
+expect near 104 212
+keys right 90
+until ground
+wait 60
+expect object C-14/Stopper 150 232
+expect room C-14
+walk 230
+expect near 230 240
+leap 180 137
+walk 104
+expect near 104 212
+jump 60
+expect near 60 172 14
+leap 66 104
+expect near 104 134 8
+jump 76
+expect near 76 90 14
+expect deaths 0

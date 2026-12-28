@@ -3,34 +3,54 @@
 [ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_qinob"]
 [ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_ve50b"]
 [ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_7ua36"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_7ua36"]
+[ext_resource type="PackedScene" path="res://game/objects/spring/spring.tscn" id="5_xima0"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="6_xima0"]
 
 [node name="C-06" type="Node2D" unique_id=226119059]
 script = ExtResource("1_qinob")
 screens = Rect2i(9, 4, 1, 1)
 
-[node name="in" parent="." unique_id=1647756590 instance=ExtResource("2_ve50b")]
-position = Vector2(240, 216)
+[node name="floor" parent="." unique_id=1647756590 instance=ExtResource("2_ve50b")]
+position = Vector2(252, 228)
 
 [node name="LiftH" parent="." unique_id=542308013 instance=ExtResource("3_7ua36")]
-position = Vector2(200, 108)
+position = Vector2(298, 193)
 text = &"LIFT"
 anchored = true
 
 [node name="IsH" parent="." unique_id=837316517 instance=ExtResource("3_7ua36")]
-position = Vector2(216, 108)
+position = Vector2(314, 193)
 text = &"IS"
 anchored = true
 
 [node name="LiftV" parent="." unique_id=437263375 instance=ExtResource("3_7ua36")]
-position = Vector2(232, 76)
+position = Vector2(330, 161)
 text = &"LIFT"
 anchored = true
 
 [node name="IsV" parent="." unique_id=389281388 instance=ExtResource("3_7ua36")]
-position = Vector2(232, 92)
+position = Vector2(330, 177)
 text = &"IS"
 anchored = true
 
 [node name="Up" parent="." unique_id=549911185 instance=ExtResource("3_7ua36")]
-position = Vector2(232, 108)
+position = Vector2(330, 193)
 text = &"UP"
+
+[node name="low" parent="." unique_id=2079027530 instance=ExtResource("2_ve50b")]
+position = Vector2(24, 138)
+
+[node name="high" parent="." unique_id=2034130982 instance=ExtResource("2_ve50b")]
+position = Vector2(24, 94)
+
+[node name="Slot" parent="." unique_id=409174555 instance=ExtResource("4_7ua36")]
+position = Vector2(330, 193)
+
+[node name="Trickle" parent="." unique_id=1646923600 instance=ExtResource("5_xima0")]
+position = Vector2(431, 34)
+emits = &"sand"
+
+[node name="Sieve" parent="." unique_id=632903262 instance=ExtResource("6_xima0")]
+position = Vector2(380, 190)
+size = Vector2i(32, 48)

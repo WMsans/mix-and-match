@@ -1,0 +1,61 @@
+# JUMP IS 2 up to C-12's gallery (as C-12/gallery) and W: over the decoy hole, down the hole at x=40..88 on to C-14's NW ledge,
+# down its steps, the stopper pushed out of the tunnel, and out to C-14's floor; then back in through the tunnel to the ledge.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+walk 386
+jump 366
+leap 360 318
+walk 300
+keys left 57
+keys left+jump 14
+keys left 6
+keys left+jump 14
+until ground
+walk -20
+expect room C-13
+walk 455
+leap 194 130
+expect near 126 84 14
+shot balcony
+walk 64
+until room C-14
+until ground
+expect near 64 90 24
+shot ledge
+walk 100
+until ground
+expect near 104 134 8
+walk 60
+until ground
+expect near 56 172 12
+walk 90
+until ground
+walk 104
+expect near 104 212
+keys right 90
+until ground
+wait 60
+expect object C-14/Stopper 150 232
+shot out
+expect room C-14
+walk 230
+expect near 230 240
+leap 180 137
+walk 104
+expect near 104 212
+jump 60
+expect near 60 172 14
+leap 66 104
+expect near 104 134 8
+jump 76
+expect near 76 90 14

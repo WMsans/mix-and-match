@@ -1,0 +1,17 @@
+# GRAVITY let go in CORE-1: gentle zero-G float-steering reaches it and carries it back to CORE-2's slot.
+start CORE-1 e
+put CORE-2/Gravity 360 193
+begin
+expect gone GRAVITY IS DOWN
+walk 344
+expect near 344 201 8
+grab GRAVITY
+expect hands GRAVITY
+keys right 360
+expect room CORE-2
+walk 226
+expect near 226 200 12
+throw up
+until live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+expect hands empty

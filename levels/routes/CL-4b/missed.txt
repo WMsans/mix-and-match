@@ -1,0 +1,82 @@
+# The second 1 thrown wide: into the W pit, fetched and carried out; then into the E pit from the pillar, fetched under the pillar
+# and carried out; then up into the slot.
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+begin
+walk 38
+grab 1
+walk 122
+throw down-right
+wait 60
+keys right 40
+until ground
+grab 1
+walk 72
+keys jump 12
+keys jump+right 12
+until ground
+expect near 92 228 8
+walk 92
+keys jump 12
+keys jump+left 12
+until ground
+expect near 72 192 9
+walk 72
+keys jump 12
+keys jump+right 12
+until ground
+expect near 92 156 8
+walk 90
+keys jump 12
+keys jump+left 12
+until ground
+expect near 72 120 12
+keys right 78
+walk 262
+keys right 14
+wait 45
+throw down-right
+until ground
+wait 100
+shot epit
+walk 344
+expect near 344 267 10
+expect word CL-4b/One 359 259 12
+grab 1
+walk 290
+walk 72
+keys jump 12
+keys jump+right 12
+until ground
+expect near 92 228 8
+walk 92
+keys jump 12
+keys jump+left 12
+until ground
+expect near 72 192 9
+walk 72
+keys jump 12
+keys jump+right 12
+until ground
+expect near 92 156 8
+walk 90
+keys jump 12
+keys jump+left 12
+until ground
+expect near 72 120 12
+expect hands 1
+keys right 78
+walk 246
+throw up
+wait 40
+expect slot CL-4b/One CL-4b/Slot

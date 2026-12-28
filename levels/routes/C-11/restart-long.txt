@@ -1,0 +1,42 @@
+# DOWN in the crossing, the player behind the open W gate: an ordinary restart restores the entry gate and
+# puts DOWN back at its pedestal, so it can be thrown into the crossing again.
+start C-11 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+walk 258
+until ground
+grab DOWN
+leap 208 164
+expect near 164 218
+walk 128
+throw up
+wait 30
+expect slot C-11/Down C-11/Slot
+until still C-11/Gate
+expect object C-11/Gate 48 218
+walk 8
+expect near 8 218
+restart
+wait 20
+until still C-11/Gate
+expect object C-11/Gate 48 190
+expect home C-11/Down
+until ground
+expect near 460 218 10
+walk 258
+until ground
+grab DOWN
+leap 208 164
+expect near 164 218
+walk 128
+throw up
+wait 30
+expect slot C-11/Down C-11/Slot
+until still C-11/Gate
+expect object C-11/Gate 48 218

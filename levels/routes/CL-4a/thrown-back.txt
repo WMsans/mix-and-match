@@ -1,0 +1,71 @@
+# Gate: a word set down (or thrown straight up) on the run doesn't carry the player over the first gap (69) with COYOTE 1.
+# Sideways throw-recoil is gone: release is a zero-recoil setdown, or a straight-up throw.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+add SAND hands
+begin
+expect live JUMP IS 1
+expect gone COYOTE IS 2
+expect hands SAND
+never area CL-4a 142 0 338 84
+never room CL-4b
+walk 54
+keys right 8
+setdown
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 10
+setdown
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 12
+setdown
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 8
+throw up
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 10
+throw up
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36
+restart
+expect hands SAND
+walk 54
+keys right 12
+throw up
+keys right 60
+until ground
+expect hands empty
+expect near 140 228 36

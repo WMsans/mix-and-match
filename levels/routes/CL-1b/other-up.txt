@@ -1,0 +1,43 @@
+# Gate: another UP (C-16's, by setup) holds the vault open, and UP* is carried straight in. The inner gate is Bottom-open: as long as the vault
+# stands open it is shut, run, jumped, dashed and thrown at, and UP* doesn't get to the pool.
+start CL-1b stair
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-16/Stopper 330 140
+put C-16/Up CL-1b/Slot
+set CL-1b/Vault 174 74
+set CL-1b/Inner 268 92
+put CL-1a/Up hands
+begin
+expect live DOOR IS UP
+never area CL-1b 278 40 50 160
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+walk 206
+expect hands UP
+walk right
+expect near 264 110 4
+jump right
+dash right
+walk 240
+jump right
+walk 236
+setdown
+wait 60
+expect word CL-1a/Up 230 110 40
+walk right
+expect object CL-1b/Inner 268 92
+expect slot C-16/Up CL-1b/Slot

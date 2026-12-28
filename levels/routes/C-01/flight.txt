@@ -1,0 +1,72 @@
+# NOT (by setup in hand) thrown up into the second slot: JUMP NEED NOT GROUND. The jump never runs out: from x=240 up to the roof, 24 presses
+# with no ground between.
+start C-01 start
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+add NOT hands
+begin
+walk 60
+walk 88
+throw up
+wait 20
+expect slot C-01/Added1 C-01/NotSlot
+expect live JUMP NEED NOT GROUND
+walk 110
+walk 240
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+keys jump 6
+keys left 1
+expect near 232 30 16
+shot up

@@ -1,0 +1,24 @@
+# With the wood burned away, DIG, which bores plain ice, takes nothing from the ice seal behind it.
+start CORE-1 e
+add DIG C-09/Slot
+add WOOD hands
+add IS hands
+add HOT hands
+begin
+expect live JUMP IS DIG
+until live WOOD IS HOT
+wait 420
+walk left
+expect near 218 204 6
+keys left+jump 4
+wait 30
+keys left+jump 4
+wait 30
+keys left+jump 4
+wait 30
+expect cell 212 178 ice_seal
+expect cell 212 201 ice_seal
+expect cell 198 190 ice_seal
+shot ice
+walk left
+expect near 218 204 6

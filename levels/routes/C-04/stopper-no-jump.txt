@@ -1,0 +1,9 @@
+# With no jump (the 1 left in C-01), the way from the crawlway back to the piston is a walk: over the stopper in its pit.
+start C-04 crawl
+set C-05/Stopper 278 354
+put C-01/One hands
+begin
+expect gone JUMP IS 1
+walk 290
+walk 250
+expect near 250 84 6

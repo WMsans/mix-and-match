@@ -1,0 +1,29 @@
+# From below the stopper shuts the tunnel at the top of the steps: pushed E, jumped at and climbed, with JUMP IS 1 it
+# stays where it is.
+start C-16 well
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+never area C-16 366 0 114 118
+walk 58
+wait 5
+leap 186 232
+expect near 232 178 10
+jump 274
+until ground
+expect near 274 156 10
+jump 304
+jump 344
+expect near 344 118 8
+keys right 60
+keys right+jump 20
+keys right 40
+climb right 40
+until ground
+expect object C-16/Stopper 352 102

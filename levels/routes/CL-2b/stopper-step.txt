@@ -1,0 +1,16 @@
+# The stopper let go in front of LIFT _ LIFT lies on the low step there, against it: IS still gets W to CORE-2, over it.
+start CL-2b floor
+set CORE-2/Stopper 640 230
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 288
+grab IS
+expect hands IS
+walk 212
+leap 134 58
+expect room CL-2b
+walk -30
+until room CORE-2
+expect hands IS

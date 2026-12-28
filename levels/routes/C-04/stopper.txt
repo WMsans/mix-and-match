@@ -1,4 +1,5 @@
-# Up by the piston, push the stopper into the chute: it lands on the bracket as a step, for good. Down, and up again by it.
+# Up by the piston, DOWN left in C-05, the stopper pushed down the chute: it fills the pit in the floor.
+# Down after it, and up again by the ledge in the chute: the player is never stuck below.
 start C-04 w
 begin
 walk 209
@@ -7,21 +8,22 @@ keys jump 5
 grab DOWN
 until room C-05
 until still C-04/Piston
-throw left
+setdown
 keys right 100
 until still C-05/Stopper
 until ground
 wait 30
-expect object C-05/Stopper 278 310
+expect object C-05/Stopper 278 354
 shot pushed
-walk 313
-until ground
-wait 20
 expect room C-04
-expect near 313 84 5
-jump 292
-expect near 290 40 6
-jump 262
+walk 290
+until ground
+jump 318
+until ground
+expect near 318 40 8
+shot ledge
+walk 326
+leap 312 264
 until ground
 walk 262
 expect room C-05

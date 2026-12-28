@@ -1,0 +1,12 @@
+# GRAVITY let go in CL-2b: zero-G steering reaches the loose word and recovers it.
+start CL-2b floor
+set CORE-2/Stopper 516 216
+put CORE-2/Gravity 150 193
+begin
+expect gone GRAVITY IS DOWN
+keys left 40
+wait 20
+keys up 35
+wait 20
+grab GRAVITY
+expect hands GRAVITY

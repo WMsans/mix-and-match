@@ -1,0 +1,130 @@
+# Gate: COYOTE 3 doesn't cross the second gap (90), run or jumped at the last ticks of the air-walk, standing and with empty hands.
+# With a throw: thrown-gap-three; ducked: ducked-gap-three.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+begin
+never area CL-4a 365 0 115 84
+never room CL-4b
+walk 40
+keys right 60
+until ground
+walk 236
+keys right 100
+until ground
+expect near 395 232 50
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 198 8
+walk 230
+keys jump 12
+keys jump+left 12
+until ground
+expect near 208 160 9
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 122 8
+walk 228
+keys jump 12
+keys jump+left 12
+until ground
+expect near 212 84 12
+walk 206
+keys right 24
+keys right 39
+keys right+jump 20
+keys right 40
+until ground
+expect near 395 232 50
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 198 8
+walk 230
+keys jump 12
+keys jump+left 12
+until ground
+expect near 208 160 9
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 122 8
+walk 228
+keys jump 12
+keys jump+left 12
+until ground
+expect near 212 84 12
+walk 206
+keys right 24
+keys right 42
+keys right+jump 20
+keys right 40
+until ground
+expect near 395 232 50
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 198 8
+walk 230
+keys jump 12
+keys jump+left 12
+until ground
+expect near 208 160 9
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 122 8
+walk 228
+keys jump 12
+keys jump+left 12
+until ground
+expect near 212 84 12
+walk 206
+keys right 24
+keys right 45
+keys right+jump 20
+keys right 40
+until ground
+expect near 395 232 50
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 198 8
+walk 230
+keys jump 12
+keys jump+left 12
+until ground
+expect near 208 160 9
+walk 208
+keys jump 12
+keys jump+right 12
+until ground
+expect near 230 122 8
+walk 228
+keys jump 12
+keys jump+left 12
+until ground
+expect near 212 84 12
+walk 236
+keys right 56
+keys right+jump 20
+keys right 40
+until ground
+expect near 395 232 50

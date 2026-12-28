@@ -1,0 +1,7 @@
+# With no jump (the 1 left in C-01), the way from the crawlway back to the piston is a walk: through the empty pit.
+start C-04 crawl
+put C-01/One hands
+begin
+expect gone JUMP IS 1
+walk 250
+expect near 250 84 6

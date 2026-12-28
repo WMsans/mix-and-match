@@ -1,0 +1,11 @@
+# 1* moved from JUMP to CL-4b leaves no jump: C-01's east step/dip prevents leaving C-01 east.
+start C-01 start
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+put C-01/One CL-4b/Slot
+begin
+expect gone JUMP IS 1
+never room C-02
+walk right
+expect near 452 178 12
+expect deaths 0

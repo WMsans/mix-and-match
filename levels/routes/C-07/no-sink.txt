@@ -1,0 +1,25 @@
+# Home Puzzle #1 without sinking UP. LIFT is -1 while UP is out of C-06: standing on the lift with it in hand, and with it
+# set down beside the lift, does nothing, and neither does jumping up the shaft.
+start C-07 landing
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+begin
+never room C-08
+walk 68
+wait 240
+expect object C-07/Lift 56 144
+keys jump 16
+wait 3
+keys jump 16
+wait 60
+walk 98
+setdown
+walk 68
+wait 240
+expect object C-07/Lift 56 144
+keys jump 16
+wait 3
+keys jump 16
+wait 60
+expect near 68 144

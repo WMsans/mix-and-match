@@ -1,0 +1,17 @@
+# World weightless with GRAVITY let go in CL-1b: gentle zero-G steering drifts away and back to recover it.
+start CL-1b e
+put CORE-2/Gravity hands
+begin
+expect gone GRAVITY IS DOWN
+keys grab 2
+expect hands empty
+expect word CORE-2/Gravity 474 196 8
+keys left 30
+wait 30
+keys right 30
+wait 30
+expect near 462 204 20
+expect word CORE-2/Gravity 474 196 8
+grab GRAVITY
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN

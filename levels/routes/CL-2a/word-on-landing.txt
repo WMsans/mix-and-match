@@ -1,0 +1,16 @@
+# UP with JUMP IS 1 thrown up-left from below (now straight up) cannot land on CL-2a's y=84 landing:
+# it falls back down into the lower cave, so the landing stays unreachable that way.
+start CL-2a gate
+put C-06/Up hands
+put CL-1a/Up CL-2b/Slot   # where it makes no rule, so LIFT IS UP can only come from C-06
+begin
+walk 300
+until ground
+keys left 54
+keys left+jump 10
+throw up
+wait 120
+expect word C-06/Up 175 256 12
+expect gone LIFT IS UP
+expect room CL-2a
+expect deaths 0

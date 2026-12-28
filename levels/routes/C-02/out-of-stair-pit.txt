@@ -1,6 +1,10 @@
-# Falling in the stair pit is no trap: up by the right ledge, the left one, and out.
-start C-02 e
+# Falling in the stair pit is no trap: up by the right ledge, the left one, and out E, to the foot of the shut gate.
+# There is no way on there, so down again and out W.
+start C-02 w
 begin
+walk 150
+leap 152 236
+walk 384
 walk 420
 wait 60
 walk 409
@@ -10,5 +14,12 @@ expect near 440 214 8
 wait 10
 jump 405
 expect near 405 180 8
-jump 452
-expect near 452 150 8
+jump 448
+expect near 448 150 4
+expect object C-02/Gate 452 133
+walk 409
+until ground
+jump 440
+wait 10
+jump 385
+expect near 385 128 6

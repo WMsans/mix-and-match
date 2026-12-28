@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_od8ij"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_trqgn"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="6_2ogpa"]
+
+[node name="C-13" type="Node2D" unique_id=415308201]
+script = ExtResource("1_od8ij")
+screens = Rect2i(4, 2, 1, 1)
+
+[node name="e" parent="." unique_id=1407569331 instance=ExtResource("2_trqgn")]
+position = Vector2(464, 206)
+
+[node name="balcony" parent="." unique_id=548672844 instance=ExtResource("2_trqgn")]
+position = Vector2(440, 84)
+
+[node name="HoleLight" parent="." unique_id=1547582909 instance=ExtResource("6_2ogpa")]
+position = Vector2(64, 104)
+color = Color(0.22, 0.3, 0.36, 1)
+radius = 130.0

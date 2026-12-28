@@ -1,0 +1,23 @@
+# From C-05 the hatch stays shut: jumped at from the bowl and from the crest, the stopper isn't pushed W. A 3-cell sill
+# stands behind it, and there is no floor in front of it.
+start C-05 gate
+begin
+never area C-05 0 62 15 28
+jump 108
+until ground
+walk 64
+until ground
+keys jump 12
+keys jump+left 14
+keys left 6
+until ground
+walk 109
+keys jump+left 17
+keys left 6
+until ground
+walk 100
+keys jump+left 14
+keys left 6
+until ground
+expect room C-05
+expect object C-05/Hatch 15 74

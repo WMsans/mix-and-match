@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_cxebe"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_7kobd"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="3_1xdrr"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="4_brrvv"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="5_2uup5"]
+
+[node name="CL-2b" type="Node2D" unique_id=253393015]
+script = ExtResource("1_cxebe")
+screens = Rect2i(8, 4, 1, 1)
+
+[node name="floor" parent="." unique_id=1147638761 instance=ExtResource("2_7kobd")]
+position = Vector2(206, 228)
+
+[node name="low" parent="." unique_id=578586641 instance=ExtResource("2_7kobd")]
+position = Vector2(462, 138)
+
+[node name="high" parent="." unique_id=630621560 instance=ExtResource("2_7kobd")]
+position = Vector2(462, 94)
+
+[node name="Grate" parent="." unique_id=1068085348 instance=ExtResource("3_1xdrr")]
+position = Vector2(372, 26)
+size = Vector2i(20, 114)
+
+[node name="LiftL" parent="." unique_id=1201443887 instance=ExtResource("4_brrvv")]
+position = Vector2(180, 193)
+text = &"LIFT"
+anchored = true
+
+[node name="Slot" parent="." unique_id=559120195 instance=ExtResource("5_2uup5")]
+position = Vector2(196, 193)
+
+[node name="LiftR" parent="." unique_id=2455597 instance=ExtResource("4_brrvv")]
+position = Vector2(212, 193)
+text = &"LIFT"
+anchored = true
+
+[node name="Is" parent="." unique_id=313359626 instance=ExtResource("4_brrvv")]
+position = Vector2(296, 184)
+text = &"IS"
+
+[node name="core" parent="." unique_id=199252744 instance=ExtResource("2_7kobd")]
+position = Vector2(176, 201)

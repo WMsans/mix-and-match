@@ -33,15 +33,23 @@ const GRID: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vec
 @export var bounce_speed := 310.0
 @export var floor_bounce := 0.6
 @export var wall_bounce := 0.4
+## A word let go of is in flight, and nothing to jump off, until it has rested this many ticks: at the top of a hop it is
+## slower than thrown_speed for up to 3. It counts as at rest after flight_max seconds however it moves.
+@export var rest_ticks := 5
+@export var flight_max := 2.0
 ## A knocked word can't snap until its centre is farther than this from where it was knocked.
 @export var knock_clear := 4.0
 ## Farthest a released piece is moved to find free space.
 const FREE_SEARCH := 32
+## Shifts free_spot probes at a time.
+const PROBE_BLOCK := 128
 const BLOCKING := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 
 var rules := RuleTable.build([])
 ## Set before adding to the tree.
 @export var world: PixelWorld
+## Set by the ObjectSystem that runs these words: it lists the bodies a word can lie on. Without one, only words count.
+var objects: ObjectSystem
 
 var _tiles: Array[Node2D] = []
 var _slots: Array[WordSlot] = []
@@ -56,6 +64,7 @@ static var _search: Array[Vector2] = []
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_snap_pass)
+	world.bodies_stepped.connect(_free_from_walls)
 
 
 func _notification(what: int) -> void:
@@ -193,6 +202,96 @@ func _snap_pass() -> void:
 				t.thrown = false  # get_mass() is 0 until it joins, and so is the velocity
 			else:
 				_fly(t, get_physics_process_delta_time())
+		if t is Word and t.flight > 0.0:
+			t.flight = maxf(t.flight - get_physics_process_delta_time(), 0.0)
+			t.rested = t.rested + 1 if group_of(t).keys().any(rests) else 0
+			if t.rested >= rest_ticks:
+				t.flight = 0.0
+		if (t is Word and t.unhindered and t.flight == 0.0
+				and not group_of(t).keys().any(func(o: Node2D) -> bool: return o is Word and o.unhindered and _over(o, o.thrower))):
+			_collide_again(t)
+
+
+## The tile is slow, lies on something (also one that moves, as a lift, but not only on words in flight) or is afloat.
+func rests(t: Node2D) -> bool:
+	if t is FixedWord or t.linear_velocity.length() < thrown_speed:
+		return true
+	if t.thrown and t.float_time > 0.0:  # just thrown: what it touches is the thrower's head
+		return false
+	if _pressed_down(t):
+		var on := _bodies_under(t, _bodies())
+		if on.is_empty() or not on.all(func(b: PixelRigidBody) -> bool: return b is Word and b.flight > 0.0):
+			return true
+	var under: Vector2 = _pos(t) + t.gravity_direction * (Word.SIZE.y / 2.0 + 1.0)
+	return world.get_material_at(Vector2i(under.floor())) in [&"water", &"lava"]
+
+
+## It touches something on its own gravity side.
+func _pressed_down(w: Word) -> bool:
+	var contacts: int = world.body_contacts([w])[0]
+	for side: int in CharacterSystem.SIDE_DIRS:
+		if contacts & side and Vector2(CharacterSystem.SIDE_DIRS[side]).dot(w.gravity_direction) > 0.5:
+			return true
+	return false
+
+
+## Moves words on that hang beside a wall with nothing under their piece. The engine outlines the rock of each 64x64
+## chunk by itself, so a straight wall has an edge at every chunk border, and Box2D sets a word down on it. The outline
+## also stands out from rough rock by up to half a cell. A cell further on, the wall is at the word's side and pushes it
+## out. A word that anything holds by less than half a cell falls past it the same way.
+func _free_from_walls() -> void:
+	var bodies: Array[PixelRigidBody] = []
+	for t in _tiles:
+		# one moved in this tick has the contacts of where it was
+		if (t is FixedWord or t.carried or not t.is_inside_tree() or _caught.has(t) or t.is_sleeping()
+				or t.linear_velocity.length() >= thrown_speed or not _pressed_down(t)):
+			continue
+		if bodies.is_empty():
+			bodies = _bodies()
+		var group := group_of(t)
+		if not group.keys().any(_has_under.bind(group, bodies)):
+			_shift_group(t, t.gravity_direction, Vector2.ZERO)
+
+
+## A fixed word or one in a slot, or a tile with a cell, a grate or one of `bodies` not of its own `group` within 2 under
+## it. What overlaps it by less than half a cell at the side doesn't count.
+func _has_under(t: Node2D, group: Dictionary, bodies: Array[PixelRigidBody]) -> bool:
+	if t is FixedWord or t.slot:
+		return true
+	var g: Vector2 = t.gravity_direction
+	if world.probe_boxes([_pos(t) + g * 2.0], [Vector2(Word.SIZE) - g.orthogonal().abs()], BLOCKING)[0]:
+		return true
+	if _bodies_under(t, bodies).any(func(b: PixelRigidBody) -> bool: return not group.has(b)):
+		return true
+	for x: float in [-7.5, 0.0, 7.5]:  # the probe doesn't see one-way grates
+		var from: Vector2 = _pos(t) + g.orthogonal() * x
+		if world.raycast(from, from + g * (Word.SIZE.y / 2.0 + 2.0), BLOCKING):
+			return true
+	return false
+
+
+func _bodies() -> Array[PixelRigidBody]:
+	if objects:
+		return objects.bodies()
+	var out: Array[PixelRigidBody] = []
+	out.assign(_tiles.filter(func(t: Node2D) -> bool: return t is Word and not t.carried and t.is_inside_tree()))
+	return out
+
+
+## Those of `bodies` within 2 under the word. A landing word is pressed cells deep into what it lands on for a tick, so
+## how deep doesn't matter, only that their centre is further down.
+func _bodies_under(w: Word, bodies: Array[PixelRigidBody]) -> Array[PixelRigidBody]:
+	var at := _pos(w)
+	var g := w.gravity_direction
+	var size := Vector2(Word.SIZE) - g.orthogonal().abs()
+	var box := Rect2(at + g * 2.0 - size / 2.0, size)
+	var out: Array[PixelRigidBody] = []
+	for b in bodies:
+		var c := b.get_body_position()
+		var b_size := Vector2(Word.SIZE if b is Word else b.body_size)
+		if (c - at).dot(g) > 0.0 and box.intersects(Rect2(c - b_size / 2.0, b_size)):
+			out.append(b)
+	return out
 
 
 ## One tick of a thrown word's flight (see throw_float). A weightless one just coasts.
@@ -206,6 +305,33 @@ func _fly(w: Word, delta: float) -> void:
 	w.linear_velocity = d * along + across.move_toward(Vector2.ZERO, air_drag * (0.5 if along < 0.0 else 1.0) * delta)
 	w.float_time -= delta
 	w.gravity_scale = 0.0 if w.float_time > 0.0 else 0.5 if absf(along) < apex_speed else 1.0
+
+
+## How far a single word let go of at `at`, thrown at `v`, is from the middle of an open slot between two anchored words just ahead
+## of it, if it is off the line to it by no more than a snap allows and nothing is in between; else zero. Such a slot is
+## exactly a word wide: nothing thrown by hand meets that, and what does still catches on their corners.
+func _into_slot(at: Vector2, v: Vector2) -> Vector2:
+	var ahead := Vector2(signf(v.x), 0) if absf(v.x) > absf(v.y) else Vector2(0, signf(v.y))
+	for s in _slots:
+		var to := s.global_position - at
+		var far := to.dot(ahead)
+		if (s.occupant or far <= 0.0 or far > REACH or (to - ahead * far).length() > snap_skew
+				or not _between_words(s, ahead.orthogonal())):
+			continue
+		# from the start box to the halfway one to the slot there is no gap: each is less than a word from the next
+		var way := Rect2(at - Vector2(Word.SIZE) / 2.0, Word.SIZE).merge(Rect2(at + to - Vector2(Word.SIZE) / 2.0, Word.SIZE)).grow(-1.0)
+		if (_free_of([Vector2.ZERO], at, [to - ahead * far / 2.0, to]).size() == 2
+				and not _tiles.any(func(t: Node2D) -> bool: return (t is Word and not t.carried and t.is_inside_tree()
+						and way.intersects(Rect2(_pos(t) - Vector2(Word.SIZE) / 2.0, Word.SIZE))))):
+			return to
+	return Vector2.ZERO
+
+
+## Anchored words stand against both sides of the slot along `axis`.
+func _between_words(s: WordSlot, axis: Vector2) -> bool:
+	return [-1.0, 1.0].all(func(side: float) -> bool:
+		var beside := s.global_position + axis * side * Vector2(Word.SIZE)
+		return _tiles.any(func(t: Node2D) -> bool: return t is FixedWord and t.global_position.is_equal_approx(beside)))
 
 
 func _bucket(buckets: Dictionary, p: Vector2) -> Array:
@@ -325,7 +451,7 @@ func _try_slot(w: Node2D, s: WordSlot) -> void:
 
 
 ## Empty `b` welds `a` to the world with its centre at `at`.
-func _weld(a: Word, b: Word, rest: Vector2, at: Vector2) -> PixelWeldJoint:
+func _weld(a: Word, b: PixelRigidBody, rest: Vector2, at: Vector2) -> PixelWeldJoint:
 	var joint := PixelWeldJoint.new()
 	joint.rest_offset = rest  # read only when the joint is created
 	joint.linear_hertz = weld_hz
@@ -388,6 +514,7 @@ func grab(word: Word, whole_group: bool) -> Array[Word]:
 	for w in piece:
 		w.carried = true
 		w.knocked_at = null
+		_collide_again(w)
 		w.holder.remove_child(w)  # its weld nodes stay, so the welds come back on release
 	return piece
 
@@ -401,10 +528,21 @@ func piece_layout(piece: Array[Word]) -> Dictionary:
 	return out
 
 
-## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits.
-func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
+## Puts the piece back with piece[0] at `centre`, or at the nearest place it fits. From the player's `hands` (the
+## hitbox) it only goes where they could have moved it, around `crates` too; false, nothing let go, when there is
+## no such place. Without `hands` it always lets go. `apart`: it isn't put over the hands, and has no speed where that
+## would throw it at them.
+func release(piece: Array[Word], centre: Vector2, velocity: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
+		apart := false) -> bool:
 	var layout := piece_layout(piece)
-	var at := free_spot(layout.values(), centre)
+	var at := free_spot(layout.values(), centre, hands, crates, apart)
+	if not at.is_finite():
+		return false
+	if apart and range(1, Word.SIZE.x).any(func(i: int) -> bool:
+			return _inside(hands, layout.values(), at + velocity.normalized() * i)):
+		velocity = Vector2.ZERO
+	if piece.size() == 1 and velocity != Vector2.ZERO:
+		at += _into_slot(at, velocity)
 	for w in piece:
 		w.holder.add_child(w)  # the same place as before, or its welds would not find it
 		w.global_position = at + layout[w]
@@ -412,29 +550,147 @@ func release(piece: Array[Word], centre: Vector2, velocity: Vector2) -> void:
 		w.thrown = velocity != Vector2.ZERO
 		# a body joins on its next physics frame; velocity set before that is lost
 		w.float_time = throw_float
+		start_flight(w)
+		w.dropped = velocity.normalized().dot(w.gravity_direction) > 0.99
 		w.joined.connect(func() -> void: w.linear_velocity = velocity, CONNECT_ONE_SHOT)
+	return true
+
+
+## `by` and the words of `piece` they just let go of pass through each other until the word has come to rest (see
+## rest_ticks) and is clear of them: before that it could only push them. Everything else collides with it as ever.
+func let_through(piece: Array[Word], by: PixelCharacter) -> void:
+	for w in piece:
+		w.thrower = by
+		w.unhindered = _weld(w, by, Vector2.ZERO, w.global_position)  # Box2D collides no two bodies that a joint joins
+		w.unhindered.linear_hertz = 0.0001  # too soft to feel
+
+
+func _collide_again(w: Word) -> void:
+	if w.unhindered:
+		w.unhindered.free()
+	w.unhindered = null
+	w.thrower = null
+
+
+func _over(w: Word, by: PixelCharacter) -> bool:
+	var gap := (_pos(w) - by.get_body_position()).abs() - (Vector2(Word.SIZE) + Vector2(by.body_size)) / 2.0
+	return maxf(gap.x, gap.y) < -0.1
+
+
+## From now on `w` is no ground until it has come to rest (see rest_ticks).
+func start_flight(w: Word) -> void:
+	w.flight = flight_max
+	w.rested = 0
 
 
 ## `centre` if every offset's word rect is free there, else the nearest free shift of it within
-## FREE_SEARCH, else `centre`.
-## ponytail: one probe per candidate, about 3200 when boxed in; batch them if a release ever shows up in a profile.
-func free_spot(offsets: Array, centre: Vector2) -> Vector2:
+## FREE_SEARCH, else `centre`. With `hands`, only spots within their reach (see _reaches), then those in the hands
+## themselves, else Vector2.INF; they may overlap the hands (see let_through), but not with `apart`. It costs
+## most where much is free but out of reach, as behind a thin wall: all 3200 shifts are probed.
+func free_spot(offsets: Array, centre: Vector2, hands := Rect2(), crates: Array[Rect2i] = [],
+		apart := false) -> Vector2:
 	if _search.is_empty():
 		for x in range(-FREE_SEARCH, FREE_SEARCH + 1):
 			for y in range(-FREE_SEARCH, FREE_SEARCH + 1):
 				if x * x + y * y <= FREE_SEARCH * FREE_SEARCH:
 					_search.append(Vector2(x, y))
 		_search.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
-	var sizes := PackedVector2Array()
-	for o in offsets:
-		sizes.append(Vector2(Word.SIZE))
-	for s in _search:
-		var centres := PackedVector2Array()
+	var starts := [[centre, FREE_SEARCH]]  # [where, how far around it]
+	if hands.has_area():
+		# in hand by each of its words: a long piece may only fit farther off, and a gap as wide as a word takes
+		# it on whole cells only. 2 over a word's width: over the head, off centre in a gap
 		for o: Vector2 in offsets:
-			centres.append(centre + s + o)
-		if not world.probe_boxes(centres, sizes, BLOCKING).has(1):
-			return centre + s
-	return centre
+			starts.append([(hands.get_center() - o).round(), Word.SIZE.x + 2])
+	for start: Array in starts:
+		var from: Vector2 = start[0]
+		var free := {}
+		var seen := {}
+		var i := 0
+		while i < _search.size() and _search[i].length() <= start[1]:
+			var block := _search.slice(i, i + (PROBE_BLOCK if i else 1))  # the first alone: it is mostly free
+			i += block.size()
+			var spots := _free_of(offsets, from, block)
+			for s in spots:
+				free[s] = true
+			for s in spots:
+				if not hands.has_area() or (not (apart and _inside(hands, offsets, from + s))
+						and _reaches(s, offsets, from, hands, crates, free, seen)):
+					return from + s
+	return Vector2.INF if hands.has_area() else centre
+
+
+## The `shifts` of the piece from `from` that are free of terrain and grates, and of powder if `mask` has it. Word
+## by word, so what stops one isn't probed for the next: the engine looks at every cell of a free box.
+func _free_of(offsets: Array, from: Vector2, shifts: Array[Vector2], mask := BLOCKING) -> Array[Vector2]:
+	for o: Vector2 in offsets:
+		var centres := PackedVector2Array()
+		for s in shifts:
+			centres.append(from + s + o)
+		var sizes := PackedVector2Array()
+		sizes.resize(centres.size())
+		sizes.fill(Vector2(Word.SIZE))
+		var blocked := world.probe_boxes(centres, sizes, mask)
+		var left: Array[Vector2] = []
+		for i in shifts.size():
+			if blocked[i] == 0:
+				left.append(shifts[i])
+		shifts = left
+	return shifts
+
+
+## The piece can get to `from` + `s` from a place against `hands`, cell by cell and never turning back. Loose
+## powder doesn't stop it on the way. `free`: shifts known to fit; `seen`: those already answered.
+func _reaches(s: Vector2, offsets: Array, from: Vector2, hands: Rect2, crates: Array[Rect2i], free: Dictionary,
+		seen: Dictionary) -> bool:
+	if seen.has(s):
+		return seen[s]
+	seen[s] = false
+	if not free.has(s) and _free_of(offsets, from, [s], PixelWorld.RAY_SOLID).is_empty():
+		return false
+	var at := from + s
+	var d := hands.get_center() - at
+	# _clear_of comes last: it costs the most, and few spots get that far
+	seen[s] = ((_against(hands, offsets, at)
+			or (absf(d.x) >= 1.0 and _reaches(s + Vector2(signf(d.x), 0), offsets, from, hands, crates, free, seen))
+			or (absf(d.y) >= 1.0 and _reaches(s + Vector2(0, signf(d.y)), offsets, from, hands, crates, free, seen)))
+			and _clear_of(offsets, at, hands, crates))
+	return seen[s]
+
+
+## What a probe of the cells at `at` can't tell: no word is in a crate, or has its middle past a one-way grate
+## that is closed to it from the hands' height.
+func _clear_of(offsets: Array, at: Vector2, hands: Rect2, crates: Array[Rect2i]) -> bool:
+	for o: Vector2 in offsets:
+		var c := at + o
+		var box := Rect2i(Vector2i((c - Vector2(Word.SIZE) / 2.0).round()), Word.SIZE)
+		if crates.any(func(r: Rect2i) -> bool: return r.intersects(box)):
+			return false
+		if c.y < hands.get_center().y:  # one-way grates let through downward only
+			var hit := world.raycast(Vector2(c.x, hands.get_center().y), c, PixelWorld.RAY_SOLID)
+			# no material: a grate; no normal: the hands are inside it, on their way down
+			if hit and hit.material == &"" and hit.normal != Vector2i.ZERO:
+				return false
+			# rock hides a grate behind it; the word is clear of rock, so what its lower half meets is a grate
+			if hit and hit.material != &"" and world.raycast(c + Vector2(0, Word.SIZE.y / 2.0 - 0.1), c, PixelWorld.RAY_SOLID):
+				return false
+	return true
+
+
+## A word of the piece at `at` overlaps `hands` or shares part of a side with them; a shared corner is not enough.
+func _against(hands: Rect2, offsets: Array, at: Vector2) -> bool:
+	const E := 0.1
+	var gap := (hands.size + Vector2(Word.SIZE)) / 2.0  # between the centres, edge on edge
+	for o: Vector2 in offsets:
+		var d := (at + o - hands.get_center()).abs() - gap
+		if maxf(d.x, d.y) < E and minf(d.x, d.y) < -E:
+			return true
+	return false
+
+
+## A word of the piece at `at` overlaps `hands`.
+func _inside(hands: Rect2, offsets: Array, at: Vector2) -> bool:
+	return offsets.any(func(o: Vector2) -> bool:
+		return hands.intersects(Rect2(at + o - Vector2(Word.SIZE) / 2.0, Word.SIZE).grow(-0.1)))
 
 
 func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struck: Word) -> void:
@@ -451,7 +707,7 @@ func _on_hit(other: Object, point: Vector2, normal: Vector2, speed: float, struc
 func _bounce(w: Word, normal: Vector2, speed: float) -> void:
 	var down := normal.dot(w.gravity_direction)
 	var keep := 0.0
-	if down > 0.7 and speed > bounce_speed:
+	if down > 0.7 and speed > bounce_speed and not w.dropped:
 		keep = floor_bounce
 	elif absf(down) < 0.3:
 		keep = wall_bounce

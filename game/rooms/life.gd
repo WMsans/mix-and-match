@@ -4,6 +4,11 @@ extends Node
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
 @export var restart_hold := 0.5
+## A room is arrived in once the player has stood, swum or climbed for `grip_time`, or been in it for `arrive_time`:
+## before that the restart hold waits, or a jump that peeks over an edge could restart beyond it.
+@export var arrive_time := 1.5
+## More than a brush with something in passing. Counted across edges: walking over one is arriving at once.
+@export var grip_time := 0.1
 @export var fade_time := 0.3
 
 ## Set before adding. `levels_dir` goes into the state, so a save is only used with the levels it was made on.
@@ -20,29 +25,39 @@ var snapshot: RoomSnapshot
 ## Deaths since the game started (playtests count them).
 var deaths := 0
 
-var _hold := 0.0  # seconds `reload` has been held; -1 once this hold restarted
+var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player left the room
+var _here := INF  # seconds since the crossing without arriving; INF once arrived, as after every respawn
+var _grip := 0.0  # seconds the player has stood, swum or climbed without a break
+var _touched := false  # whether they did at all since the crossing
 var _crossing := Vector2.ZERO  # where the player crossed into the current room
 var _crushed := false  # set by the objects' tick, acted on in this node's own tick
 @onready var _fade: ColorRect = $Layer/Fade
 var _grace := 0.0
-var _pending: Tween  # the fade; its end takes the new entry snapshot
+var _pending: Tween  # the fade
 
 
 func _ready() -> void:
 	tracker.room_entered.connect(_on_room_entered)
+	player.respawned.connect(func() -> void: _here = INF)
 	objects.player_crushed.connect(func() -> void: _crushed = true)
 
 
 ## The respawn point is the room's entrance nearest the crossing.
 func _on_room_entered(id: StringName, crossing: Vector2) -> void:
 	_crossing = crossing
+	if _hold >= restart_hold:
+		_hold = INF
+	if snapshot and snapshot.room != id:  # not the start of the game, nor the room a save resumes in
+		if _here == INF or _touched:  # with nothing to hold on to anywhere, the time in several rooms adds up
+			_here = 0.0
+		_touched = false
 	var feet := crossing + Vector2(0, 8)
 	var best := INF
 	for e in map.entrances(id):
 		if e.distance_to(crossing) < best:
 			best = e.distance_to(crossing)
 			feet = e
-	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet)
+	snapshot = RoomSnapshot.capture(world, map, id, words, objects, player.carried, feet, homing)
 
 
 ## Counts of the words, crates built and doors and lifts: a save fits only a world with the same ones.
@@ -52,12 +67,13 @@ func shape() -> Array:
 
 ## What a save needs besides the cells: the room, its respawn point and every word, crate and door or lift
 ## as `restart` would find it. Items of this room are as at entry (so is the piece in hand); the rest are
-## live. Words mid-homing are at home. Each item is stored once. Words by index in `words.tiles()`, crates
+## live. A beacon is as it is now: no restart puts it out. Words mid-homing are "home". Each item is stored once. Words by index in `words.tiles()`, crates
 ## by `Crate.id`, sliders by index in `objects.sliders()`.
 func state() -> Dictionary:
-	var out_words := {}  # index -> centre, or "carried": in hand and not from the entry (it goes home)
+	var out_words := {}  # index -> centre, or "home" (also what is in hand and not from the entry)
 	var tiles := words.tiles()
 	var carried_in := []
+	var flying := []
 	for i in tiles.size():
 		var w := tiles[i] as Word
 		if w == null:
@@ -65,13 +81,15 @@ func state() -> Dictionary:
 		# the entry value only where `restore` would bring the word back: held, or inside the room
 		var here := w.carried or snapshot.rect.has_point(Vector2i(w.global_position.floor()))
 		if homing.is_homing(w):
-			out_words[i] = Homing.home_centre(w)
+			out_words[i] = "home"
 		elif here and w in snapshot.carried:
 			carried_in.append(i)
 		elif here and snapshot.words.has(w):
-			out_words[i] = snapshot.words[w]
+			out_words[i] = "home" if snapshot.words[w] == null else snapshot.words[w]
 		else:
-			out_words[i] = "carried" if w.carried else w.global_position
+			out_words[i] = "home" if w.carried else w.global_position
+		if out_words.get(i) is Vector2 and (w in snapshot.flying if here and snapshot.words.has(w) else w.flight > 0.0):
+			flying.append(i)
 	var layout := {}
 	for w in snapshot.layout:
 		layout[tiles.find(w)] = snapshot.layout[w]
@@ -88,7 +106,8 @@ func state() -> Dictionary:
 		var sl := sliders[i]
 		out_sliders[i] = snapshot.sliders.get(sl, [sl.rect, sl.speed, sl.target])
 	return {levels_dir = levels_dir, shape = shape(), room = snapshot.room, respawn = snapshot.respawn, words = out_words,
-		carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders}
+		flying = flying, carried = carried_in, layout = layout, crates = out_crates, sliders = out_sliders,
+		beacons = objects.beacons().map(func(b: RoomBeacon) -> bool: return b.lit)}
 
 
 ## Puts everything as `state` has it, the player at the respawn point holding the piece it came in with,
@@ -96,12 +115,20 @@ func state() -> Dictionary:
 func apply_state(state: Dictionary) -> void:
 	world.active_cells = map.rect(state.room)  # the other rooms stay as loaded until the tracker's first tick
 	var tiles := words.tiles()
+	var homed: Array[Word] = []
 	for i: int in state.words:
 		var w := tiles[i] as Word if i < tiles.size() else null
 		if w == null:
 			continue
 		var at: Variant = state.words[i]
-		RoomSnapshot.put(words, w, Homing.home_centre(w) if at is String else at)
+		if at is String:
+			homed.append(w)
+		else:
+			RoomSnapshot.put(words, w, at)
+			if i in state.get("flying", []):
+				words.start_flight(w)
+	for w in homed:  # last: they push aside whatever lies in their place
+		homing.place(w)
 	for id: int in state.crates:
 		if id >= objects.all_crates().size():
 			continue
@@ -117,6 +144,9 @@ func apply_state(state: Dictionary) -> void:
 			sliders[i].rect = state.sliders[i][0]
 			sliders[i].speed = state.sliders[i][1]
 			sliders[i].target = state.sliders[i][2]
+	var lit: Array = state.get("beacons", [])
+	for i in objects.beacons().size():
+		objects.beacons()[i].lit = i < lit.size() and lit[i]
 	# The room is put back to its entry by restore, which also takes the carried-in piece into the hands.
 	var entry := RoomSnapshot.new()
 	entry.room = state.room
@@ -130,7 +160,7 @@ func apply_state(state: Dictionary) -> void:
 		entry.layout[w] = state.layout[i]
 	entry.restore(world, words, objects, player, homing)
 	_crossing = player.position
-	snapshot = RoomSnapshot.capture(world, map, entry.room, words, objects, player.carried, entry.respawn)
+	snapshot = RoomSnapshot.capture(world, map, entry.room, words, objects, player.carried, entry.respawn, homing)
 
 
 func restart() -> void:
@@ -193,25 +223,30 @@ func die() -> void:
 	_fade.modulate.a = 1.0
 	_pending = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_pending.tween_property(_fade, "modulate:a", 0.0, fade_time)
-	# once the homing words are placed, so the snapshot has them home and not where they were dropped
-	_pending.tween_callback(func() -> void:
-		if tracker.current == room:
-			snapshot = RoomSnapshot.capture(world, map, room, words, objects, player.carried, point))
+	# taken now, before the player can change anything: it has the homing words at home
+	snapshot = RoomSnapshot.capture(world, map, room, words, objects, player.carried, point, homing)
 
 
 func _physics_process(delta: float) -> void:
 	var crushed := _crushed
 	_crushed = false
 	_grace = maxf(_grace - delta, 0.0)
-	if _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
+	if not player.creative and _grace == 0.0 and tracker.current != &"" and (crushed or &"LAVA" in player.touching() or _in_crusher()):
 		die()
+	_here += delta
+	_grip = _grip + delta if player.has_hold() else 0.0
+	_touched = _touched or _grip > 0.0
+	if _here >= arrive_time or _grip > grip_time - delta / 2.0:
+		_here = INF
 	if not Input.is_action_pressed("reload"):
 		_hold = 0.0
-	elif _hold >= 0.0:
-		_hold += delta
-		if _hold >= restart_hold:
-			_hold = -1.0
-			restart()
+		return
+	if _here < INF:
+		return
+	var before := _hold
+	_hold += delta
+	if before < restart_hold and _hold >= restart_hold:
+		restart()
 
 
 func _in_crusher() -> bool:

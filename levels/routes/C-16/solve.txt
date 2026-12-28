@@ -1,0 +1,74 @@
+# UP taken through the lid under the chimney's foot, carried back to JUMP IS _, up the chimney, the stopper pushed W out of the tunnel; then down, UP taken out, and up
+# the steps with JUMP IS 1.
+start C-15 top
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+begin
+walk 340
+until ground
+walk 30
+until ground
+walk 100
+until ground
+walk 148
+until room C-16
+until ground
+walk 215
+until ground
+walk 389
+wait 5
+grab UP
+walk 336
+throw up
+until live JUMP IS UP
+shot snapped
+walk 387
+keys jump 20
+keys jump+right 12
+until ground
+expect near 404 114 12
+shot top
+walk 366
+wait 30
+shot pushed
+walk 340
+until ground
+shot out
+walk 194
+keys jump+left 14
+keys left 40
+until ground
+walk 215
+until ground
+walk 336
+grab UP
+expect gone JUMP IS UP
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 8
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 24
+leap 186 232
+expect near 232 178 10
+jump 274
+expect near 274 156 10
+walk 304
+jump 328
+expect near 328 140 8
+jump 356
+expect near 356 118 8
+walk 460
+expect near 460 112 6

@@ -1,7 +1,8 @@
-# The chasm can't be crossed with COYOTE 1, running or jumping: a clean death.
+# The chasm can't be jumped with COYOTE 1: into the dry pit, no harm done.
 start C-04 crawl
-begin deaths=1
+begin
 never area C-04 422 60 58 30
 walk 350
 leap 356 430
-expect deaths 1
+until ground
+expect near 400 144 24

@@ -1,0 +1,83 @@
+# ROCK IS WEAK and about a dozen dashes (JUMP IS DASH) break a way through the ROCK wall into the chamber behind it.
+start C-17 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+add DASH C-09/Slot
+add ROCK hands
+add IS hands
+add WEAK hands
+begin
+until live ROCK IS WEAK
+expect live JUMP IS DASH
+walk 335
+keys up+jump 3
+keys up 4
+keys right 30
+until ground
+expect near 360 106 24
+walk 372
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+keys left 12
+keys right 8
+keys right+jump 3
+keys right 25
+shot hole
+walk 412
+expect near 412 106 10

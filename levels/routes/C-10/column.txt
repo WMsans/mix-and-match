@@ -1,0 +1,44 @@
+# JUMP NEED LIFT standing (built elsewhere, global): the bolted column can be climbed to the hollow at its top.
+# The hollow can be walked out of, and the way down is a drop.
+start C-10 e
+add LIFT CL-4c/Slot
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+begin
+expect live JUMP NEED LIFT
+walk 330
+leap 326 372
+expect near 372 178
+walk 342
+until ground
+walk 310
+until ground
+walk 124
+walk 136
+keys jump 12
+keys jump+left 12
+keys left 8
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 6
+keys left+jump 10
+keys left 14
+until ground
+walk 30
+until ground
+expect near 30 85 10
+shot top
+walk 146
+wait 30
+until ground
+expect near 146 214 8

@@ -1,0 +1,17 @@
+start C-01 start
+begin
+walk 136
+grab 1
+expect gone JUMP IS 1
+never room C-18
+walk 40
+throw up
+wait 120
+expect word C-01/One 38 154 8
+grab 1
+expect hands 1
+walk 136
+expect near 136 150 12
+throw up
+until live JUMP IS 1
+expect slot C-01/One C-01/Slot

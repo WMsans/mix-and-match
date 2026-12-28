@@ -1,0 +1,50 @@
+# The window loop the other way, C-11 to C-10: down through CL-3b, over the catwalk, up through CL-3a.
+start C-11 w
+begin
+walk 200
+until ground
+walk 104
+until room CL-3b
+until ground
+walk 176
+until ground
+walk 226
+until ground
+walk 270
+until ground
+walk 300
+until ground
+walk 380
+until room CORE-1
+until ground
+walk 440
+expect near 440 29 4
+walk 484
+until room CORE-2
+walk 40
+until ground
+expect near 40 29 4
+walk 122
+until room CL-3a
+walk 176
+until ground
+expect near 176 220 8
+walk 172
+keys jump 18
+keys jump+right 12
+until ground
+expect near 192 180 14
+walk 206
+leap 190 144
+expect near 148 143 10
+walk 72
+leap 82 140
+expect near 140 94 10
+walk 392
+expect near 392 36 6
+walk 374
+keys jump 18
+keys jump+left 14
+until ground
+expect room C-10
+expect near 350 262 14

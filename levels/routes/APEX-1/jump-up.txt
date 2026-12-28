@@ -1,0 +1,19 @@
+# JUMP IS UP: jumps over the skylight and beside it never lead through the skylight to C-11.
+# Setup: UP hangs in the slot.
+start APEX-1 e
+put APEX-1/Up APEX-1/Slot
+begin
+expect live JUMP IS UP
+never room C-11
+walk 240
+keys jump 30
+wait 60
+keys jump+down 30
+wait 60
+walk 226
+keys jump+left 20
+until ground
+wait 30
+walk 300
+expect room APEX-1
+expect deaths 0

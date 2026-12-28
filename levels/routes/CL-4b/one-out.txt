@@ -1,0 +1,41 @@
+# The second 1 comes back out: from the pillar a jump and a grab take it from the slot, and it is carried W over both rooms and
+# C-04's chasm into the hall (COYOTE 4, the first 1 still in its slot).
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+put CL-4b/One CL-4b/Slot
+begin
+walk 34
+jump 72
+walk 74
+keys right 78
+walk 246
+expect live COYOTE IS 1
+keys jump 10
+keys jump+grab 2
+wait 40
+expect hands 1
+keys left 60
+until ground
+walk 40
+expect near 40 118 8
+keys left 40
+until room CL-4a
+walk 440
+keys left 240
+until ground
+until room C-04
+walk 440
+keys left 80
+until ground
+expect near 275 94 14
+expect hands 1

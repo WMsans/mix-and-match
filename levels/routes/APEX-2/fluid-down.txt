@@ -1,0 +1,14 @@
+# GRAVITY IS DOWN: where the fluid comes to rest, and that the beacon is dark.
+# Setup: the sentence lies in the antechamber.
+start APEX-2 in
+add DOWN C-09/Slot
+put CORE-2/Gravity 280 200
+put CL-2b/Is 296 200
+put APEX-2/Added1 312 200
+begin
+wait 60
+wait 240
+expect live GRAVITY IS DOWN
+expect cell 240 140 radiant
+expect cell 240 30 air
+expect dark APEX-2/Beacon

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_3s6v6"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_47nqt"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_qwnu6"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_yryiu"]
+[ext_resource type="PackedScene" path="res://game/objects/door/door.tscn" id="4_1khn0"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="5_fvmnn"]
+
+[node name="CL-5a" type="Node2D" unique_id=1401500386]
+script = ExtResource("1_3s6v6")
+screens = Rect2i(6, 5, 1, 1)
+
+[node name="Door" parent="." unique_id=214550706 instance=ExtResource("2_qwnu6")]
+position = Vector2(112, 196)
+text = &"DOOR"
+anchored = true
+
+[node name="Is" parent="." unique_id=1196637578 instance=ExtResource("2_qwnu6")]
+position = Vector2(128, 196)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=1361834152 instance=ExtResource("3_yryiu")]
+position = Vector2(144, 196)
+
+[node name="Up" parent="." unique_id=1211144848 instance=ExtResource("2_qwnu6")]
+position = Vector2(32, 182)
+text = &"UP"
+
+[node name="Gate" parent="." unique_id=1801384500 instance=ExtResource("4_1khn0")]
+position = Vector2(422, 208)
+size = Vector2i(4, 30)
+track = Vector2i(-26, 0)
+
+[node name="Beam" parent="." unique_id=1285722950 instance=ExtResource("5_fvmnn")]
+position = Vector2(238, 12)
+color = Color(0.2, 0.24, 0.3, 1)
+radius = 300.0
+
+[node name="hole" parent="." unique_id=1402861746 instance=ExtResource("2_47nqt")]
+position = Vector2(206, 230)
+
+[node name="e" parent="." unique_id=1896788455 instance=ExtResource("2_47nqt")]
+position = Vector2(466, 230)

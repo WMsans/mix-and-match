@@ -1,0 +1,21 @@
+# WATER IS UP (kept in hand) takes away the buoyancy: the player sinks to the floor, and walks back out without a jump (1 is in CL-2b's slot).
+start C-07 landing
+put C-01/One CL-2b/Slot
+add WATER hands
+add IS hands
+add UP hands
+begin
+expect gone JUMP IS 1
+walk 120
+wait 30
+expect live WATER IS UP
+walk 240
+until ground
+expect near 240 266 6
+walk 372
+until ground
+expect near 372 262 8
+shot floor
+walk 100
+until ground
+expect near 100 144

@@ -1,0 +1,15 @@
+# GRAVITY let go in CORE-2: gentle zero-G steering reaches the floating word and puts it back in its slot.
+start CORE-2 w
+put CORE-2/Gravity 120 193
+begin
+expect gone GRAVITY IS DOWN
+walk 108
+expect near 108 199 8
+grab GRAVITY
+expect hands GRAVITY
+walk 226
+expect near 224 199 12
+throw up
+until live GRAVITY IS DOWN
+expect slot CORE-2/Gravity CORE-2/SlotW
+expect hands empty

@@ -1,0 +1,38 @@
+# Gate: eight words piled in the first pit (by setup), with JUMP IS 1. The player falls on to them through the grate; the grate
+# holds from below, and jumps off the pile go nowhere, E or W.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put C-15/Lift2 128 228
+put CL-4c/Lift 128 212
+put C-14/Door2 128 196
+put C-17/Down 128 180
+put CL-3b/DoorWord 128 164
+put CL-1b/Down 128 148
+put CL-3a/LiftWord 128 132
+put C-18/Door 128 116
+begin
+never area CL-4a 142 0 338 84
+never room CL-4b
+expect live JUMP IS 1
+walk 60
+keys right 100
+until ground
+shot pile
+expect near 138 110 6
+keys jump 30
+until ground
+expect near 138 110 6
+keys jump+right 40
+until ground
+expect near 138 110 6
+keys jump+left 40
+until ground
+expect near 110 236 40

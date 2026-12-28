@@ -1,0 +1,14 @@
+# ICE IS HOT, which melts plain ice anywhere, takes nothing from the ice seal, nor does it light the wood one.
+start CORE-1 e
+add ICE hands
+add IS hands
+add HOT hands
+begin
+until live ICE IS HOT
+wait 300
+expect cell 182 175 ice_seal
+expect cell 198 190 ice_seal
+expect cell 212 178 ice_seal
+expect cell 321 190 wood_seal
+walk left
+expect near 326 204 6

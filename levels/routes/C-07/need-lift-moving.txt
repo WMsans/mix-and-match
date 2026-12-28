@@ -1,0 +1,33 @@
+# C-07's own LIFT in its own JUMP NEED _: the lift's side gives a jump. From the landing, jumping at the lift while it comes down
+# from the top: the highest of 216 random tries falls 82 cells short of C-08's floor.
+start C-07 landing
+add LIFT C-07/Slot
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+never room C-08
+expect live JUMP NEED LIFT
+wait 36
+keys jump 8
+wait 1
+keys jump 8
+wait 3
+keys jump+left 19
+wait 1
+keys jump+left 15
+wait 4
+keys jump+right 13
+wait 4
+keys jump 8
+wait 4
+keys left 15
+wait 3
+keys jump 19
+wait 2
+keys jump+right 3
+wait 4
+wait 60
+expect room C-07
+expect deaths 0

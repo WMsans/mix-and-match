@@ -1,0 +1,67 @@
+# Review Focus #5: with JUMP IS 2, JUMP IS UP, COYOTE 5 and loose words (a standing loose COYOTE IS 2 plus
+# C-07b's loose UP* used for a word step), neither C-07b's dry bank nor C-07's east water channel can reach
+# C-07's NE ledge before WATER IS SOLID/COLD or JUMP NEEDS WATER. The channel roof gives 20c headroom over the
+# waterline, and loose words sink; the run ends still in the water under the ledge.
+start C-07 landing
+put C-01/One CL-2b/Slot
+put C-02/Down C-07/Slot
+add 2 C-01/Slot
+add 2 C-03/Slot
+put C-09/Up C-09/Slot
+add COYOTE hands
+add IS hands
+add 2 hands
+begin
+never area C-07 380 0 100 80
+setdown
+expect live DOOR IS UP
+expect live JUMP IS 2
+expect live JUMP IS UP
+expect live COYOTE IS 1
+expect live COYOTE IS 2   # 1 + 2 + 2 = COYOTE 5
+# From C-07b's dry bank: try jumping straight up and west toward the channel, then carry a loose word to the bank
+# edge for a word-step attempt.
+keys right 320
+until room C-07b
+walk 160
+until ground
+expect near 160 150 8
+shot bank
+keys jump+left 20
+keys left 25
+wait 40
+walk 160
+until ground
+# Grab C-07b's loose UP and set it down at the bank edge as a step; try again.
+walk 196
+grab UP
+expect hands UP
+walk 160
+setdown
+expect hands empty
+walk 160
+keys jump+left 20
+keys left 25
+wait 40
+grab UP
+expect hands UP
+# Carry the loose word back into the pool and through the C-07 east channel; try both jumps under the y=130 roof and at the NE overhang.
+keys left 105
+until room C-07
+walk 405
+wait 20
+expect near 405 160 8
+expect cell 372 151 water
+throw down
+expect hands empty
+keys jump 14
+wait 2
+keys jump+right 12
+wait 60
+expect room C-07
+keys jump 14
+wait 2
+keys jump+right 12
+wait 60
+expect room C-07
+expect cell 372 151 water

@@ -1,0 +1,39 @@
+# The bridge burnt by WOOD IS HOT (set down by the E door): down through the dip to C-10, and back up to C-08.
+start C-09 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+add WOOD hands
+add IS hands
+add HOT hands
+begin
+setdown
+expect live WOOD IS HOT
+walk 306
+until ground
+walk 276
+until ground
+wait 300
+expect cell 190 219 air
+shot dip
+walk 190
+expect near 190 256
+walk 60
+jump 38
+expect near 38 179 10
+walk -20
+expect room C-10
+walk 500
+expect room C-09
+walk 190
+expect near 190 256
+leap 258 304
+expect near 304 180
+leap 312 350
+expect near 350 142
+jump 410
+walk 440

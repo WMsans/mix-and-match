@@ -1,0 +1,10 @@
+# 1* moved from JUMP to C-03 leaves no jump (COYOTE 2): C-01's east step/dip prevents leaving C-01 east.
+start C-01 start
+put C-01/One C-03/Slot
+begin
+expect live COYOTE IS 1
+expect gone JUMP IS 1
+never room C-02
+walk right
+expect near 452 178 12
+expect deaths 0

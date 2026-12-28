@@ -1,0 +1,32 @@
+# DOOR is +1 as the player gets here (C-11's DOWN at home): the vault stands open, and its inner gate is shut. Nobody is shut in:
+# it is a walk in and out again.
+start CL-1b stair
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set CL-1b/Vault 174 74
+set CL-1b/Inner 268 92
+set CL-1a/Gate 284 194
+begin
+never area CL-1b 278 40 50 160
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+walk 206
+walk right
+expect near 264 110 4
+jump right
+dash right
+expect object CL-1b/Inner 268 92
+walk 120
+expect near 120 106 4

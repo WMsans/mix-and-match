@@ -1,0 +1,17 @@
+# JUMP IS DOWN with gravity DOWN takes the jump away: the player walks along the floor to the foot of the NE doorway,
+# and from the floor under the slot they reach DOWN and take it out.
+# Setup: DOWN hangs in the slot, UP in hand.
+start APEX-1 e
+put APEX-2/Down APEX-1/Slot
+put APEX-1/Up hands
+begin
+expect live JUMP IS DOWN
+wait 60
+walk 420
+expect near 420 247 8
+setdown
+walk 136
+grab DOWN
+wait 5
+expect gone JUMP IS DOWN
+expect deaths 0

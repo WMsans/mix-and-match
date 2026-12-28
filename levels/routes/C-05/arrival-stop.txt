@@ -1,0 +1,21 @@
+# DOOR was flipped to +1 (C-11's DOWN out again), so the W gate starts to close as the player walks in from CL-2a. Stopping in
+# the doorway is safe (at x=6 the gate rose under this very stop), and so is walking on: the gate is a step too high by then.
+start CL-2a gate
+put C-02/Down C-07/Slot
+put C-04/Down CL-2b/Slot
+set C-05/Gate 28 134
+begin
+keys left 1
+wait 15
+keys right 14
+wait 60
+expect room C-05
+expect deaths 0
+expect near 8 134 2
+expect object C-05/Gate 28 106
+shot stopped
+walk right
+expect near 24 134 3   # against the shut gate
+walk -30
+expect room CL-2a
+expect near 450 134

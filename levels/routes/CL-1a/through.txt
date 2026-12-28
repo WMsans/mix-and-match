@@ -1,0 +1,67 @@
+# In from C-16, up the W stairs to CL-1b's gallery and down again; over the slab with the DOOR sentence, up the E stairs to
+# CORE-1; back down, and out W. JUMP IS 1.
+start CL-1a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+walk 90
+jump 66
+expect near 66 68 8
+jump 104
+expect near 104 24 8
+walk 100
+keys jump+right 25
+until room CL-1b
+keys right 10
+until ground
+walk 112
+jump 70
+expect near 70 214 6
+jump 110
+expect near 110 178 8
+jump 70
+expect near 70 142 8
+jump 108
+expect near 108 106 8
+walk 80
+until room CL-1a
+until ground
+walk 84
+until ground
+walk 100
+walk 260
+jump 286
+expect near 286 176 6
+walk 330
+jump 376
+expect near 376 136 8
+shot e
+walk 402
+jump 436
+expect near 436 98 8
+jump 396
+expect near 396 60 8
+jump 438
+expect near 438 22 8
+jump 402
+expect room CL-1b
+expect near 402 248 8
+jump 446
+expect near 446 204 8
+walk 500
+expect room CORE-1
+walk -20
+expect room CL-1b
+walk 424
+until room CL-1a
+until ground
+walk 260
+until ground
+walk -10
+expect room C-16

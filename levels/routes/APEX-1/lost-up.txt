@@ -1,0 +1,17 @@
+start APEX-1 e
+add UP C-09/Slot
+put CORE-2/Gravity 462 93
+put CL-2b/Is 462 109
+put APEX-1/Added1 462 125
+begin
+wait 60
+expect live GRAVITY IS UP
+expect near 462 149 12
+keys up+grab 2
+wait 20
+expect hands UP
+expect gone GRAVITY IS UP
+keys down 30
+wait 30
+expect near 462 186 20
+expect room APEX-1

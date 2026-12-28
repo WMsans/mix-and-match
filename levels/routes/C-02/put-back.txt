@@ -4,9 +4,9 @@ begin
 walk 120
 grab DOWN
 until still C-02/Gate
-walk 134
-throw left
-until live DOOR IS DOWN
+walk 120
+throw up
+wait 30
 expect slot C-02/Down C-02/Slot
 until still C-02/Gate
-expect object C-02/Gate 464 98
+expect object C-02/Gate 452 133

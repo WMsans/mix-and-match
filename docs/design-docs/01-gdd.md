@@ -28,8 +28,9 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 3. **The world remembers.** Matter persists. What you flood stays flooded until you change it.
 4. **Knowledge is the only upgrade.** The player character never gains anything. The rules
    change; you understand more.
-5. **Words everywhere, and they multiply.** Every room holds at least one complete sentence,
-   and every new word combines with every old one.
+5. **Words everywhere, and they multiply.** Every puzzle room holds at least one complete
+   sentence (a handful of pure connector or foreshadowing rooms hold only an open frame, or
+   none, and lean on a global rule), and every new word combines with every old one.
 6. **Readable chaos.** The simulation is lively, but every puzzle-relevant state is readable
    at a glance and nothing punishes a mis-step.
 
@@ -86,12 +87,18 @@ walk all the way around to set it, come back, and drop in at exactly the right s
 - **Breaking a sentence:** a word thrown into a group, or a dash into it, knocks the struck
   word loose **(proposal)**. The player can also grab one word out of a group.
 - **Carrying (proposal):** the player holds one rigid piece at a time (one word or one
-  snapped group). Carrying doesn't slow movement. Throw is aimed in 8 directions with a fixed
-  arc; thrown words obey the rules like everything else.
+  snapped group). Carrying doesn't slow movement. **No horizontal throws:** neutral or
+  sideways release sets the piece down beside the player; `UP`/`UP-LEFT`/`UP-RIGHT` throws
+  straight up (`vx = 0`, zero recoil); `DOWN` on the floor sets down; `DOWN` in mid-air or
+  `DOWN-LEFT`/`DOWN-RIGHT` throws down or down-diagonal. Thrown words obey the rules like
+  everything else. The thrower gets a throw's recoil, but no push from the word itself: the
+  two pass through each other until it rests clear of them.
 - **Home.** Every loose word has a **home**: the slot the designer placed it in, marked by a
   faint glyph in the world and on the map. Words are indestructible.
   - A word that is **lost** (in lava, buried or sunk in deep water for several seconds,
-    outside the world) fades and reappears at home.
+    outside the world) fades and reappears at home. Every homing event shows purely visual
+    global cues — a buildup pulse while the timer runs, a glowing streak to home, and
+    an arrival flash — without changing the timer, physics or route determinism.
   - **When the player dies, the carried word goes home at once (decided).**
   - If home is a slot in a sentence, the sentence re-forms and its rule comes back.
   - If a home slot is occupied, the homing word takes it and the occupying word pops to the
@@ -182,7 +189,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 **Buttons and rebinding (decided: rebind rules; proposal: semantics)**
 | Sentence | Effect |
 |---|---|
-| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air) |
+| `JUMP IS n` | the jump button has n charges per refill (first from ground, the rest mid-air). A word the player let go of is ground once it has come to rest, not in flight; a word or crate only brushed on the way up isn't ground either |
 | `JUMP NEEDS X` | charges refill only while touching X |
 | `JUMP IS action` | **rebind**: the jump button performs that action instead (`JUMP IS DIG`, `JUMP IS DASH`). Counts, needs and direction still apply |
 | `JUMP IS JUMP` + `JUMP IS DIG` | the button does both (Baba's X IS X keeps the original) |
@@ -197,7 +204,7 @@ rule):** `X IS dir` means "X moves or acts that way."
 | `DIG` | bores a body-sized tunnel through powders, ice and `WEAK` matter, 32 cells per use in 4 cardinal directions |
 | `CLIMB` | while held, cling to and move along any solid surface for 1 s (100 cells) per charge |
 | `GLIDE` | while held, fall slowly and drift (3:1 ratio); ends on landing |
-| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock (second layer) |
+| `BLINK` | teleport 48 cells in the button's direction, through up to 16 cells of anything except bedrock, crates included (second layer); refused, charge kept, when a grate (one-way ones too) is in the way or a crate stands where the player would land |
 
 **Matter (switches: reversible while the sentence stands)**
 | Sentence | Effect |
@@ -245,14 +252,17 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
 
 - **One continuous world:** four ring regions plus side loops; layout in
   [02-world.md](02-world.md). Screen = 480×270 cells. Working size ≈ 110 screens within a
-  14×12 grid.
+  15×12 grid (`levels/world.tres` overrides the `14×12` `WorldData` default).
 - **Matter persists.** Nothing resets when you leave a room.
-- **No off-screen catch-up.** Areas away from the player pause exactly as they are. When
+- **No off-screen catch-up.** Areas away from the player pause exactly as they are, but a word
+  in the air lands first: hanging there it would be ground. What still moves meets the paused
+  words and crates as if they were rock: it can't shove a stopper next door. When
   the player comes near they resume from that state, and any rule changed meanwhile takes
   effect from then on. Nothing is fast-forwarded. Word homing and global rule updates are
   always instant and global, even while off-screen rooms pause simulation **(proposal)**.
 - **Solvability rules for level design:**
-  1. Words are indestructible and go home when lost or when you die.
+  1. Words are indestructible and go home when lost (lava, deep water, burial, out of world)
+     or when you die. There is no long-hold recall; recovery comes from level design and rules.
   2. Every room has a safe entrance marker (never inside a closed gate or hazard).
   3. Any matter a puzzle consumes comes from a renewable source (springs, chutes) or the
      puzzle doesn't consume it.
@@ -267,7 +277,17 @@ small grace window. Pulling `1*` out of `JUMP IS 1*` is the very first lesson.
   when you entered it: matter, words, and the rules those words formed. Rule changes made in
   other rooms stay. Words you entered carrying return to your hands if still in the room;
   room-native words return to their entry positions even if held. Death respawn counts as a
-  new entry **(proposal)**.
+  new entry **(proposal)**: if you die while holding restart, it goes back to the moment of
+  death. The hold only counts once you have arrived in a room (stood, swum or climbed for a
+  moment, a word in flight not counting, or been in the air for a while), so a jump that
+  peeks over its edge can't restart beyond it.
+- **No long-hold recall.** Holding restart longer does nothing extra. Softlocks are closed
+  by pure level and rule design — horizontal throws removed, gentle zero-G float-steering,
+  crate-push word displacement, stepped doorway returns, steppable stoppers, and room geometry
+  — never by a hidden cross-room recall or pause-menu escape hatch.
+- **Restart scope:** a word that started inside the room and crossed into an adjacent room
+  during the visit is restored too; words mid-homing are left alone. Changes in other rooms
+  stay.
 - **Death** (lava, crushed): you reappear at the current room's safe entrance marker after
   homing updates the rule table; the world is unchanged; **the word you carried goes home**
   (a deliberate tool, §3.1).
@@ -323,7 +343,7 @@ Base: `noita_engine` addon (Godot 4.7 GDExtension). Required additions, from
 4. **Live body gravity as a vector** (currently a scalar read once at start), per body class
    (crates, words) so `CRATE IS LEFT` and `WORD IS FLOAT` work.
 5. **Room snapshots** for restart, and **whole-world save/load**.
-6. **Arena sized to the world** (~14×12 screens ≈ 6720×3240 cells ≈ 175 MB of cells);
+6. **Arena sized to the world** (~15×12 screens ≈ 7200×3240 cells ≈ 175 MB of cells);
    paused-chunk compression if memory becomes a problem.
 
 Game-side (GDScript): word bodies (`PixelRigidBody`, fixed rotation, snapping via
@@ -355,7 +375,7 @@ persistent), off-screen areas (simulate until settled / fast-forward on wake / p
 rule scope (global / radius / altars → global), sentence formation (free adjacency / fixed
 frames / magnetic snap + anchors → magnetic), progression (knowledge / pouch / tool upgrades
 → knowledge), missing rules (Baba-pure / hidden defaults / anchored basics → Baba-pure with
-anchored basics), safety (recall button / room restart → room restart), keys (words / small
+anchored basics), safety (room restart only — short Celeste-style rewind, no long-hold recall), keys (words / small
 keys / physical keys → words), death (word drops / word goes home → goes home, used as a
 tool).
 

@@ -1,0 +1,16 @@
+# From the hall to the crawlway's lip: through the stopper's pit, a small jump out, a jump over the hole.
+start C-04 w
+begin
+walk 206
+jump 226
+walk 297
+keys jump 6
+keys right 10
+until ground
+walk 307
+expect near 307 84 6
+leap 308 345
+until ground
+walk 345
+until ground
+expect near 345 84 8

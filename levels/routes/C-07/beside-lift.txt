@@ -1,0 +1,16 @@
+# Standing on the landing's W edge while the lift comes down beside it: 15 cells of gap keep the player clear of it.
+start C-07 landing
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+walk 99
+wait 12
+walk 99
+keys left 1
+wait 6
+until still C-07/Lift
+expect object C-07/Lift 56 144
+expect near 99 144 3
+expect deaths 0

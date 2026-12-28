@@ -1,0 +1,39 @@
+# The NE ledge without solid water: JUMP IS 2 and JUMP IS UP (set down in C-08), swimming in the gap under it and
+# jumping twice, again and again. Nothing in the water gives a jump, so these tries stay down there.
+start C-08 floor
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+add JUMP hands
+add IS hands
+add UP hands
+begin
+never area C-07 386 16 82 46
+setdown
+expect live JUMP IS UP
+walk 50
+until room C-07
+until ground
+keys jump 14
+wait 4
+keys right 14
+until ground
+leap 70 100
+walk 170
+wait 60
+walk 430
+wait 30
+expect near 430 160 20    # in the east channel, before the open C-07b seam
+keys jump 14
+wait 2
+keys jump+right 8
+wait 30
+expect room C-07
+walk 405
+wait 20
+expect near 405 160 10    # under the channel roof
+keys jump 14
+wait 2
+keys jump+right 8
+wait 30
+expect cell 372 151 water
+expect room C-07

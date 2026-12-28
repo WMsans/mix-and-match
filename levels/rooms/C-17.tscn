@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://4pebe8icv6v0"]
+
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_x3lu0"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_iut7i"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="3_7atvh"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="4_fwbie"]
+
+[node name="C-17" type="Node2D" unique_id=912527455]
+script = ExtResource("1_x3lu0")
+screens = Rect2i(4, 6, 1, 1)
+
+[node name="basin" parent="." unique_id=1076934932 instance=ExtResource("2_iut7i")]
+position = Vector2(124, 100)
+
+[node name="e" parent="." unique_id=2145966421 instance=ExtResource("2_iut7i")]
+position = Vector2(334, 150)
+
+[node name="shortcut" parent="." unique_id=1310767329 instance=ExtResource("2_iut7i")]
+position = Vector2(421, 18)
+
+[node name="Jump" parent="." unique_id=1255708305 instance=ExtResource("3_7atvh")]
+position = Vector2(116, 34)
+text = &"JUMP"
+anchored = true
+
+[node name="Is" parent="." unique_id=887022323 instance=ExtResource("3_7atvh")]
+position = Vector2(116, 50)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=1089453053 instance=ExtResource("4_fwbie")]
+position = Vector2(116, 66)
+
+[node name="Down" parent="." unique_id=503417606 instance=ExtResource("3_7atvh")]
+position = Vector2(88, 84)
+text = &"DOWN"

@@ -1,0 +1,61 @@
+# With JUMP IS 2: the stopper pushed out from the passage, up to the landing, over the gap on to C-15's lip, and on up to C-14's floor.
+start C-16 passage
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-01/One CL-2b/Slot
+add 2 C-01/Slot
+begin
+expect live JUMP IS 2
+walk 366
+wait 30
+walk 341
+until ground
+walk 341
+keys jump 8
+keys jump+right 14
+until ground
+expect near 354 118 8
+leap 346 316
+expect near 316 84 8
+jump 290
+expect near 290 48 10
+walk 270
+keys left 49
+keys left+jump 14
+keys left 5
+keys left+jump 14
+keys left 10
+until ground
+expect room C-15
+expect near 100 235 24
+shot lip
+walk 100
+jump 80
+jump 46
+walk 44
+expect near 44 184 8
+walk 30
+keys jump 10
+keys jump+right 16
+until ground
+expect near 66 140 24
+walk 284
+jump 330
+expect near 330 98 10
+walk 326
+keys jump 10
+keys jump+left 14
+until ground
+expect near 306 58 14
+leap 306 336
+until ground
+jump 356
+until room C-14
+until ground
+expect near 356 240 10

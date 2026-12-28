@@ -1,0 +1,26 @@
+# UP can't be thrown out of the corner: at the grate level, down past the feet, in a jump, and up.
+start CL-2b low
+put C-06/Up hands
+begin
+never area CL-2b 0 0 388 270
+walk 440
+throw up
+wait 40
+walk 420
+grab UP
+walk 396
+throw down-left
+wait 60
+grab UP
+walk 398
+keys jump+left 12
+throw down-left
+wait 60
+walk 400
+grab UP
+walk 400
+throw up
+wait 60
+grab UP
+expect hands UP
+expect room CL-2b

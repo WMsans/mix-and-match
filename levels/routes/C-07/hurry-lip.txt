@@ -1,0 +1,17 @@
+# Hurrying up under the lift as it comes down, straight at the landing's W face: it is smooth and leans away, so there is nothing
+# to stand on beside the lift's stop, and the player falls back into the cave.
+start C-07 low
+put C-06/Up hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+wait 1
+keys left+jump 12
+keys left 14
+keys left+jump 1
+keys jump 2
+keys jump+right 16
+keys right 8
+wait 110
+expect deaths 0

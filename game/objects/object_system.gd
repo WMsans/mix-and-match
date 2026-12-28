@@ -32,6 +32,7 @@ var _sliders: Array[ObjectSlider] = []
 var _crates: Array[Crate] = []
 var _all_crates: Array[Crate] = []
 var _springs: Array[RoomSpring] = []
+var _beacons: Array[RoomBeacon] = []
 var _crushers: Array[Rect2i] = []
 var _grates: Array[Rect2i] = []
 ## Crates a weak hit or a dash marked; they break on the next tick, off the engine's hit signal.
@@ -44,9 +45,11 @@ var _mat_ids := {}  # material name -> cell material id, as get_cells stores it
 
 func _ready() -> void:
 	world.bodies_stepped.connect(_tick)
+	if words:
+		words.objects = self
 
 
-## Takes over an object placed in the tree as part of `room`, at its place in the world. Others (lights) are
+## Takes over an object placed in the tree as part of `room`, at its place in the world. Plain lights are
 ## left alone.
 func adopt(node: RoomObject, room: StringName) -> void:
 	if node is RoomDoor or node is RoomLift:
@@ -55,6 +58,9 @@ func adopt(node: RoomObject, room: StringName) -> void:
 		_adopt_crate(node, room)
 	elif node is RoomSpring:
 		_adopt_spring(node, room)
+	elif node is RoomBeacon:
+		node.room = room
+		_beacons.append(node)
 	elif node is RoomCrusher:
 		_crushers.append(_rect_of(node))
 	elif node is RoomGrate:
@@ -112,6 +118,10 @@ func _adopt_spring(node: RoomSpring, room: StringName) -> void:
 	_springs.append(node)
 
 
+func beacons() -> Array[RoomBeacon]:
+	return _beacons
+
+
 func crushers() -> Array[Rect2i]:
 	return _crushers
 
@@ -162,7 +172,7 @@ func bodies() -> Array[PixelRigidBody]:
 	for t in words.tiles():
 		if t is Word and not t.carried and t.is_inside_tree():
 			out.append(t)
-	if player and player.is_inside_tree():
+	if player and player.is_inside_tree() and not player.creative:
 		out.append(player)
 	return out
 
@@ -177,7 +187,11 @@ func _tick() -> void:
 		elif not s.bolted and (s.kind == &"DOOR" or s.track != Vector2i.ZERO):  # a trackless lift has no travel
 			_slide(s, delta)
 	_run_crates()
+	_displace_blocking_words()
 	_run_springs(delta)
+	for b in _beacons:
+		if current_room == &"" or b.room == current_room:
+			b.run(world, delta)
 	_slow_pushing_player()
 
 
@@ -283,11 +297,159 @@ func _on_crate_hit(other: Object, _point: Vector2, _normal: Vector2, speed: floa
 		break_crate(c)
 
 
+## Displaces loose words blocking a pushed or gravity-settling crate in the current room, to the nearest
+## reachable free spot clear of crates, preferring up then away from the crate, never crossing walls or
+## grates and never homing them.
+func _displace_blocking_words() -> void:
+	for c: Crate in _crates.duplicate():
+		if not c.is_inside_tree():
+			continue
+		if room_rect.has_area() and not room_rect.has_point(Vector2i(c.global_position.floor())):
+			continue
+		var crate_rect := c.rect()
+		var dirs: Array[Vector2i] = []
+		var push := _push_dir(crate_rect)
+		if push != Vector2i.ZERO:
+			dirs.append(push)
+		if _rules.crate_direction != Vector2i.ZERO and not _crate_resting(crate_rect):
+			if not _rules.crate_direction in dirs:
+				dirs.append(_rules.crate_direction)
+		var crates: Array[Rect2i] = []
+		for other: Crate in _crates:
+			if other.is_inside_tree():
+				crates.append(other.rect())
+		for dir in dirs:
+			var band := _band(crate_rect, dir, 2)
+			var blocking: Array[Word] = []
+			for t in words.tiles():
+				if t is Word and _hits_band(t, band) and _loose_word(t):
+					blocking.append(t)
+			for w in blocking:
+				if w.is_inside_tree() and _hits_band(w, band) and _loose_word(w):
+					_displace_word(w, dir, crate_rect, crates)
+
+
+## True when `w` overlaps the forward/settling `band`.
+func _hits_band(w: Word, band: Rect2i) -> bool:
+	return Rect2(band).intersects(w.rect())
+
+
+## True when `t` is a loose Word, not carried, slotted, paused (mid-fade homing) or held in a fixed group.
+func _loose_word(t: Node2D) -> bool:
+	if not (t is Word):
+		return false
+	var w: Word = t
+	if w.carried or not w.is_inside_tree() or w.slot != null or w.paused:
+		return false
+	return not words.is_fixed_group(words.group_of(w))
+
+
+## The held walk direction that pushes `crate`, or ZERO when the player isn't walking into it.
+func _push_dir(crate: Rect2i) -> Vector2i:
+	if player == null or player.creative or _floor == Vector2i.ZERO:
+		return Vector2i.ZERO
+	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)
+	var held := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	var walk := signf(held.dot(axis))
+	if walk == 0.0:
+		return Vector2i.ZERO
+	var box := _box(player)
+	box.position += axis * walk
+	return Vector2i(axis * walk) if box.intersects(Rect2(crate)) else Vector2i.ZERO
+
+
+## `r` grown `width` cells out along every axis `d` points (a cardinal or diagonal band).
+static func _band(r: Rect2i, d: Vector2i, width := 2) -> Rect2i:
+	return r.grow_individual(width if d.x < 0 else 0, width if d.y < 0 else 0,
+		width if d.x > 0 else 0, width if d.y > 0 else 0)
+
+
+## Any solid cell (or static box) in `rect`.
+func _has_solid(rect: Rect2i) -> bool:
+	for y in range(rect.position.y, rect.end.y, QUERY_MAX):
+		for x in range(rect.position.x, rect.end.x, QUERY_MAX):
+			var size := Vector2i(mini(QUERY_MAX, rect.end.x - x), mini(QUERY_MAX, rect.end.y - y))
+			if world.probe_boxes([Vector2(x, y) + Vector2(size) / 2.0], [Vector2(size)], PixelWorld.RAY_SOLID)[0] != 0:
+				return true
+	return false
+
+
+## True when the crate is already resting on solid terrain along its crate direction.
+func _crate_resting(crate: Rect2i) -> bool:
+	if _rules.crate_direction == Vector2i.ZERO:
+		return true
+	return _has_solid(_band(crate, _rules.crate_direction, 1))
+
+
+## Moves `w` and its loose snapped group clear of `crate`, or unlinks `w` and moves it alone when the
+## group has no reachable room. Zeroes velocity; never homes.
+func _displace_word(w: Word, dir: Vector2i, crate: Rect2i, crates: Array[Rect2i]) -> void:
+	var group := words.group_of(w)
+	if words.is_fixed_group(group):
+		return
+	var down := Vector2.ZERO
+	if player != null and player.gravity_frame != Vector2.ZERO:
+		down = player.gravity_frame
+	elif _floor != Vector2i.ZERO:
+		down = Vector2(_floor)
+	var up := -down.normalized() if down != Vector2.ZERO else Vector2.ZERO
+	var away := w.global_position - Vector2(crate.get_center())
+	away = away.normalized() if away != Vector2.ZERO else Vector2(dir).normalized()
+	var spot := _group_spot(w, group, up, away, crates)
+	if not spot.is_finite() and group.size() > 1:
+		words.unlink_all(w)
+		group = {w: Vector2i.ZERO}
+		spot = _group_spot(w, group, up, away, crates)
+	if not spot.is_finite():
+		return
+	for t: Node2D in group:
+		var word: Word = t
+		word.teleport(spot + Vector2(group[t] * Word.SIZE))
+		word.linear_velocity = Vector2.ZERO
+
+
+## The nearest reachable free spot for `group` (anchored at `w`) clear of `crates`, preferring 24 cells up
+## then 24 away, then ring starts out to 64 cells from the word; `Vector2.INF` when none fits.
+func _group_spot(w: Word, group: Dictionary, up: Vector2, away: Vector2, crates: Array[Rect2i]) -> Vector2:
+	var offsets: Array[Vector2] = []
+	for t: Node2D in group:
+		offsets.append(Vector2(group[t] * Word.SIZE))
+	var current := w.global_position
+	var hands := Rect2(current - Vector2(4, 4), Vector2(8, 8))
+	var starts: Array[Vector2] = []
+	for d: Vector2 in [up, away]:
+		if d != Vector2.ZERO:
+			var p: Vector2 = current + d * 24.0
+			if not starts.any(func(s: Vector2) -> bool: return s.distance_to(p) < 0.5):
+				starts.append(p)
+	var dirs: Array[Vector2] = []
+	for d: Vector2 in [up, away]:
+		if d != Vector2.ZERO and not dirs.any(func(s: Vector2) -> bool: return s.distance_to(d) < 0.1):
+			dirs.append(d)
+	var base := up if up != Vector2.ZERO else away
+	if base != Vector2.ZERO:
+		for i in range(-3, 5):
+			if i == 0:
+				continue
+			var d: Vector2 = base.rotated(i * PI / 4.0)
+			if not dirs.any(func(s: Vector2) -> bool: return s.distance_to(d) < 0.1):
+				dirs.append(d)
+	for d: Vector2 in dirs:
+		starts.append(current + d * 32.0)
+	for start in starts:
+		var spot := words.free_spot(offsets, start, hands, crates)
+		if spot.is_finite() and spot.distance_to(current) > 0.5:
+			return spot
+	return Vector2.INF
+
+
 ## Walking into a crate that is moving slows the player to push_scale.
 func _slow_pushing_player() -> void:
 	if player == null:
 		return
 	player.run_scale = 1.0
+	if player.creative:
+		return
 	if _floor == Vector2i.ZERO:
 		return
 	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)
@@ -344,7 +506,7 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 		var box := _box(b)
 		if box.intersects(Rect2(s.rect)):
 			continue  # already inside it: crushed, or stuck where it was placed
-		if box.intersects(ahead):
+		if box.intersects(ahead) and not (b == player and _put_beside(s, step)):
 			pushed.append(b)
 		else:
 			rest.append(b)
@@ -378,9 +540,46 @@ func _step(s: ObjectSlider, step: Vector2i, grown: Rect2i) -> bool:
 			_carry(pushed[j], step, s.rect)
 	blocked = _blocked(riders, step)  # after the cells moved: a rider going down fits where the top was
 	for j in riders.size():
-		if not blocked[j]:
-			riders[j].teleport(riders[j].global_position + Vector2(step))
+		if not blocked[j] and not (riders[j] == player and step == _floor and _stands(player.global_position)):
+			_move(riders[j], riders[j].global_position + Vector2(step), step)
 	return true
+
+
+## A player whom `s` presses towards the floor they stand on is moved clear of it sideways, or it would take that footing
+## from them: when less than a cell of them is in its way, or when they stand by less than half a cell on what is beside
+## it, which on whole cells their box misses. False when there is no room, or when it's a crush.
+func _put_beside(s: ObjectSlider, step: Vector2i) -> bool:
+	if step != _floor or not _stands(player.global_position):
+		return false
+	var at := player.global_position
+	var size := Vector2(player.body_size)
+	var across := Vector2(step.y, step.x).abs()
+	var off := (at - Rect2(s.rect).get_center()).dot(across)
+	var over := (size + Vector2(s.rect.size)).dot(across) / 2.0 - absf(off)  # how much of the box is in the way
+	var to := at + across * signf(off) * over
+	if world.probe_boxes([to], [size], PixelWorld.RAY_SOLID)[0] != 0:
+		return false
+	if over >= 1.0:
+		var there := Rect2(to - size / 2.0, size).grow(-1.0)
+		if (_stands(_box(player).get_center()) or not _stands(to)
+				or bodies().any(func(b: PixelRigidBody) -> bool: return b != player and there.intersects(_box(b)))):
+			return false
+	player.teleport(to)
+	return true
+
+
+## The player's box, centred at `at`, has solid cells right under it.
+func _stands(at: Vector2) -> bool:
+	return world.probe_boxes([at + Vector2(_floor)], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0
+
+
+## Puts `b` at `to`, one `step` on. What was found free is its box on whole cells: a player a fraction off them can
+## have a column of the shaft's rim in the way, and then goes on to those cells.
+func _move(b: PixelRigidBody, to: Vector2, step: Vector2i) -> void:
+	if b == player and world.probe_boxes([to], [Vector2(player.body_size)], PixelWorld.RAY_SOLID)[0] != 0:
+		var across := Vector2(step.y, step.x).abs()
+		to += across * (_box(b).get_center() - b.global_position).dot(across)
+	b.teleport(to)
 
 
 ## A rider with only part of its box over the slider's edge meets the rim of the shaft: moves it sideways, by
@@ -400,7 +599,8 @@ func _nudge(b: PixelRigidBody, step: Vector2i) -> bool:
 	var stopped: PackedInt32Array = world.sweep_boxes(centres, ends, sizes, PixelWorld.RAY_SOLID)["stopped"]  # knows a one-way grate
 	for i in blocked.size():
 		if blocked[i] == 0 and stopped[i] == 0:
-			b.teleport(b.global_position + across * (centres[i] - box.get_center()).dot(across))
+			# on the whole cells that were probed: a fraction off them it would be a column inside the rim
+			b.teleport(b.global_position + across * (centres[i] - b.global_position).dot(across))
 			return true
 	return false
 
@@ -416,7 +616,7 @@ func _carry(b: PixelRigidBody, step: Vector2i, rect: Rect2i) -> void:
 		p.x = minf(p.x, rect.position.x - half.x) if step.x < 0 else maxf(p.x, rect.end.x + half.x)
 	else:
 		p.y = minf(p.y, rect.position.y - half.y) if step.y < 0 else maxf(p.y, rect.end.y + half.y)
-	b.teleport(p)
+	_move(b, p, step)
 	var toward := b.linear_velocity.dot(d)
 	if toward < 0.0:
 		b.linear_velocity -= d * toward

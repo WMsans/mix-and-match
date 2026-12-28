@@ -1,0 +1,45 @@
+# C-12's DOWN stands and only C-16's UP balances it. The player and UP start on C-16's W floor with JUMP IS DOWN:
+# the word is carried W into NW-15's placeholder passages, dropped to the 235 shelf, up the C-16 45° ramp and 204
+# corridor, off its edge to the main ramp and back to JUMP IS _, with no jump, no restart and never entering C-17.
+start C-16 well
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-16/Up 108 192
+put C-12/Down C-12/Slot
+begin
+expect live JUMP IS DOWN
+expect near 108 200 10
+grab UP
+expect hands UP
+never room C-17
+walk left
+expect room NW-15
+walk left
+until ground
+expect near 404 235 10
+keys right 45
+expect room C-16
+expect near 15 235 20
+walk 203
+expect near 203 235 10
+walk 234
+expect near 234 204 10
+walk 262
+expect near 262 204 10
+keys right 12
+until ground
+expect near 288 216 16
+walk 320
+expect near 320 200 10
+walk 336
+expect near 336 200 10
+throw up
+until live JUMP IS UP
+expect slot C-16/Up C-16/Slot
+expect deaths 0

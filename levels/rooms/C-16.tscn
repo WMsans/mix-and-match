@@ -1,0 +1,59 @@
+[gd_scene format=3 uid="uid://dhdqfyl1xdxea"]
+
+[ext_resource type="Script" uid="uid://iiagk5p7iau3" path="res://addons/mm_level/room.gd" id="1_41l0a"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_q30yc"]
+[ext_resource type="PackedScene" path="res://game/objects/grate/grate.tscn" id="3_o3uvt"]
+[ext_resource type="PackedScene" path="res://game/objects/crate/crate.tscn" id="4_3qff8"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="5_gtnja"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="6_5ve30"]
+
+[node name="C-16" type="Node2D" unique_id=1183907974]
+script = ExtResource("1_41l0a")
+screens = Rect2i(4, 5, 1, 1)
+
+[node name="well" parent="." unique_id=160089288 instance=ExtResource("2_q30yc")]
+position = Vector2(108, 200)
+
+[node name="floor" parent="." unique_id=1353091591 instance=ExtResource("2_q30yc")]
+position = Vector2(276, 230)
+
+[node name="passage" parent="." unique_id=365798593 instance=ExtResource("2_q30yc")]
+position = Vector2(456, 112)
+
+[node name="shaft" parent="." unique_id=742391387 instance=ExtResource("2_q30yc")]
+position = Vector2(460, 244)
+
+[node name="Grate" parent="." unique_id=630532093 instance=ExtResource("3_o3uvt")]
+position = Vector2(120, 52)
+size = Vector2i(72, 4)
+drop = true
+
+[node name="Stopper" parent="." unique_id=1151166585 instance=ExtResource("4_3qff8")]
+position = Vector2(352, 102)
+size = Vector2i(24, 16)
+matter = &"rock"
+
+[node name="Jump" parent="." unique_id=1226512676 instance=ExtResource("5_gtnja")]
+visible = false
+position = Vector2(296, 166)
+text = &"JUMP"
+anchored = true
+
+[node name="Is" parent="." unique_id=531102205 instance=ExtResource("5_gtnja")]
+visible = false
+position = Vector2(312, 166)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=743601684 instance=ExtResource("6_5ve30")]
+visible = false
+position = Vector2(328, 166)
+
+[node name="Up" parent="." unique_id=1978802364 instance=ExtResource("5_gtnja")]
+visible = false
+position = Vector2(385, 203)
+text = &"UP"
+
+[node name="Lid" parent="." unique_id=111147886 instance=ExtResource("3_o3uvt")]
+position = Vector2(384, 201)
+size = Vector2i(18, 2)

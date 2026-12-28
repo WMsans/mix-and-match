@@ -1,0 +1,18 @@
+# In from CL-5a at DOOR -1 and back, no word touched.
+start CL-5b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+begin
+walk 195
+jump 240
+walk 260
+jump 190
+walk left
+expect room CL-5a

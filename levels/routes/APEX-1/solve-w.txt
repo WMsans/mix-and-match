@@ -1,0 +1,126 @@
+# In from the NW under GRAVITY IS RIGHT, up the E island's steps, UP for RIGHT on the perch, both sentence and RIGHT up
+# the chimney, the sentence into the niche, RIGHT for UP: the fluid pours E and the beacon lights.
+# Setup: GRAVITY and IS come from the Core, RIGHT from a region that isn't built; they lie as a column where they would land.
+# A restart after that gives GRAVITY IS UP back in hand, and the beacon stays lit.
+start APEX-1 w
+add RIGHT C-09/Slot
+put CORE-2/Gravity 463 110
+put CL-2b/Is 463 126
+put APEX-1/Added1 463 142
+begin
+keys down 2
+grab
+keys down 65
+wait 10
+keys jump 14
+keys jump+up 5
+wait 25
+keys jump 12
+keys jump+up 6
+wait 25
+keys jump 12
+keys jump+up 6
+wait 25
+keys jump 12
+keys jump+up 6
+wait 25
+keys jump 12
+keys jump+up 6
+wait 25
+keys jump 12
+keys jump+up 6
+wait 25
+keys jump 6
+keys jump+up 14
+keys up 13
+wait 20
+keys right+grab 2
+wait 30
+expect dark APEX-2/Beacon
+keys down 10
+wait 10
+keys right+grab 2
+wait 5
+throw down
+wait 30
+keys down 8
+grab UP
+wait 5
+keys up 12
+keys up+right+grab 2
+wait 5
+keys up 50
+wait 20
+wait 60
+wait 60
+grab RIGHT
+wait 5
+keys jump+left 6
+keys left 24
+wait 30
+walk 219
+keys jump+right 11
+keys up+grab 2
+keys left 30
+wait 60
+walk 212
+keys right 4
+keys jump+right 24
+keys right 12
+walk 281
+wait 10
+grab
+wait 5
+keys left 22
+wait 120
+walk 222
+wait 10
+keys jump+left 14
+wait 20
+walk 196
+wait 5
+keys left 1
+keys up+grab 2
+wait 30
+walk 230
+wait 15
+grab RIGHT
+wait 10
+walk 222
+wait 10
+keys jump+left 14
+wait 20
+walk 200
+keys jump+left 12
+wait 30
+walk 176
+wait 5
+keys left 1
+keys up+grab 2
+wait 20
+walk 182
+wait 10
+keys up+grab 2
+wait 5
+walk 190
+throw down-right
+wait 40
+walk 181
+wait 10
+grab RIGHT
+wait 5
+throw up
+wait 5
+wait 60
+wait 200
+
+expect live GRAVITY IS RIGHT
+expect room APEX-2
+expect lit APEX-2/Beacon
+expect deaths 0
+restart
+wait 60
+expect hands GRAVITY IS UP
+expect live GRAVITY IS UP
+expect lit APEX-2/Beacon
+expect deaths 0

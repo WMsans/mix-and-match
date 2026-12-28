@@ -1,0 +1,27 @@
+# JUMP NEED LIFT standing (built elsewhere, global): the bolted pillar can be climbed, to the hollow at its top.
+start C-08 floor
+add LIFT C-07/Slot
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+expect live JUMP NEED LIFT
+walk 316
+keys jump 6
+keys jump+right 6
+keys right 6
+keys right+jump 10
+keys right 6
+keys right+jump 10
+keys right 6
+keys right+jump 10
+keys right 6
+keys right+jump 10
+keys right 12
+until ground
+expect near 354 78 14
+shot top
+walk 310
+until ground
+walk 100
+expect near 100 230

@@ -1,0 +1,22 @@
+start APEX-2 in
+add LEFT C-09/Slot
+put CORE-2/Gravity APEX-2/Niche
+put CL-2b/Is 182 193
+put APEX-2/Added1 182 209
+begin
+wait 90
+keys jump+up 5
+keys up 14
+wait 40
+keys jump 6
+keys jump+up 12
+wait 5
+expect near 183 225 12
+grab LEFT
+expect hands LEFT
+expect gone GRAVITY IS LEFT
+keys right 60
+wait 20
+expect near 240 225 40
+expect room APEX-2
+expect deaths 0

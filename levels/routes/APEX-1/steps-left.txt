@@ -1,0 +1,40 @@
+# Under GRAVITY IS LEFT the player falls to the west wall and climbs the islands' sideways steps (<=44c in x and y)
+# to the shaft, with JUMP IS 1 and no throw.
+start APEX-1 e
+put CORE-2/Down hands
+add LEFT CORE-2/SlotE
+begin
+expect live GRAVITY IS LEFT
+wait 90
+keys up 70
+wait 10
+keys jump 14
+keys jump+down 5
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+keys jump 12
+keys jump+down 6
+wait 25
+until ground
+expect near 232 202 8
+expect deaths 0

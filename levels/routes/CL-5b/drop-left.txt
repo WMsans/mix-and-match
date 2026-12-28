@@ -1,0 +1,21 @@
+# Back out: down the drop with left held from 10 ticks after they walk over the edge; the shaft doesn't catch the player, who lands W of C-02's shut E gate.
+start CL-5b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+begin
+never area C-02 456 0 24 270
+walk 195
+jump 240
+walk 364
+wait 10
+keys left 45
+until ground
+expect room C-02
+expect near 309 124 16

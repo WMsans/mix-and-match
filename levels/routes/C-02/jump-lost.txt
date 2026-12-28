@@ -1,0 +1,14 @@
+# 1 stands in C-03's COYOTE sentence and 2 in JUMP's: taking 2 out takes the jump away, and C-01's east
+# step keeps the player in C-01: the old way out east is shut without a jump.
+start C-01 start
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+begin
+expect live JUMP IS 2
+walk 136
+grab 2
+expect gone JUMP IS 2
+never room C-02
+walk right
+expect near 452 178 12
+expect deaths 0

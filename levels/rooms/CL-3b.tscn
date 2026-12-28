@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mm_level/room.gd" id="1_ci575"]
+[ext_resource type="PackedScene" path="res://game/words/word/word.tscn" id="2_65oxk"]
+[ext_resource type="PackedScene" path="res://game/objects/entrance/entrance.tscn" id="2_wvrio"]
+[ext_resource type="PackedScene" path="res://game/words/slot/slot.tscn" id="3_kjw40"]
+[ext_resource type="PackedScene" path="res://game/objects/light/light.tscn" id="5_fn15q"]
+
+[node name="CL-3b" type="Node2D" unique_id=1431826546]
+script = ExtResource("1_ci575")
+screens = Rect2i(6, 3, 1, 1)
+
+[node name="DoorIs" parent="." unique_id=1576749647 instance=ExtResource("2_65oxk")]
+position = Vector2(152, 196)
+text = &"DOOR"
+anchored = true
+
+[node name="Is" parent="." unique_id=1447257553 instance=ExtResource("2_65oxk")]
+position = Vector2(168, 196)
+text = &"IS"
+anchored = true
+
+[node name="Slot" parent="." unique_id=1813314881 instance=ExtResource("3_kjw40")]
+position = Vector2(184, 196)
+
+[node name="DoorWord" parent="." unique_id=1735004628 instance=ExtResource("2_65oxk")]
+position = Vector2(72, 175)
+text = &"DOOR"
+
+[node name="top" parent="." unique_id=179740926 instance=ExtResource("2_wvrio")]
+position = Vector2(104, 36)
+
+[node name="corner" parent="." unique_id=1786837881 instance=ExtResource("2_wvrio")]
+position = Vector2(290, 206)
+
+[node name="Beam" parent="." unique_id=303308510 instance=ExtResource("5_fn15q")]
+position = Vector2(240, 14)
+color = Color(0.2, 0.24, 0.3, 1)
+radius = 200.0

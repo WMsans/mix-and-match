@@ -1,0 +1,28 @@
+# After the ending: GRAVITY IS LEFT hangs in the niche. Climb the stepped west wall to the niche carrying the DOWN
+# return key, put DOWN in the empty place below IS, pull LEFT out, and gravity falls back to DOWN with no long restart.
+start APEX-2 in
+add LEFT C-09/Slot
+put CORE-2/Gravity APEX-2/Niche
+put CL-2b/Is 182 193
+put APEX-2/Added1 182 209
+put APEX-2/Down hands
+begin
+wait 90
+keys jump+up 5
+keys up 14
+wait 40
+expect near 141 251 10
+keys jump 6
+keys jump+up 12
+wait 5
+throw up
+expect hands empty
+wait 10
+grab LEFT
+wait 10
+expect gone GRAVITY IS LEFT
+expect live GRAVITY IS DOWN
+until ground
+wait 20
+expect near 180 262 12
+expect deaths 0

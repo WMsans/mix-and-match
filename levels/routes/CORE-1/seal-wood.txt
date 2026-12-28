@@ -1,0 +1,15 @@
+# WOOD IS HOT burns the third seal alone: the ice 76 cells W of it stays whole, and the way as far as the ice is walkable.
+start CORE-1 e
+add WOOD hands
+add IS hands
+add HOT hands
+begin
+until live WOOD IS HOT
+wait 420
+expect cell 306 190 air
+expect cell 198 190 ice_seal
+expect cell 212 178 ice_seal
+expect cell 122 190 rock_seal
+shot open
+walk left
+expect near 218 204 6

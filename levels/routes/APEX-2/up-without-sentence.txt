@@ -1,0 +1,38 @@
+# Up here without the sentence, which lies on APEX-1's ceiling and still pulls UP: down over the ledge and the underside of
+# the horn, a jump down the chimney, and the sentence is in hand again.
+# Setup: the sentence where it comes to rest under the chimney.
+start APEX-2 in
+put CORE-2/Gravity 262 292
+put CL-2b/Is 262 308
+put APEX-1/Up 262 324
+begin
+wait 60
+walk 222
+walk 222
+wait 10
+keys jump+left 14
+wait 20
+walk 200
+keys jump+left 14
+wait 30
+walk 175
+keys jump+right 4
+keys jump+right 6
+keys jump+right 6
+keys right 6
+wait 30
+walk 229
+keys jump 13
+keys jump+left 8
+keys left 12
+wait 20
+keys left 1
+walk 216
+keys jump+right 24
+keys right 12
+walk 281
+wait 10
+grab
+expect room APEX-1
+expect hands GRAVITY IS UP
+expect deaths 0

@@ -1,0 +1,22 @@
+# Coming back from CL-5b at DOOR +1 the gate rises beside the player as they walk in: nobody is crushed, and the way back E is open.
+start CL-5b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+put CL-5a/Up CL-5a/Slot
+put CL-5b/Up CL-5b/Slot
+begin
+walk left
+until room CL-5a
+wait 60
+expect object CL-5a/Gate 422 182
+expect deaths 0
+walk right
+until room CL-5b
+expect room CL-5b

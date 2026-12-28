@@ -1,0 +1,22 @@
+# GRAVITY let go in CL-2a: gentle zero-G steering recovers the word cleanly.
+start CL-2a landing
+put CORE-2/Gravity 120 76
+begin
+expect gone GRAVITY IS DOWN
+keys up 8
+keys right 30
+wait 20
+expect near 111 78 16
+grab GRAVITY
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN
+keys grab 2
+expect hands empty
+keys left 30
+wait 30
+keys right 30
+wait 30
+expect near 111 78 30
+grab GRAVITY
+expect hands GRAVITY
+expect gone GRAVITY IS DOWN

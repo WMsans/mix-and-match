@@ -1,0 +1,31 @@
+# UP into CL-5b's slot first (by setup), then UP into CL-5a's: DOOR +1, and CL-5a's gate shuts before the player. A restart puts UP back on its ledge, and the gate opens again.
+start CL-5a hole
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+put CL-5b/Up CL-5b/Slot
+begin
+never room CL-5b
+walk 78
+jump 50
+grab UP
+walk 100
+walk 150
+throw up
+wait 20
+expect slot CL-5a/Up CL-5a/Slot
+until still CL-5a/Gate
+expect object CL-5a/Gate 422 182
+leap 255 300
+walk right
+expect near 418 199 4
+restart
+wait 40
+expect home CL-5a/Up
+expect object CL-5a/Gate 422 208

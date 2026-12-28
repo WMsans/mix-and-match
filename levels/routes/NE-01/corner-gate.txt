@@ -1,0 +1,32 @@
+# NE-01's preview corner is closed on the E by a full-height grate (x=96..99, y=118..149): the player, words
+# and BLINK cannot leave the corner into the placeholder cave. Walk into it, blink at it from the floor and a
+# jump, and throw UP at it down-right; the player and the word stay W of the grate.
+start NE-01 corner
+put C-06/Up hands
+add BLINK C-09/Slot
+begin
+expect live JUMP IS BLINK
+never area NE-01 100 0 380 270
+shot corner
+walk right
+expect near 88 150 8
+keys right+jump 4
+wait 24
+until ground
+expect near 88 150 8
+keys up+right+jump 4
+wait 24
+until ground
+expect near 88 150 8
+keys down+right+jump 4
+wait 24
+until ground
+expect near 88 150 8
+walk 84
+throw down-right
+wait 60
+expect word C-06/Up 72 142 8
+expect room NE-01
+grab UP
+expect hands UP
+expect near 84 150 8

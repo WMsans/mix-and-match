@@ -1,0 +1,15 @@
+# Without a jump (1 in hand): over the mound, past the pillar to the E end, and back to the shaft.
+start C-08 floor
+put C-01/One hands
+put C-04/Down CL-2b/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+begin
+expect gone JUMP IS 1
+walk 390
+expect near 390 230
+walk 100
+expect near 100 230
+walk 50
+until room C-07
+expect hands 1

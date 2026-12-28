@@ -1,0 +1,112 @@
+# No word leaves CORE-1's half of the catwalk for the Core: UP thrown down at the player's feet and to both sides, standing
+# and in a jump, at the grate's E end, in its middle and at its W end, and on the slope W of it. Each time it is picked up again.
+start CORE-1 corner
+put C-06/Up hands
+begin
+never area CORE-2 0 34 480 236
+never area CORE-1 0 34 480 236
+never area CORE-2 126 0 354 270
+never area CORE-1 0 0 354 270
+walk 470
+throw down-left
+wait 90
+expect word C-06/Up 450 21 16
+until ground
+walk 463
+grab UP
+expect hands UP
+walk 470
+keys jump 10
+throw down-left
+wait 90
+expect word C-06/Up 450 21 16
+until ground
+walk 463
+grab UP
+expect hands UP
+walk 440
+throw down
+wait 90
+expect word C-06/Up 428 21 16
+until ground
+grab UP
+expect hands UP
+walk 440
+throw down-left
+wait 90
+expect word C-06/Up 421 21 16
+until ground
+walk 434
+grab UP
+expect hands UP
+walk 440
+throw down-right
+wait 90
+expect word C-06/Up 459 21 16
+until ground
+walk 446
+grab UP
+expect hands UP
+walk 440
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 428 21 16
+until ground
+grab UP
+expect hands UP
+walk 384
+throw down
+wait 90
+expect word C-06/Up 391 19 16
+until ground
+grab UP
+expect hands UP
+walk 384
+throw down-left
+wait 90
+expect word C-06/Up 395 21 16
+until ground
+grab UP
+expect hands UP
+walk 384
+throw down-right
+wait 90
+expect word C-06/Up 404 21 16
+until ground
+walk 391
+grab UP
+expect hands UP
+walk 384
+keys jump 10
+throw down
+wait 90
+expect word C-06/Up 391 19 16
+until ground
+grab UP
+expect hands UP
+walk 376
+throw down
+wait 90
+expect word C-06/Up 371 -1 16
+until ground
+grab UP
+expect hands UP
+walk 376
+throw down-left
+wait 90
+expect word C-06/Up 391 19 16
+until ground
+walk 378
+grab UP
+expect hands UP
+walk 376
+keys jump 10
+throw down-right
+wait 90
+expect word C-06/Up 391 19 16
+until ground
+walk 378
+grab UP
+expect hands UP
+expect room CORE-1

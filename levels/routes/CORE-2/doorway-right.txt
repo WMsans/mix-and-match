@@ -1,0 +1,10 @@
+# Shared doorway return under GRAVITY IS RIGHT: from the CORE-2 side the floor run east crosses the doorway
+# into CL-2b (the stopper is already in the bowl, as after C-07/C-08).
+start CORE-2 w
+set CORE-2/Stopper 516 216
+put CORE-2/Down hands
+add RIGHT CORE-2/SlotE
+begin
+expect live GRAVITY IS RIGHT
+until room CL-2b
+expect room CL-2b

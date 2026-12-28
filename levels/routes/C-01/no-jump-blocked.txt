@@ -1,0 +1,11 @@
+# Pulling 1* leaves no jump (JUMP IS 0): the dip before the 28c step up to C-02 stops the walk east.
+start C-01 start
+begin
+walk 136
+grab 1
+expect hands 1
+expect gone JUMP IS 1
+never room C-02
+walk right
+expect near 449 178 8
+expect hands 1

@@ -1,0 +1,45 @@
+# CL-1b's DOWN* left lying where it makes no rule (by setup in CORE-1's slot): LIFT is +3 as long as C-04's DOWN is out.
+# Pulling C-06's UP leaves +1, so C-07's lift stays at the top and Home Puzzle #1 doesn't start. The way out: down-away-back.
+start C-06 floor
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put CL-1b/Down CL-4c/Slot
+begin
+walk 338
+grab UP
+wait 200
+expect object C-07/Lift 56 -40
+walk 246
+leap 233 156
+walk 140
+leap 130 92
+expect near 92 180
+leap 84 44
+walk 40
+walk left
+expect room CL-2b
+walk 400
+leap 406 450
+expect near 450 94 10
+walk 520
+expect room C-06
+leap 58 96
+expect near 96 50
+leap 86 50
+expect room C-07
+expect near 48 276        # C-06's top ledge, in C-07's cells
+leap 48 100
+expect near 100 232
+shot arrival
+walk 92
+leap 91 52
+expect near 52 188
+walk 28
+expect object C-07/Lift 56 -40
+expect near 28 188 6

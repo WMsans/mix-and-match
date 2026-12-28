@@ -1,0 +1,55 @@
+# After the ending: GRAVITY IS RIGHT hangs in the niche. Climb the stepped east wall with the DOWN return key in
+# hand, pin against the niche, put DOWN down and pull RIGHT out; the wall is then crossed at the stopped niche
+# height, DOWN is carried back under the sentence and thrown into the empty place below IS, and gravity falls
+# back to DOWN with no long restart.
+start APEX-2 in
+add RIGHT C-09/Slot
+put CORE-2/Gravity APEX-2/Niche
+put CL-2b/Is 182 193
+put APEX-2/Added1 182 209
+put APEX-2/Down hands
+begin
+wait 90
+keys up 24
+wait 10
+keys jump+up 5
+keys jump+up 10
+wait 30
+keys jump+down 5
+keys jump+down 10
+wait 30
+setdown
+expect hands empty
+wait 5
+keys jump 10
+grab RIGHT
+expect hands RIGHT
+keys left+grab 2
+expect hands empty
+wait 20
+keys up 15
+wait 10
+keys right 45
+wait 20
+keys up 20
+wait 10
+keys right 20
+wait 10
+keys left 10
+wait 10
+keys down 25
+wait 20
+grab DOWN
+expect hands DOWN
+keys left 45
+wait 15
+keys down 45
+wait 15
+keys left 20
+wait 15
+keys left+grab 2
+wait 30
+expect live GRAVITY IS DOWN
+until ground
+wait 20
+expect deaths 0

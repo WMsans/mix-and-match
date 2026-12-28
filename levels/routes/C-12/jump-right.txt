@@ -1,0 +1,40 @@
+# RIGHT thrown into JUMP IS _ takes the jump away: the player stays in the pit, E and W, where the word can be taken out again.
+# A restart puts RIGHT, carried in, back in the hands, and the player in the pit.
+start C-12 pit
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+add RIGHT hands
+begin
+never room C-11
+never room C-13
+never area C-12 0 100 350 100
+walk 416
+throw up
+until live JUMP IS RIGHT
+walk left
+jump left
+jump right
+keys left+jump 40
+walk right
+keys right+jump 40
+keys jump 20
+walk 380
+keys right 6
+keys right+jump 30
+walk 430
+keys left 10
+keys left+jump 30
+walk left
+expect near 376 240 6
+restart
+expect hands RIGHT
+until gone JUMP IS RIGHT
+walk 386
+jump 366
+expect near 366 200

@@ -1,0 +1,19 @@
+# Holding left into the stopper stops it at the x=43 stop so it stays in its recess x=44..67,
+# leaving the x=16..31 top step clear for the permanent climb to C-07.
+start C-08 floor
+set C-07/Lift 56 144
+begin
+walk 210
+leap 206 160
+walk 96
+keys left 120
+wait 120
+expect object C-08/Stopper 44 186
+expect near 72 142 6
+walk 56
+until ground
+expect near 56 186 10
+walk 28
+until ground
+expect near 28 202 10
+expect deaths 0

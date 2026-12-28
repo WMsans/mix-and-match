@@ -1,0 +1,100 @@
+# DOOR from the W ledge into JUMP NEED _: the bolted door becomes a ladder. Up it and over the top into C-01, and back over it the same way.
+# Then W out to C-17.
+start C-18 drop
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+begin
+walk 150
+jump 118
+expect near 118 150 6
+walk 104
+grab DOOR
+walk 150
+until ground
+walk 432
+throw up
+wait 20
+expect live JUMP NEED DOOR
+expect slot C-18/Door C-18/Slot
+shot snapped
+walk 460
+keys jump+right 16
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+keys jump+right 14
+keys right 3
+until ground
+expect room C-01
+walk 28
+until ground
+shot over
+walk 60
+walk 20
+keys jump+left 16
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+keys jump+left 14
+keys left 3
+until ground
+expect room C-18
+walk -20
+expect room C-17
+expect near 460 192
+walk 500
+expect room C-18

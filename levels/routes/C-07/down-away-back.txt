@@ -1,0 +1,105 @@
+# CL-1b's DOWN* left lying where it makes no rule (by setup in CORE-1's slot): LIFT is +3 as long as C-04's DOWN is out.
+# C-04's DOWN (by setup in hand there) put back in its own crossing makes it +1, and then Home Puzzle #1 is as ever: up by C-04's chute, C-05 and C-06.
+start C-04 w
+put C-04/Down hands
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Down CL-4c/Slot
+begin
+walk 206
+throw up
+wait 30
+expect slot C-04/Down C-04/Slot
+walk 268
+jump 290
+until ground
+walk 286
+wait 5
+jump 318
+until ground
+expect near 318 40 8
+walk 326
+leap 312 264
+until ground
+walk 262
+expect room C-05
+leap 160 116
+expect near 116 222
+leap 122 172
+expect near 172 178
+leap 166 116
+expect near 116 134
+leap 120 166
+expect near 166 90
+walk 176
+leap 196 224
+expect near 224 46
+leap 222 188
+expect room C-06
+expect near 188 272
+walk 194
+leap 188 152
+expect room C-06
+expect near 152 228
+leap 184 236
+until ground
+walk 338
+grab UP
+walk 246
+leap 233 156
+walk 140
+leap 130 92
+expect near 92 180
+leap 84 44
+walk 40
+walk left
+expect room CL-2b
+walk 400
+leap 406 450
+expect near 450 94 10
+walk 520
+expect room C-06
+leap 58 96
+expect near 96 50
+leap 86 50
+expect room C-07
+expect near 48 276        # C-06's top ledge, in C-07's cells
+leap 48 100
+expect near 100 232
+shot arrival
+walk 92
+leap 91 52
+expect near 52 188
+walk 58
+until still C-07/Lift
+expect object C-07/Lift 56 144
+walk 48
+keys jump 14
+wait 4
+keys right 14
+until ground
+expect near 68 144 10
+walk 128
+expect hands UP
+shot landing
+throw down-right
+expect hands empty
+walk 68
+expect near 68 144
+shot waiting
+until home C-06/Up
+wait 5
+expect slot C-06/Up C-06/Slot
+until room C-08
+until still C-07/Lift
+expect object C-07/Lift 56 -40
+expect near 68 230
+walk 104
+expect near 104 230
+shot arrived

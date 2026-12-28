@@ -1,0 +1,31 @@
+# A word left under the hatch: the stopper comes to lie on it, and the hatch is a way out all the same.
+start C-05 gate
+add WATER hands
+begin
+jump 108
+until ground
+walk 73
+keys left 2
+wait 5
+setdown
+wait 20
+keys right 14
+keys left+jump 14
+keys left 14
+until ground
+keys left 24
+expect room CL-2a
+walk 410
+jump 428
+walk 470
+keys right 40
+wait 60
+expect object C-05/Hatch 59 124   # on the word: 16 higher than on the floor
+shot word
+expect room C-05
+keys right+jump 14
+keys right 14
+until ground
+walk 124
+wait 20
+expect near 124 134

@@ -1,0 +1,93 @@
+# ROCK IS WEAK (by setup in hand): UP thrown up at the plug fourteen times breaks it, and from the shelf JUMP IS 2 just gets the player through the hole into CL-5a.
+start C-01 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-11/Gate 48 218
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+put C-16/Up 340 140
+add ROCK hands
+add IS hands
+add WEAK hands
+begin
+setdown
+wait 20
+expect live ROCK IS WEAK
+walk 440
+walk 354
+grab UP
+walk 300
+keys left+jump 16
+keys left 20
+until ground
+walk 222
+wait 5
+jump 262
+walk 277
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 277
+grab UP
+throw up
+wait 60
+walk 284
+wait 3
+keys jump 22
+wait 2
+keys jump 24
+keys jump+right 16
+keys right 25
+until ground
+expect room CL-5a

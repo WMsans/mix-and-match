@@ -1,0 +1,13 @@
+# JUMP IS DOWN up here with gravity DOWN: the way out is down, through the chimney.
+# Setup: DOWN hangs in the slot.
+start APEX-2 in
+put APEX-2/Down APEX-2/Slot
+begin
+expect live JUMP IS DOWN
+wait 30
+walk 262
+keys left 14
+until room APEX-1
+until ground
+walk 420
+expect near 420 247 8

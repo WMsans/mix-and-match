@@ -1,0 +1,51 @@
+# UP stands in C-17's own slot: straight up out of the basin and over the lip, down to the floor, and back up
+# the W ledges to the lip and C-16's floor.
+start C-17 basin
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+put C-11/Down C-11/Slot
+set C-11/Gate 48 218
+put C-17/Down CL-4c/Slot
+put C-16/Up C-17/Slot
+begin
+expect live JUMP IS UP
+walk 96
+keys jump+left 30
+until ground
+expect near 68 60 12
+walk 42
+until ground
+expect near 80 148 90
+walk 280
+expect near 280 192 6
+walk 52
+keys jump+left 30
+keys left 8
+until ground
+expect near 22 190 16
+walk 26
+keys right 3
+keys jump+right 30
+keys right 8
+until ground
+expect near 66 148 20
+walk 66
+keys left 12
+keys jump+left 30
+keys left 8
+until ground
+expect near 20 104 18
+walk 20
+keys right 10
+keys jump+right 30
+keys right 8
+until ground
+expect near 72 60 24
+walk 120
+until ground
+walk 300
+expect room C-16

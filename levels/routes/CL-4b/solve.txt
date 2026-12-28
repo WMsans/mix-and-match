@@ -1,0 +1,50 @@
+# With 1 in CL-4a's slot (COYOTE 4): takes the second 1, runs over the hole and the gap of 90 on to the pillar, throws 1 up the
+# chimney into the slot (COYOTE 5), runs over the 109, climbs to the bridge and goes back W over CL-4a into CL-4c.
+start CL-4b w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+put CL-1b/Two C-03/Slot
+put CL-4a/One CL-4a/Slot
+begin
+walk 38
+grab 1
+shot launch
+walk 70
+keys right 78
+walk 246
+expect near 246 120 5
+throw up
+wait 40
+shot thrown
+expect slot CL-4b/One CL-4b/Slot
+keys right 80
+until ground
+expect near 400 120 20
+shot over
+walk 432
+jump 456
+expect near 456 82 6
+jump 404
+until ground
+expect near 404 45 10
+walk 300
+walk 246
+shot bridge
+walk 60
+keys left 60
+until room CL-4a
+walk 450
+walk 398
+keys jump+left 20
+keys left 10
+until ground
+walk 340
+expect room CL-4c
+expect near 340 258 5

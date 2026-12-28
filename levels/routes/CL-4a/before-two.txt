@@ -1,0 +1,110 @@
+# Gate: without the 2 nothing gets to the first 1. JUMP IS 1 with COYOTE 1, empty hands, standing: a run, and a jump at the lip's edge, in the
+# air-walk, at its last ticks, and in the fall past the one-way grate. Throws: thrown-back, thrown-late;
+# ducked: ducked-gap-one.
+start CL-4a w
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+set C-05/Stopper 278 354
+begin
+expect live JUMP IS 1
+expect gone COYOTE IS 2
+never area CL-4a 142 0 338 84
+never room CL-4b
+walk 54
+keys right 100
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 10
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 15
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 18
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 20
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 22
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 23
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 24
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 25
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 26
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 28
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36
+restart
+walk 54
+expect near 54 84 6
+keys right 34
+keys right+jump 20
+keys right 60
+until ground
+expect near 140 228 36

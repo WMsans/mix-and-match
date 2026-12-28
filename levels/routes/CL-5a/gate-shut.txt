@@ -1,0 +1,33 @@
+# Gate: at DOOR +1 (C-11's DOWN not in its slot) it shuts as the player comes up from the hole: walked, jumped and dashed at, with DASH IS 3, and nobody gets to CL-5b.
+# (By setup: the words of the finished ring lie where the player has them by then, 2 in C-01, 1 in C-03.)
+start CL-5a hole
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+put C-01/One C-03/Slot
+put CL-1b/Two C-01/Slot
+add DASH hands
+add IS hands
+add 3 hands
+begin
+never room CL-5b
+walk 150
+setdown
+wait 20
+expect live DASH IS 3
+walk 200
+leap 255 300
+walk right
+expect near 418 199 4
+dash right
+dash down-right
+jump right
+dash right
+keys down+right+dash 20
+walk right
+expect object CL-5a/Gate 422 182
+expect near 418 199 4

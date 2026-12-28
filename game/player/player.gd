@@ -11,6 +11,12 @@ extends PixelCharacter
 ## Slowing from above run_speed (a dash's carry) while still pushing that way.
 @export var run_reduce := 900.0
 @export var air_mult := 0.65
+@export_group("Zero G")
+## Gentle omnidirectional float-steering: the speed it steers toward, its acceleration, and the drag that
+## bleeds off perpendicular motion (and slow drifts with no direction held).
+@export var zero_g_speed := 60.0
+@export var zero_g_accel := 240.0
+@export var zero_g_drag := 120.0
 @export_group("Jump")
 ## With the world's body gravity (World in main.tscn) and the var-jump hold, a held jump rises about 53 cells
 ## and clears about 79 at run speed.
@@ -54,19 +60,18 @@ const MAX_SPEED := 960.0
 const BLOCKS := PixelWorld.RAY_SOLID | PixelWorld.RAY_POWDER
 ## Material -> the matter noun a NEED sentence names.
 const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &"ROCK", &"wood": &"WOOD", &"lava": &"LAVA",
-		&"door": &"DOOR", &"lift": &"LIFT"}
+		&"door": &"DOOR", &"lift": &"LIFT",
+		MatterRules.ROCK_SEAL: &"ROCK", MatterRules.ICE_SEAL: &"ICE", MatterRules.WOOD_SEAL: &"WOOD"}
 @export_group("Carry and throw")
 @export var grab_reach := 20.0
-## Sideways throws leave along throw_side (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
-## WordSystem.THROW_FLOAT): about 140 cells.
+## Thrown words fly like Theo (see WordSystem.THROW_FLOAT): about 140 cells.
 @export var throw_speed := 460.0
-@export var throw_side := Vector2(1, -0.4)
-## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
-@export var throw_recoil := 111.0
+## A word underfoot faster than this is in flight, and nothing to stand on for good (see has_hold).
+@export var flying_speed := 10.0
+## A body underfoot that the player rises from faster than this is no ground any more (see _has_footing).
+@export var leaving_speed := 60.0
 ## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
 @export var lift_time := 0.16
-## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
-@export_range(0.0, 90.0, 0.1, "radians_as_degrees") var up_diagonal := deg_to_rad(55.0)
 @export_group("Dash and dig")
 ## A dash or dig: the player holds still dash_freeze (Celeste's 0.05 s freeze), then moves. A dash goes
 ## dash_len cells in dash_time (Celeste's DashSpeed 240 for DashTime .15, scaled by dash_scale: 52 cells), a
@@ -148,10 +153,13 @@ var glide_fall: float:
 	get:
 		return run_speed / 3.0
 @export var blink_len := 48.0
-## A blink passes through at most this many non-air cells on its centre line, and never bedrock.
+## A blink passes through at most this many cells of matter or crates on its centre line, and never bedrock.
 @export var blink_through := 16
 ## A dash on the floor crumbles WEAK matter this far around what blocked it.
 @export var crumble_radius := MatterSystem.CRUMBLE_RADIUS
+@export_group("Creative")
+## Free-flight speed in cells per second while creative mode is on.
+@export var creative_speed := 300.0
 @export_group("Look")
 ## The outline of the words grab would take.
 @export var target_outline := Color(1, 1, 1, 0.8)
@@ -164,6 +172,8 @@ signal respawned
 
 ## While true every move, jump, dash and grab key reads as up (RoomCamera's look).
 var input_locked := false
+## Creative mode (F1): free flight with no gravity, collision, damage or word interaction.
+var creative := false
 
 ## Follows the player; RoomCamera locks it to the room.
 @onready var camera: Camera2D = $Camera
@@ -228,6 +238,8 @@ var _duck_blocked := false
 ## Seconds a grab press is still swallowed after a duck set the carried word down (down + grab sets down,
 ## it doesn't pick the word straight back up).
 var _drop_swallow := 0.0
+## The physics frame of the last release that found no room.
+var _refused_at := -1
 var _prev_velocity := Vector2.ZERO
 ## The fall cap fast fall moves between max_fall and fast_max_fall.
 var _max_fall := max_fall
@@ -267,6 +279,7 @@ var _lift_speed: Variant = null
 
 
 func _ready() -> void:
+	calm_liquids = [MatterRules.RADIANT]
 	_max_fall = max_fall
 	_fit_sprite()
 	_held.draw.connect(_draw_held)
@@ -288,7 +301,10 @@ func set_rules(table: RuleTable) -> void:
 
 ## Stands at `feet` at rest, nothing in progress; whatever `carried` holds is drawn in hand.
 func respawn(feet: Vector2) -> void:
+	if creative:
+		_set_creative(false)
 	teleport(feet - Vector2(0, 8))
+	forget_place()
 	velocity = Vector2.ZERO
 	_set_state(State.NORMAL)
 	_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO; _leaves = []
@@ -338,7 +354,41 @@ func _just(action: StringName) -> bool:
 
 ## Standing on a refill floor in the normal state: where look may start.
 func can_look() -> bool:
-	return _state == State.NORMAL and &"GROUND" in touching()
+	return not creative and _state == State.NORMAL and &"GROUND" in touching()
+
+
+## Standing on something, swimming or climbing: held by what is here, not only passing in the air, as on a flying word.
+func has_hold() -> bool:
+	return not creative and ((is_on_floor() and not _on_flying_word()) or _state == State.CLIMB or get_submerged_fraction() >= swim_depth)
+
+
+func _on_flying_word() -> bool:
+	var feet := Rect2(position - Vector2(body_size) / 2.0 + gravity_frame * 3.0, body_size)
+	return words != null and words.tiles().any(func(t: Node2D) -> bool:
+		return (t is Word and not t.carried and t.is_inside_tree() and t.linear_velocity.length() > flying_speed
+			and feet.intersects(Rect2(t.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE))))
+
+
+## On the floor, and not only on a word still in flight since the player let go of it, nor only brushing a body on the way
+## up. The contact is a tick old and doesn't say with what, so in both cases only what is under the feet now counts.
+func _has_footing() -> bool:
+	if not is_on_floor() or words == null:
+		return is_on_floor()
+	var bodies: Array[PixelRigidBody] = []
+	for t in words.tiles():
+		if t is Word and not t.carried and t.is_inside_tree():
+			bodies.append(t)
+	if _fall_speed() > -leaving_speed and not bodies.any(func(w: Word) -> bool: return w.flight > 0.0):
+		return true
+	bodies = bodies.filter(func(w: Word) -> bool: return w.flight == 0.0)
+	if objects:
+		bodies.append_array(objects.crates())
+	var size := Vector2(body_size)
+	var down: Dictionary = get_world_node().sweep_boxes([global_position], [global_position + gravity_frame * 2.0], [size], BLOCKS)
+	var feet := Rect2(position - size / 2.0 + gravity_frame * 3.0, size)
+	return (down.stopped[0] != 0  # knows a one-way grate
+		or bodies.any(func(b: PixelRigidBody) -> bool:  # one that rises along, as under WORD IS UP, still carries
+			return feet.intersects(b.rect()) and (b.linear_velocity - velocity).dot(gravity_frame) < leaving_speed))
 
 
 ## The walking keys along _walk_axis.
@@ -356,10 +406,12 @@ func _held_dir() -> Vector2:
 ## The refill conditions touched now: GROUND, WALL (pushing into one, or a solid cell in a side column
 ## of the 1-cell ring around the hitbox) and the matter in or on that ring.
 func touching() -> Array[StringName]:
+	if creative:
+		return []
 	var out: Array[StringName] = []
 	var world := get_world_node()
 	# Ruling 17: zero G has no floor, so any surface touched is GROUND
-	if is_on_floor() or (world and gravity == Vector2i.ZERO and _touched_side() != Vector2.ZERO):
+	if _has_footing() or (world and gravity == Vector2i.ZERO and _touched_side() != Vector2.ZERO):
 		out.append(&"GROUND")
 	var p := global_position
 	var half := Vector2(body_size) / 2.0
@@ -389,6 +441,16 @@ func touching() -> Array[StringName]:
 
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed(&"creative"):
+		_set_creative(not creative)
+	if creative:
+		_fly(delta)
+		return
+	# With no rise last tick that a tick of gravity wouldn't end, rising on the floor is no launch: a loose body underfoot
+	# is pushing the player out of itself, and that speed fades but never gets to 0. A dash or pickup may resume a launch,
+	# and a level one (JUMP IS LEFT) never rises: while its hold runs (half a tick: float residue) it hasn't landed.
+	var pushed := (_state == State.NORMAL and _lift_speed == null and _var_time < delta / 2.0
+			and _prev_velocity.dot(gravity_frame) > -get_world_node().body_gravity * delta)
 	if not (_state == State.DASH and _freeze >= delta / 2.0):  # Celeste's freeze stops its timers too
 		_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
 		_dash_attack = maxf(_dash_attack - delta, 0.0)
@@ -429,7 +491,7 @@ func _physics_process(delta: float) -> void:
 		if _var_time <= 0.0 or v.dot(gravity_frame) >= 0.0:  # a crate is still floor on the tick after the jump
 			_coyote = rules.coyote * coyote_step
 		_remembered = touched
-		if v.dot(gravity_frame) >= 0.0:  # landed, not a launch (a jump, or one resuming after a dash)
+		if pushed or v.dot(gravity_frame) >= 0.0:  # landed, not a launch (a jump, or one resuming after a dash)
 			_jumped_with = &""
 			_auto_jump = false
 			_directed = false
@@ -478,6 +540,46 @@ func _physics_process(delta: float) -> void:
 	_fit_sprite()
 
 
+## Turns creative mode on or off, taking the body out of physics and cell collision while on.
+func _set_creative(on: bool) -> void:
+	if on == creative:
+		return
+	creative = on
+	velocity = Vector2.ZERO
+	_lift = 0.0
+	_lift_speed = null
+	_leaves = []
+	_target = []
+	_held.queue_redraw()
+	if on:
+		_set_state(State.NORMAL)
+		_dash = Vector2.ZERO; _freeze = 0.0; _dash_time = 0.0; _rise = Vector2.ZERO
+		_climb = 0.0; _glide_with = &""; _jumped_with = &""; _directed = false; _no_control = 0.0
+		_var_time = 0.0; _var_auto = false; _auto_jump = false; _coyote = 0.0; _remembered = []; _grace = 0.0
+		_buffer = {&"JUMP": 0.0, &"DASH": 0.0}; _queued = {&"JUMP": 0, &"DASH": 0}
+		_floor = false; _ceiling = false; _wall = 0; _was_on_floor = false; _submerged = 0.0; _liquid = &""
+		if _system:
+			_system.remove(self)
+		cell_proxies = false
+		paused = true
+		gravity_scale = 0.0
+	else:
+		cell_proxies = true
+		paused = false
+		gravity_scale = 1.0
+		forget_place()
+		if _system:
+			_system.add(self)
+
+
+## Free flight: direction keys move in screen axes, ignoring terrain and gravity.
+func _fly(delta: float) -> void:
+	var dir := _held_dir()
+	if dir != Vector2.ZERO:
+		teleport(global_position + dir.normalized() * creative_speed * delta)
+	_fit_sprite()
+
+
 func _set_state(s: State) -> void:
 	if s != State.CLIMB:
 		_climb_with = &""
@@ -485,10 +587,24 @@ func _set_state(s: State) -> void:
 
 
 ## Walking along the walk axis: approach run_speed in the held direction (slower in the air), and bleed
-## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). Zero G has no
-## walking and no air control, so nothing slows a drift either.
+## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). In zero G the
+## direction keys steer gently in any direction without capping a wall jump or dash.
 func _run(v: Vector2, dir: float, delta: float) -> Vector2:
-	if gravity == Vector2i.ZERO or _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
+	if gravity == Vector2i.ZERO:
+		if _no_control > 0.0:
+			return v
+		var held := _held_dir()
+		if held == Vector2.ZERO:
+			if v.length() <= zero_g_speed:
+				return v.move_toward(Vector2.ZERO, zero_g_drag * delta)
+			return v
+		var d := held.normalized()
+		var along := v.dot(d)
+		if along < zero_g_speed:
+			along = move_toward(along, zero_g_speed, zero_g_accel * delta)
+		var perp := (v - d * v.dot(d)).move_toward(Vector2.ZERO, zero_g_drag * delta)
+		return d * along + perp
+	if _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
 		return v
 	var axis := _walk_axis()
 	var s := v.dot(axis)
@@ -595,6 +711,10 @@ func _fall_speed() -> float:
 ## the button runs, and one charge is spent if at least one of them started.
 func _button(name: StringName, input: StringName, state: ButtonState, touched: Array[StringName], delta: float) -> void:
 	var b := rules.button(name)
+	if state.just_fired and is_on_floor() and _fall_speed() < 0.0:
+		# taking off: a loose body's contact is one tick old (Box2D finds it before the step), so it is no GROUND
+		touched = touched.filter(func(n: StringName) -> bool: return n != &"GROUND")
+	state.just_fired = false
 	var liquid_blocks: bool = (get_submerged_fraction() >= swim_depth and b.has_need
 		and b.actions.has(&"JUMP") and not (NOUNS.get(get_liquid_material()) in b.need))
 	if liquid_blocks:
@@ -628,6 +748,7 @@ func _button(name: StringName, input: StringName, state: ButtonState, touched: A
 		started = _act(a, b, input) or started
 	if started:
 		state.fire()
+		state.just_fired = true
 		_coyote = 0.0
 		_remembered = []
 
@@ -901,8 +1022,8 @@ func _update_duck(delta: float) -> void:
 		if (down and straight and _state == State.NORMAL and is_on_floor() and _fall_speed() >= 0.0
 				and _lift <= 0.0 and not _duck_blocked):
 			if not carried.is_empty():  # Celeste's Drop: only this duck, not a dash slide's or an ultra's
-				_set_down()
-				_drop_swallow = buffer_time
+				if _set_down():
+					_drop_swallow = buffer_time
 			_duck()
 		return
 	if is_on_floor() and gravity != Vector2i.ZERO:
@@ -918,13 +1039,29 @@ func _update_duck(delta: float) -> void:
 		_unduck()
 
 
-## Sets the carried piece down beside the player, on the facing side.
-func _set_down() -> void:
-	var piece := carried
+## Sets the carried piece down beside the player, on the facing side; false if it stays in hand.
+func _set_down() -> bool:
+	var side := _walk_axis() * facing
+	return _release(position + side * _flush(side), Vector2.ZERO)
+
+
+## Lets go of the carried piece at `at`, or at the nearest place it can be moved to from here; false, still in
+## hand, when there is none. `apart`: only clear of the player, and never thrown at them.
+func _release(at: Vector2, v: Vector2, apart := false) -> bool:
+	if _refused_at == Engine.get_physics_frames():  # down + grab asks twice in one tick
+		return false
+	var crates: Array[Rect2i] = []
+	if objects:
+		for c in objects.crates():
+			if c.body_collision:
+				crates.append(c.rect())
+	if not words.release(carried, at, v, Rect2(position - Vector2(body_size) / 2.0, body_size), crates, apart):
+		_refused_at = Engine.get_physics_frames()
+		return false
+	words.let_through(carried, self)
 	carried = []
 	_held.queue_redraw()
-	var side := _walk_axis() * facing
-	words.release(piece, position + side * _flush(side), Vector2.ZERO)
+	return true
 
 
 ## Dash direction in world axes, in 8 directions (Celeste): the rule's (gravity frame), else the held one
@@ -1053,17 +1190,29 @@ func _beside_surface() -> bool:
 
 
 ## Teleports blink_len along world `d` unless the centre line crosses any bedrock or more than blink_through
-## non-air cells, or the landing box is blocked; false (charge kept) when refused.
+## cells that aren't air or that a crate covers, a grate (one-way ones too) is anywhere across the box's path,
+## or the landing box is blocked, by a crate too; false (charge kept) when refused.
 func _blink(d: Vector2) -> bool:
 	var world := get_world_node()
 	var through := 0
+	var crates := objects.crates().map(func(c: Crate) -> Rect2: return Rect2(c.rect())) if objects else []
 	for i in range(1, int(blink_len) + 1):
-		var m := world.get_material_at(Vector2i((global_position + d * i).floor()))
+		var cell := Vector2i((global_position + d * i).floor())
+		var m := world.get_material_at(cell)
 		if m.begins_with("bedrock"):
 			return false
-		if m != &"air":
+		if m != &"air" or crates.any(func(r: Rect2) -> bool: return r.has_point(cell)):
 			through += 1
 	var target := global_position + d * blink_len
+	# grates are bodies' walls, not cells; `d` is one of the four directions, so the box sweeps a rectangle
+	var box := Rect2(global_position - Vector2(body_size) / 2.0, body_size)
+	var swept := box.merge(Rect2(box.position + d * blink_len, box.size)).grow(-0.5)  # it rests a hair into a floor
+	if objects and objects.grates().any(func(g: Rect2i) -> bool: return swept.intersects(Rect2(g))):
+		return false
+	# the probe doesn't see crates, and one landed in would push the player out on either side
+	var landing := Rect2(box.position + d * blink_len, box.size).grow(-0.5)
+	if crates.any(func(r: Rect2) -> bool: return r.intersects(landing)):
+		return false
 	if through > blink_through or world.probe_boxes([target], [Vector2(body_size)], BLOCKS)[0] == 1:
 		return false
 	teleport(target)
@@ -1128,24 +1277,24 @@ func _grab_or_release() -> void:
 	if held == Vector2(floor_dir) and is_on_floor():  # only towards the floor: set it down beside
 		_set_down()
 		return
-	var piece := carried
-	carried = []
-	_held.queue_redraw()
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
-	if aim.y == 0.0:
-		aim = Vector2(aim.x * throw_side.x, throw_side.y)
-		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
-			velocity -= to_world(Vector2(aim.x, 0)) * throw_recoil
-	elif aim.y < 0.0 and aim.x != 0.0:
-		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
-	# a word thrown down from above the head would hit the player, so it starts below the feet (and
+	if aim.y == 0.0:  # neutral or sideways: set it down beside, never thrown
+		if held != Vector2.ZERO:
+			facing = int(signf(aim.x))
+		_set_down()
+		return
+	if aim.y < 0.0:  # up, up-left or up-right: straight away from the floor
+		aim = Vector2(0.0, -1.0)
+	# the word joins the world a tick later: with the player's rise till then it still leaves from over their head
+	var at := position + _carry_offset() + gravity_frame * minf(_fall_speed(), 0.0) * get_physics_process_delta_time()
+	# a word thrown down starts below the feet, not above the head (and
 	# beside them on the floor, where release moves it out of the ground)
-	var at := position + _carry_offset()
 	if aim.y > 0.0:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
-	words.release(piece, at, to_world(aim.normalized()) * throw_speed)
+	# down, it goes beside the player or lies there: what is thrown at them would fly through them
+	_release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0)
 
 
 ## How far from the player's centre a word's centre sits flush against the hitbox along world axis `d`

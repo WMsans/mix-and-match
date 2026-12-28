@@ -1,0 +1,77 @@
+# What the flip does elsewhere: DOWN goes into the crossing (DOOR -1), and the way back to the start of the ring shows it:
+# C-05's W gate opens to CL-2a and C-02's E gate has shut. C-05's stopper was pushed out on the way up.
+start C-11 e
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 190
+set C-05/Stopper 277 84
+begin
+walk 258
+until ground
+grab DOWN
+leap 208 164
+walk 128
+throw up
+wait 30
+until still C-11/Gate
+expect object C-11/Gate 48 218
+walk 500
+expect room C-10
+leap 292 340
+walk 500
+expect room C-09
+leap 258 304
+leap 312 350
+walk 500
+expect room C-08
+walk 240
+until ground
+walk 50
+until room C-07
+until ground
+walk 20
+until ground
+walk 75
+until room C-06
+until ground
+walk left
+expect room CL-2b
+walk 500
+expect room C-06
+walk 80
+until ground
+walk 126
+until ground
+walk 160
+walk 214
+until room C-05
+until ground
+until still C-05/Gate
+expect object C-05/Gate 28 134
+walk 40
+until ground
+walk -20
+expect room CL-2a
+walk 500
+expect room C-05
+walk 143
+until ground
+walk 230
+until ground
+walk 290
+until room C-04
+until ground
+walk 240
+until ground
+walk -20
+expect room C-03
+walk -4
+expect room C-02
+until still C-02/Gate
+expect object C-02/Gate 452 133
+walk left
+expect near 464 150 4

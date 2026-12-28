@@ -1,0 +1,93 @@
+# The way back up with JUMP IS 2, once 2 stands in C-01 (by setup): from C-16's passage down its steps, over the gap on to C-15's lip,
+# up to C-14 and C-13, and round by C-12, C-11, C-10 and C-09 to C-08.
+start C-16 passage
+put C-04/Down CL-2b/Slot
+put C-02/Down C-07/Slot
+put C-11/Down C-11/Slot
+set C-04/Piston 214 -4
+set C-07/Lift 56 -40
+set C-02/Gate 452 116
+set C-05/Gate 28 106
+set C-11/Gate 48 218
+put C-18/Door C-18/Slot
+put CL-1b/Two C-01/Slot
+put C-01/One C-03/Slot
+set C-16/Stopper 330 140
+begin
+expect live JUMP IS 2
+walk 410
+leap 400 366
+walk 341
+until ground
+leap 346 316
+expect near 316 84 8
+jump 290
+expect near 290 48 10
+walk 270
+keys left 54
+keys left+jump 16
+wait 1
+keys left+jump 30
+keys left 30
+until ground
+expect room C-15
+jump 84
+expect near 84 212 8
+jump 54
+expect near 54 184 8
+walk 30
+keys jump 12
+keys jump+right 16
+until ground
+expect near 60 140 14
+walk 280
+jump 336
+expect near 334 97 12
+jump 296
+expect near 296 58 8
+jump 336
+expect near 336 14 8
+leap 331 290
+expect room C-14
+expect near 290 240 10
+leap 294 356
+expect near 356 240 8
+jump 380
+expect near 380 196 8
+leap 402 446
+expect near 446 152 10
+leap 428 392
+expect near 392 108 14
+leap 398 434
+expect near 434 64 14
+leap 428 392
+expect near 392 20 14
+leap 398 434
+expect room C-13
+expect near 434 246 14
+leap 432 456
+expect near 456 206 14
+walk 500
+expect room C-12
+walk 340
+walk 360
+leap 366 412
+expect near 412 172
+walk 500
+expect room C-11
+walk 460
+walk 500
+expect room C-10
+leap 292 340
+expect near 340 218
+walk 500
+expect room C-09
+walk 180
+walk 230
+leap 258 304
+expect near 304 180
+leap 312 350
+expect near 350 142
+walk 500
+expect room C-08
+expect near 20 142
