@@ -1,5 +1,3 @@
-# Three words are piled under the tunnel mouth (by setup), so the stopper can't be pushed. The long restart sends them home,
-# and the way is open.
 start C-14 chamber
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
@@ -16,13 +14,14 @@ put C-15/Lift2 148 232
 put CL-4c/Lift 148 216
 begin
 walk 104
-keys right 60
-expect object C-14/Stopper 120 192
-walk 60
-restart long
-wait 60
-walk 104
 keys right 90
+until ground
+expect object C-14/Stopper 159 223
+expect word CL-4c/Lift 156 203 8
+expect word C-15/Lift2 149 234 8
+expect word C-12/Down 148 248 8
+keys jump+right 20
 until ground
 walk 230
 expect near 230 240
+expect deaths 0

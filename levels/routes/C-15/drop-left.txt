@@ -22,7 +22,7 @@ walk 100
 until ground
 expect near 106 240 16
 walk 128
-keys left 100
+keys left 80
 expect room C-16
 until ground
 expect near 50 198 50

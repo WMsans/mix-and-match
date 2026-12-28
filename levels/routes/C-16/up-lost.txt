@@ -1,6 +1,7 @@
-# C-12's DOWN stands and only C-16's UP balances it. UP is taken out, so the jump is gone, and lost, on C-16's W floor and then in
-# C-17's basin. Sent home by the long restart it lies under the lid at the E floor's far end: the player walks there and gets the jump back, each time.
-start C-16 floor
+# C-12's DOWN stands and only C-16's UP balances it. The player and UP start on C-16's W floor with JUMP IS DOWN:
+# the word is carried W into NW-15's placeholder passages, dropped to the 235 shelf, up the C-16 45° ramp and 204
+# corridor, off its edge to the main ramp and back to JUMP IS _, with no jump, no restart and never entering C-17.
+start C-16 well
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
@@ -9,54 +10,36 @@ set C-02/Gate 452 116
 set C-05/Gate 28 106
 put C-11/Down C-11/Slot
 set C-11/Gate 48 218
-put C-16/Up C-16/Slot
+put C-16/Up 108 192
 put C-12/Down C-12/Slot
 begin
-never area C-16 0 0 190 270
-never area C-17 0 0 62 270
+expect live JUMP IS DOWN
+expect near 108 200 10
+grab UP
+expect hands UP
+never room C-17
+walk left
+expect room NW-15
+walk left
+until ground
+expect near 404 235 10
+keys right 45
+expect room C-16
+expect near 15 235 20
+walk 203
+expect near 203 235 10
+walk 234
+expect near 234 204 10
+walk 262
+expect near 262 204 10
+keys right 12
+until ground
+expect near 288 216 16
+walk 320
+expect near 320 200 10
 walk 336
-grab UP
-until gone JUMP IS UP
-expect live JUMP IS DOWN
-walk 240
-throw up-left
-wait 90
-shot w-floor
-walk 124
-expect room C-17
-walk 262
-expect room C-16
-restart long
-wait 60
-expect home C-16/Up
-expect live JUMP IS DOWN
-walk 389
-wait 5
-grab UP
-walk 344
-throw left
+expect near 336 200 10
+throw up
 until live JUMP IS UP
-grab UP
-until gone JUMP IS UP
-walk 110
-expect room C-17
-throw left
-wait 90
-walk 262
-expect room C-16
-walk 124
-expect room C-17
-restart long
-wait 60
-expect home C-16/Up
-walk 262
-expect room C-16
-walk 389
-wait 5
-grab UP
-walk 344
-throw left
-until live JUMP IS UP
-walk 387
-keys jump 18
-expect near 387 154 14   # a plain jump again
+expect slot C-16/Up C-16/Slot
+expect deaths 0

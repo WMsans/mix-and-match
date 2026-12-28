@@ -41,7 +41,6 @@ grab JUMP alone
 throw up-left
 setdown
 restart
-restart long
 keys left+jump 12
 wait 5
 until ground
@@ -75,7 +74,7 @@ shot end
 func test_every_step_parses() -> bool:
 	var r := Route.parse(EVERY_STEP)
 	return (_expect(r.errors, PackedStringArray(), "errors") and _expect(r.deaths, 1, "allowed deaths")
-		and _expect([r.setup.size(), r.steps.size()], [6, 45], "steps"))
+		and _expect([r.setup.size(), r.steps.size()], [6, 44], "steps"))
 
 
 func test_mistakes_are_named_by_line() -> bool:
@@ -248,10 +247,9 @@ func test_a_restart_keeps_the_setup() -> bool:
 	return ok
 
 
-func test_a_long_restart_sends_words_home() -> bool:
-	var route := "start A w\nbegin\ngrab 1\nwalk 60\nsetdown\nwalk 8\nwait 20\n%s\nwait 20\nexpect home A/One"
-	var out := await _play(route % "restart long")
-	return _expect([out.ok, out.text], [true, ""], "restart long")
+func test_restart_takes_no_argument() -> bool:
+	var errors := Route.parse("start A w\nbegin\nrestart extra").errors
+	return _expect(errors.has("line 3: restart: expected nothing"), true, "parse error: %s" % errors)
 
 
 func test_where_a_word_lies() -> bool:

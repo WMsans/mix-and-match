@@ -33,12 +33,12 @@ Schematic, not to scale. **(decided:** four rings, centre touching three, side l
 
 | Part | Main loop | Side loops | Total screens |
 | --- | --- | --- | --- |
-| Centre | 18 | 5 loops = 11 | 31 (incl. core) |
+| Centre | 18 | 5 loops = 11 (+ 1 tutorial `C-07b`) | 32 (incl. 2 core + `C-07b`) |
 | NW Water | 16 | 4 loops = 9 | 25 |
 | NE Sand | 16 | 4 loops = 9 | 25 |
 | S Fire | 16 (18 screens) | 4 loops = 9 (10 screens) (+ 6 Furnace) | 34 |
 | Apex | — | — | 2 |
-| **World** |  |  | **117** in a 14×12 grid |
+| **World** |  |  | **118** in a 15×12 grid |
 
 Screen = 480×270 cells. Every screen is designed for several rule states (Hera's dense reuse).
 

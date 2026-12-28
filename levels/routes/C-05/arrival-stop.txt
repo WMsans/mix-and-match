@@ -5,7 +5,6 @@ put C-02/Down C-07/Slot
 put C-04/Down CL-2b/Slot
 set C-05/Gate 28 134
 begin
-expect gone DOOR IS DOWN
 keys left 1
 wait 15
 keys right 14

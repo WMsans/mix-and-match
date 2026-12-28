@@ -49,9 +49,8 @@ one it left. The camera shows the later room meanwhile.
    grate, which stops the player, `BLINK` and words but can be seen through; bedrock, as thin as will hold. Say in the
    report why bedrock was needed.
 2. Where a loose word can be carried in, use a grate, not distance: a word thrown out of reach doesn't go home by
-   itself, only when the player stands still and holds restart longer, which sends all the room's loose words home
-   (this room's only, except for what gravity, the jump or the lifts are missing, which comes from any room and out of any
-   sentence but not out of the hands: GDD §6).
+   itself, and there is no long-hold recall. Keep the later room's own loose words out of the corner and more than
+   20 cells from the path (rule 7).
 3. The later room's main prize or lock is in plain view, with no rock in front of it.
 4. Crossing at a run takes at least 1.5 seconds, about 190 cells of path.
 5. No jump, word or rule is needed to cross, in either direction. Dropping in from above is fine only if the way back is
@@ -125,9 +124,11 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   crate. So a stopper that must hold against it is 20 thick, and leaves no gap over it that the centre fits through.
 - A crate stops at a sill of 3 cells; the player walks over it. Put one behind a stopper that may be pushed one way only.
   Stand it 4 or more in from the room's edge: then nothing moves it from the next room, a thrown word neither.
-- A crate can't push a word: one word in front of it stops it, and one under it keeps it 16 cells high. Stand a stopper at
-  the very lip it falls from, and let it fall into the open, where lying on a word shuts nothing. A seat or a pit it must fit
-  jams.
+- A pushed or gravity-settling crate displaces any loose, non-slotted, non-carried word in its forward/settling band (and a
+  loose snapped group, intact when space fits) to the nearest reachable free spot clear of walls, grates and crates,
+  preferring up then away from the crate; it never homes the word. Only when no reachable free spot exists does a word still
+  stop the crate or hold it 16 cells high. Stand a stopper at the very lip it falls from, and let it fall into the open. A
+  seat or a pit the crate itself must fit still jams.
 - Under an anchored word hung 19 above the floor, draw the floor `smooth`: a bump closes the way.
 - A word goes home from water once 32 cells of water stand above its own box for 2 seconds. In a pile only the words that deep
   are lost: in a pool 58 deep that is the bottom one, about one every 2.1 seconds, so words thrown in faster pile up.
@@ -144,32 +145,33 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   So built, gaps of 69, 90 and 109 let 3, 4 and 5 over (`CL-4a`, `CL-4b`; the `thrown-*` and `ducked-*` routes try one count less).
   The walls under the grate lean away, so that no word rests on them, and the pit is 145 deep or more against a pile of 8.
 - A pushed crate slides on: give it a chute hardly wider than itself where it must land on a spot.
-- A sideways throw carries a word about 125 cells.
+- Horizontal and up-diagonal throws are removed: neutral or sideways release sets a word down beside the player,
+  up/up-diagonal throws straight up (`vx = 0`, zero recoil), and down/down-diagonal throws go down or down-diagonal
+  (a down-diagonal throw carries a word about 125 cells horizontally).
 - Words are 16-cell steps: solid, and the player can carry them in from other rooms. One cell on an edge holds a word, so it can
   hang 15 cells over it, and a stack can lean out 15 more per word. A height gate must hold for up to 8 words, at every place near
   the gap where a word can rest (launch floor, its edge, banks, ramps, the pool). Getting past it with 9 or more is an accepted
   sequence break, as long as it can't trap the player.
-- `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes the word out from another room (but a `DOWN`
-  goes home with an `UP` that the long restart takes out of another such slot, `C-07/up-in-jump`). So a
-  room with such a slot (`C-09`, `C-12`, `C-16`, `C-17`) must not let a player whose jump is gone walk away from the slot to a place they
-  can't walk back from. `C-09` has a step on the way out: too high to walk up, also off two words (40), an easy jump, and a
-  ramp and a drop on the way back. Put the entrance for that side on the slot's side of the step.
-  `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the slab over the pit
-  on the E side, the room's only entrance in it. `C-16` and `C-17` share one guard: the hole and ramp between them can't be climbed
-  W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
-- A word that can bring a lost jump back has its home inside that guard too: the player can walk from the slot to it, and carry it
-  back into the slot, without a jump. The slot's own `UP` is such a word: when a `DOWN` stands in another room, taking `UP` out is
-  what takes the jump away, and the long restart sends a lost `UP` home (`C-16/up-lost`). Where the guard is a single room that
-  can't be left without a jump (`C-09`, `C-12`), an ordinary restart puts the word back in the slot as well; where it spans two
-  rooms, one walk over the edge makes the loss the new start.
-- A lost number needs no such guard: while `JUMP` has none, the long restart sends `1*` home from anywhere but the hands, and the
-  jump is back wherever the player stands (`C-02/jump-lost`). This goes for a loose word whose home is a slot of a live `JUMP`
-  sentence, so not for `UP` or a `NEED` word that starts beside its slot. A `NEED` word, `DOWN` or `UP` that *starts in* a slot of a
-  live `JUMP` sentence would come home from any room too. Before placing one, check what that gives away: the word can't be
-  lost, but neither can it be left behind elsewhere as part of a solution, and its recall is a way to change a rule from afar.
-- A place left only by a lift needs an entrance out of the lift's reach: while `LIFT` isn't above 0, the long restart sends home, from
-  anywhere, what holds it down or would raise it at home, and the lift leaves a moment later (`C-07/up-dry-hurry`; only `JUMP IS 2` catches it there, just). A `LIFT`'s own `DOWN*`
-  goes home out of another `LIFT IS _` too, and weighs `2` there: its home must be in reach of whoever needs the lift (`C-07/lift-down-own`).
+- `DOWN`, `LEFT` or `RIGHT` in a `JUMP IS _` slot takes the jump away, and no restart takes a word out from another
+  room. So a room with such a slot (`C-09`, `C-12`, `C-16`, `C-17`) must not let a player whose jump is gone walk away
+  from the slot to a place they can't walk back from. `C-09` has a step on the way out: too high to walk up, also off
+  two words (40), an easy jump, and a ramp and a drop on the way back. Put the entrance for that side on the slot's side
+  of the step. `C-12` has a pit instead: the slot over its floor, a lip of 40 on the W side, a horn of rock 68 up and the
+  slab over the pit on the E side, the room's only entrance in it. `C-16` and `C-17` share one guard: the hole and ramp
+  between them can't be climbed W without a jump, and `C-17`'s ramp ends in a basin with a lip of 40.
+- A word that can bring a lost jump back has its home inside that guard too: the player can walk from the slot to it, and
+  carry it back into the slot, without a jump. The slot's own `UP` is such a word: with a `DOWN` standing in another room,
+  taking `UP` out is what takes the jump away, so wherever it is lost the word can be walked to and carried back to the
+  slot without a jump (`C-16/up-lost`). Where the guard is a single room that can't be left without a jump (`C-09`,
+  `C-12`), an ordinary restart puts the word back in the slot as well; where it spans two rooms, one walk over the edge
+  makes the loss the new start.
+- A lost number needs no such guard: `1*`'s home stays reachable on foot in the guarded rooms, and there is no long-hold
+  recall. Keep a loose word whose home is a live `JUMP` slot inside the same guard; check that losing it or leaving it
+  elsewhere cannot remove the room's only way out.
+- A place left only by a lift needs an entrance out of the lift's reach, and its `LIFT` words must stay reachable by pure
+  geometry or rules while `LIFT` isn't above 0: give the room a walkable return or make the words/home reachable without
+  the moving lift (`C-07/up-dry-hurry`, `C-07/lift-down-own` architecture). A `LIFT`'s own `DOWN*` left in another
+  `LIFT IS _` weighs `2` there, so its home must be in reach of whoever needs the lift.
 - **Lifted through rock.** No longer: a jump under a low roof stops at the roof, off a word too, and a player whom solid matter
   covers (rock painted over them, water or sand turned solid) comes out only by a way that was open just before: at the place
   itself, a fraction of a cell beside it, else up to 64 cells up, else up to 32 to a side. With no such way they stay in it until the matter goes, or a restart.
@@ -177,8 +179,8 @@ systems are nodes of `game/main.tscn`, their numbers in the Inspector. Its World
   through: an entrance that is itself in solid matter puts a respawning player in the nearest free place up to 64 above it,
   whatever is between, so keep entrances out of water and sand that can turn solid under a thin roof.
 - No rock may lie in a slot's own cells: nothing reports it, the word just never snaps.
-- A slot in the air only snaps a word that passes close by: thrown sideways, from a few cells. Put its far side flush with a wall, and a
-  word thrown at the wall stops in it from up to 45 cells away (`C-15`, thrown right).
+- A slot in the air only snaps a word that passes close by. Put its far side flush with a wall or reach it by hand or a
+  straight-up throw (`C-15/hand-up`, `C-07b`); sideways throws no longer exist.
 - Hang a slot 18 above the floor: at 20, the farthest a player reaches, its word comes out only on a few cells.
 - A slot between two anchored words is exactly a word wide. A word thrown from the hands right before it goes in from up to 3 cells off its middle
   (`WordSystem._into_slot`), so stand the player right under it, on level floor.

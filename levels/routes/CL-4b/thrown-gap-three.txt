@@ -1,5 +1,5 @@
-# Gate: the first gap (90) with COYOTE 3: a word thrown back or up on the run at the lip, with a jump at the end of the air-walk,
-# and without one.
+# Gate: the first gap (90) with COYOTE 3: a word set down or thrown straight up on the run at the lip, with a jump at the end of the
+# air-walk, and without one. Sideways throw-recoil is gone; setdown and straight-up throws have zero recoil.
 start CL-4b w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
@@ -19,7 +19,7 @@ walk 34
 jump 72
 walk 108
 keys right 15
-keys left+grab 1
+setdown
 keys right 29
 keys right+jump 16
 keys right 60
@@ -32,7 +32,7 @@ walk 34
 jump 72
 walk 108
 keys right 19
-keys left+grab 1
+setdown
 keys right 25
 keys right+jump 16
 keys right 60
@@ -45,7 +45,7 @@ walk 34
 jump 72
 walk 108
 keys right 24
-keys left+grab 1
+setdown
 keys right 19
 keys right+jump 16
 keys right 60
@@ -58,7 +58,7 @@ walk 34
 jump 72
 walk 108
 keys right 22
-keys up+grab 1
+throw up
 keys right 22
 keys right+jump 16
 keys right 60
@@ -71,7 +71,7 @@ walk 34
 jump 72
 walk 108
 keys right 17
-keys left+up+grab 1
+throw up
 keys right 28
 keys right+jump 16
 keys right 60
@@ -84,7 +84,7 @@ walk 34
 jump 72
 walk 108
 keys right 16
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -95,7 +95,7 @@ walk 34
 jump 72
 walk 108
 keys right 8
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -106,7 +106,7 @@ walk 34
 jump 72
 walk 108
 keys right 13
-keys right+up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty

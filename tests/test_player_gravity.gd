@@ -49,6 +49,32 @@ func _hold(actions: Array, n: int) -> void:
 		Input.action_release(a)
 
 
+## The player on the left wall under GRAVITY IS LEFT with the word in hand.
+func _left_wall_carrying() -> Array:
+	var img := Fixture.image(512, 256)
+	_left_wall(img)
+	var player: Player = Fixture.player()
+	player.position = Vector2(100, 60)
+	var world := Fixture.make(tree, img, player)
+	var ws := WordSystem.new()
+	ws.world = world
+	tree.root.add_child(ws)
+	var matter := MatterSystem.new()
+	matter.world = world
+	matter.words = ws
+	tree.root.add_child(matter)
+	player.words = ws
+	var table := Fixture.table(LEFT)
+	matter.apply(table)
+	player.rules = table
+	await Fixture.frames(tree, 30)
+	var w := Objects.add_word(ws, &"2", Vector2(42, 70), &"r")  # resting on the wall just below the player
+	matter.apply(table)  # the new word falls left too
+	await Fixture.frames(tree, 30)
+	await _hold([&"grab"], 2)
+	return [player, w, player.carried == [w]]
+
+
 func test_gravity_left_walk_with_down_key() -> bool:
 	var player := await _setup(LEFT, _left_wall, Vector2(100, 40))
 	var on_wall := player.is_on_floor() and absf(player.position.x - WALL_X) <= 0.5
@@ -77,50 +103,87 @@ func test_jump_away_from_wall() -> bool:
 	return far - x0 >= 50.0 and far - x0 <= 58.0 and absf(player.position.x - x0) <= 0.5
 
 
-func test_throw_up_is_screen_up() -> bool:
-	var img := Fixture.image(512, 256)
-	_left_wall(img)
-	var player: Player = Fixture.player()
-	player.position = Vector2(100, 60)
-	var world := Fixture.make(tree, img, player)
-	var ws := WordSystem.new()
-	ws.world = world
-	tree.root.add_child(ws)
-	var matter := MatterSystem.new()
-	matter.world = world
-	matter.words = ws
-	tree.root.add_child(matter)
-	player.words = ws
-	var table := Fixture.table(LEFT)
-	matter.apply(table)
-	player.rules = table
-	await Fixture.frames(tree, 30)
-	var w := Objects.add_word(ws, &"2", Vector2(42, 70), &"r")  # resting on the wall just below the player
-	matter.apply(table)  # the new word falls left too
-	await Fixture.frames(tree, 30)
-	await _hold([&"grab"], 2)
-	if player.carried != [w]:
+## Under GRAVITY IS LEFT, move_right is away from the floor (aim.y < 0): it throws straight right, while
+## move_up is parallel to the floor (aim.y == 0) and sets the piece down beside the player on the wall.
+func test_gravity_left_throw_away_and_set_down_along_wall() -> bool:
+	var first := await _left_wall_carrying()
+	var p1: Player = first[0]
+	var w1: Word = first[1]
+	if not first[2]:
 		return false
 	await Fixture.frames(tree, 2)
-	var p0 := player.position
-	await _hold([&"move_up", &"grab"], 2)
-	# released on the first of those frames: the word starts clear of the turned hitbox, so it never shoves the player
-	var clear := not Rect2(w.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE).intersects(
-			Rect2(player.position - Vector2(player.body_size) / 2.0, player.body_size))
-	var y0 := w.global_position.y
+	var p1_0 := p1.position
+	await _hold([&"move_right", &"grab"], 2)
+	var clear := not Rect2(w1.global_position - Vector2(Word.SIZE) / 2.0, Word.SIZE).intersects(
+			Rect2(p1.position - Vector2(p1.body_size) / 2.0, Vector2(p1.body_size)))
+	var y0 := w1.global_position.y
 	await Fixture.frames(tree, 4)
-	return (clear and w.is_inside_tree() and w.global_position.y < y0 - 8.0 and w.linear_velocity.y < 0.0
-		and absf(player.position.x - p0.x) < 0.5)
+	var threw := (w1.is_inside_tree() and w1.global_position.x > p1_0.x + 8.0
+			and w1.linear_velocity.x > 0.0 and absf(w1.global_position.y - y0) < 1.0
+			and absf(p1.position.x - p1_0.x) < 0.5)
+	for child: Node in tree.root.get_children():
+		child.free()
+	if not (clear and threw):
+		return false
+
+	var second := await _left_wall_carrying()
+	var p2: Player = second[0]
+	var w2: Word = second[1]
+	if not second[2]:
+		return false
+	await Fixture.frames(tree, 2)
+	await _hold([&"move_up", &"grab"], 2)
+	var thrown := w2.thrown
+	var speed := w2.linear_velocity.length()
+	var vx := p2.velocity.x
+	await Fixture.frames(tree, 10)
+	var dy := w2.global_position.y - p2.position.y
+	var set_down := (w2.is_inside_tree() and not w2.carried and p2.carried.is_empty()
+			and not thrown and speed < 1.0 and absf(w2.global_position.x - WALL_X) < 1.0
+			and absf(dy) <= 16.0 and dy < 0.0 and absf(vx) < 0.5)
+	for child: Node in tree.root.get_children():
+		child.free()
+	return set_down
 
 
-## No GRAVITY sentence: the player hangs where it is and the walking keys do nothing.
+## No GRAVITY sentence: the player hangs still with no keys, gently floats in each direction with a
+## direction held, and a wall push-off still launches faster than the steering cap.
 func test_no_gravity_floats() -> bool:
 	var player := await _setup(["JUMP IS 1"], _floor, Vector2(240, 100))
 	var p0 := player.position
 	await Fixture.frames(tree, 30)
-	await _hold([&"move_right"], 15)
-	await _hold([&"move_up"], 15)
-	return player.position.distance_to(p0) < 1.0 and not player.is_on_floor()
+	if player.position.distance_to(p0) >= 1.0 or player.is_on_floor():
+		return false
+	var directions := {
+		&"move_right": Vector2(1, 0),
+		&"move_left": Vector2(-1, 0),
+		&"move_up": Vector2(0, -1),
+		&"move_down": Vector2(0, 1),
+	}
+	for action: StringName in directions:
+		var expected: Vector2 = directions[action]
+		player.teleport(Vector2(240, 100))
+		player.velocity = Vector2.ZERO
+		await Fixture.frames(tree, 2)
+		var start := player.position
+		var fastest := 0.0
+		Input.action_press(action)
+		for i in 45:
+			await Fixture.frames(tree, 1)
+			fastest = maxf(fastest, player.velocity.length())
+		Input.action_release(action)
+		var moved := player.position - start
+		await Fixture.frames(tree, 1)
+		if moved.dot(expected) < 15.0 or fastest > 70.0:
+			return false
+	player.teleport(Vector2(476, 100))
+	player.velocity = Vector2.ZERO
+	await Fixture.frames(tree, 2)
+	var wall_x := player.position.x
+	var touched := player._touched_side()
+	await _hold([&"jump"], 2)
+	return (touched == Vector2(1, 0) and player.velocity.x < -120.0
+		and player.position.x < wall_x and not player.is_on_floor())
 
 
 ## Zero G: jumping off the floor drifts up in a straight line, still moving a second later.

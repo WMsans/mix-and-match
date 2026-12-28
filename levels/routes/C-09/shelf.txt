@@ -15,8 +15,8 @@ until ground
 walk 384
 grab UP
 shot cave
-walk 104
-throw left
+walk 88
+throw up
 until live JUMP IS UP
 expect slot C-09/Up C-09/Slot
 walk 104

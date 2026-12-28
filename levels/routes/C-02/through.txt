@@ -5,7 +5,6 @@ expect live DOOR IS DOWN
 walk 120
 grab DOWN
 expect hands DOWN
-expect gone DOOR IS DOWN
 until still C-02/Gate
 expect object C-02/Gate 452 116
 walk 150

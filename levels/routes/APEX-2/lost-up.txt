@@ -1,26 +1,21 @@
-# The sentence lies in the room, UP: the long restart sends GRAVITY home and it pulls down again, and the player walks out
-# E to the foot of the NE doorway (rock until the NE is built).
-# Setup: GRAVITY and IS come from the Core, UP from a region that isn't built; they lie as a column where they would land.
 start APEX-2 in
 add UP C-09/Slot
 put CORE-2/Gravity 240 180
 put CL-2b/Is 240 196
 put APEX-2/Added1 240 212
 begin
-
 wait 60
 expect live GRAVITY IS UP
-restart long
-until live GRAVITY IS DOWN
-until ground
-wait 60
-walk 262
-keys left 14
-until room APEX-1
-until ground
+keys left 40
 wait 20
-walk 222
-grab UP
-walk 420
-expect near 420 247 8
+keys right 20
+wait 20
+keys up+grab 2
+wait 20
+expect hands GRAVITY
+expect gone GRAVITY IS UP
+keys left 40
+wait 30
+expect near 188 185 40
+expect room APEX-2
 expect deaths 0

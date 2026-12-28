@@ -200,7 +200,7 @@ C-07 (9,3)               C-07b (10,3)                               NE-01 placeh
 Implemented in `game/homing.gd` (with a lightweight drawing/effect overlay node under `Homing` so it applies uniformly to every word homing from water, sand burial, lava, out-of-world, or player death):
 
 1. **Buildup shimmer (`_lost[w]` from `0` to `lost_after`):**
-   - While a word accumulates drown or burial time (`_lost.get(w, 0.0) > 0.0`), pulse its tint toward bright white/gold (pulse speed ramping up as `_lost[w] / lost_after` approaches `1.0`) and emit subtle rising glint particles. Clears immediately if rescued or moved out of danger.
+   - While a word accumulates drown or burial time (`_lost.get(w, 0.0) > 0.0`), pulse its tint toward bright white/gold (pulse speed ramping up as `_lost[w] / lost_after` approaches `1.0`). Clears immediately if rescued or moved out of danger.
 2. **Homing streak / trail (`send_home(w)` through `2 * fade_time`):**
    - When `send_home(w)` fires (from any cause: water, burial, lava, out-of-world, or death), spawn a **glowing homing mote with a fading trail** that streaks smoothly from the word's lost position toward `home_centre(w)` over `fade_time` (`0.2s`).
    - Same-screen (`C-07b`, `C-02`): player watches the light fly straight into the home glyph. Cross-room (`C-07` → `C-06`, `CL-1b` → `CL-1a`): player sees the trail streak off-screen in the direction of the word's home room.

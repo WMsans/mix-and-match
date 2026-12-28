@@ -1,5 +1,5 @@
-# Home Puzzle #1 can't be skipped with the long restart: running for the lift while holding it, and dropping UP beside it, sends
-# no word home. Timed so that the player stands on the lift when UP would come home.
+# There is no hidden long reset: holding restart across a run in C-07 only restarts the room once, so Home Puzzle #1 cannot be
+# skipped by dropping UP beside the lift. Timed so the player stands on the lift when UP would once have come home.
 start C-07 low
 put C-06/Up hands
 put C-04/Down CL-2b/Slot

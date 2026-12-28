@@ -1,4 +1,5 @@
-# UP thrown onto the landing out of reach. After leaving and coming back a restart leaves it there; held on, it goes home.
+# UP with JUMP IS 1 thrown up-left from below (now straight up) cannot land on CL-2a's y=84 landing:
+# it falls back down into the lower cave, so the landing stays unreachable that way.
 start CL-2a gate
 put C-06/Up hands
 put CL-1a/Up CL-2b/Slot   # where it makes no rule, so LIFT IS UP can only come from C-06
@@ -7,38 +8,9 @@ walk 300
 until ground
 keys left 54
 keys left+jump 10
-throw up-left
+throw up
 wait 120
-expect word C-06/Up 142 76 4
-shot thrown
-walk 354
-jump 326
-expect near 326 162
-walk 318
-leap 320 376
-expect near 376 134
-walk 500
-expect room C-05
-wait 30
-walk -20
-expect room CL-2a
-restart
-wait 20
-expect word C-06/Up 142 76 4
+expect word C-06/Up 175 256 12
 expect gone LIFT IS UP
-restart long
-until home C-06/Up
-wait 5
-expect slot C-06/Up C-06/Slot
-expect live LIFT IS UP
-restart
-wait 20
-expect home C-06/Up
-walk 500
-expect room C-05
-wait 30
-walk -20
-restart
-wait 20
 expect room CL-2a
-expect home C-06/Up
+expect deaths 0

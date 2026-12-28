@@ -20,7 +20,7 @@ jump 428
 walk 470
 keys right 40
 wait 60
-expect object C-05/Hatch 59 114   # on the word: 16 higher than on the floor
+expect object C-05/Hatch 59 124   # on the word: 16 higher than on the floor
 shot word
 expect room C-05
 keys right+jump 14

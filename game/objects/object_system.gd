@@ -187,6 +187,7 @@ func _tick() -> void:
 		elif not s.bolted and (s.kind == &"DOOR" or s.track != Vector2i.ZERO):  # a trackless lift has no travel
 			_slide(s, delta)
 	_run_crates()
+	_displace_blocking_words()
 	_run_springs(delta)
 	for b in _beacons:
 		if current_room == &"" or b.room == current_room:
@@ -294,6 +295,152 @@ func _fill(rect: Rect2i, matter: Array[StringName]) -> void:
 func _on_crate_hit(other: Object, _point: Vector2, _normal: Vector2, speed: float, c: Crate) -> void:
 	if other is Word and other.thrown and speed >= break_speed:
 		break_crate(c)
+
+
+## Displaces loose words blocking a pushed or gravity-settling crate in the current room, to the nearest
+## reachable free spot clear of crates, preferring up then away from the crate, never crossing walls or
+## grates and never homing them.
+func _displace_blocking_words() -> void:
+	for c: Crate in _crates.duplicate():
+		if not c.is_inside_tree():
+			continue
+		if room_rect.has_area() and not room_rect.has_point(Vector2i(c.global_position.floor())):
+			continue
+		var crate_rect := c.rect()
+		var dirs: Array[Vector2i] = []
+		var push := _push_dir(crate_rect)
+		if push != Vector2i.ZERO:
+			dirs.append(push)
+		if _rules.crate_direction != Vector2i.ZERO and not _crate_resting(crate_rect):
+			if not _rules.crate_direction in dirs:
+				dirs.append(_rules.crate_direction)
+		var crates: Array[Rect2i] = []
+		for other: Crate in _crates:
+			if other.is_inside_tree():
+				crates.append(other.rect())
+		for dir in dirs:
+			var band := _band(crate_rect, dir, 2)
+			var blocking: Array[Word] = []
+			for t in words.tiles():
+				if t is Word and _hits_band(t, band) and _loose_word(t):
+					blocking.append(t)
+			for w in blocking:
+				if w.is_inside_tree() and _hits_band(w, band) and _loose_word(w):
+					_displace_word(w, dir, crate_rect, crates)
+
+
+## True when `w` overlaps the forward/settling `band`.
+func _hits_band(w: Word, band: Rect2i) -> bool:
+	return Rect2(band).intersects(w.rect())
+
+
+## True when `t` is a loose Word, not carried, slotted, paused (mid-fade homing) or held in a fixed group.
+func _loose_word(t: Node2D) -> bool:
+	if not (t is Word):
+		return false
+	var w: Word = t
+	if w.carried or not w.is_inside_tree() or w.slot != null or w.paused:
+		return false
+	return not words.is_fixed_group(words.group_of(w))
+
+
+## The held walk direction that pushes `crate`, or ZERO when the player isn't walking into it.
+func _push_dir(crate: Rect2i) -> Vector2i:
+	if player == null or _floor == Vector2i.ZERO:
+		return Vector2i.ZERO
+	var axis := Vector2(1, 0) if _floor.x == 0 else Vector2(0, 1)
+	var held := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	var walk := signf(held.dot(axis))
+	if walk == 0.0:
+		return Vector2i.ZERO
+	var box := _box(player)
+	box.position += axis * walk
+	return Vector2i(axis * walk) if box.intersects(Rect2(crate)) else Vector2i.ZERO
+
+
+## `r` grown `width` cells out along every axis `d` points (a cardinal or diagonal band).
+static func _band(r: Rect2i, d: Vector2i, width := 2) -> Rect2i:
+	return r.grow_individual(width if d.x < 0 else 0, width if d.y < 0 else 0,
+		width if d.x > 0 else 0, width if d.y > 0 else 0)
+
+
+## Any solid cell (or static box) in `rect`.
+func _has_solid(rect: Rect2i) -> bool:
+	for y in range(rect.position.y, rect.end.y, QUERY_MAX):
+		for x in range(rect.position.x, rect.end.x, QUERY_MAX):
+			var size := Vector2i(mini(QUERY_MAX, rect.end.x - x), mini(QUERY_MAX, rect.end.y - y))
+			if world.probe_boxes([Vector2(x, y) + Vector2(size) / 2.0], [Vector2(size)], PixelWorld.RAY_SOLID)[0] != 0:
+				return true
+	return false
+
+
+## True when the crate is already resting on solid terrain along its crate direction.
+func _crate_resting(crate: Rect2i) -> bool:
+	if _rules.crate_direction == Vector2i.ZERO:
+		return true
+	return _has_solid(_band(crate, _rules.crate_direction, 1))
+
+
+## Moves `w` and its loose snapped group clear of `crate`, or unlinks `w` and moves it alone when the
+## group has no reachable room. Zeroes velocity; never homes.
+func _displace_word(w: Word, dir: Vector2i, crate: Rect2i, crates: Array[Rect2i]) -> void:
+	var group := words.group_of(w)
+	if words.is_fixed_group(group):
+		return
+	var down := Vector2.ZERO
+	if player != null and player.gravity_frame != Vector2.ZERO:
+		down = player.gravity_frame
+	elif _floor != Vector2i.ZERO:
+		down = Vector2(_floor)
+	var up := -down.normalized() if down != Vector2.ZERO else Vector2.ZERO
+	var away := w.global_position - Vector2(crate.get_center())
+	away = away.normalized() if away != Vector2.ZERO else Vector2(dir).normalized()
+	var spot := _group_spot(w, group, up, away, crates)
+	if not spot.is_finite() and group.size() > 1:
+		words.unlink_all(w)
+		group = {w: Vector2i.ZERO}
+		spot = _group_spot(w, group, up, away, crates)
+	if not spot.is_finite():
+		return
+	for t: Node2D in group:
+		var word: Word = t
+		word.teleport(spot + Vector2(group[t] * Word.SIZE))
+		word.linear_velocity = Vector2.ZERO
+
+
+## The nearest reachable free spot for `group` (anchored at `w`) clear of `crates`, preferring 24 cells up
+## then 24 away, then ring starts out to 64 cells from the word; `Vector2.INF` when none fits.
+func _group_spot(w: Word, group: Dictionary, up: Vector2, away: Vector2, crates: Array[Rect2i]) -> Vector2:
+	var offsets: Array[Vector2] = []
+	for t: Node2D in group:
+		offsets.append(Vector2(group[t] * Word.SIZE))
+	var current := w.global_position
+	var hands := Rect2(current - Vector2(4, 4), Vector2(8, 8))
+	var starts: Array[Vector2] = []
+	for d: Vector2 in [up, away]:
+		if d != Vector2.ZERO:
+			var p: Vector2 = current + d * 24.0
+			if not starts.any(func(s: Vector2) -> bool: return s.distance_to(p) < 0.5):
+				starts.append(p)
+	var dirs: Array[Vector2] = []
+	for d: Vector2 in [up, away]:
+		if d != Vector2.ZERO and not dirs.any(func(s: Vector2) -> bool: return s.distance_to(d) < 0.1):
+			dirs.append(d)
+	var base := up if up != Vector2.ZERO else away
+	if base != Vector2.ZERO:
+		for i in range(-3, 5):
+			if i == 0:
+				continue
+			var d: Vector2 = base.rotated(i * PI / 4.0)
+			if not dirs.any(func(s: Vector2) -> bool: return s.distance_to(d) < 0.1):
+				dirs.append(d)
+	for d: Vector2 in dirs:
+		starts.append(current + d * 32.0)
+	for start in starts:
+		var spot := words.free_spot(offsets, start, hands, crates)
+		if spot.is_finite() and spot.distance_to(current) > 0.5:
+			return spot
+	return Vector2.INF
 
 
 ## Walking into a crate that is moving slows the player to push_scale.

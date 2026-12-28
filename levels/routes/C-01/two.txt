@@ -78,8 +78,8 @@ walk 104
 walk 158
 grab 2
 walk 162
-walk 150
-throw left
+walk 136
+throw up
 wait 20
 expect live JUMP IS 2
 expect slot CL-1b/Two C-01/Slot

@@ -26,10 +26,10 @@ static func capture(world: PixelWorld, map: RoomMap, p_room: StringName, p_words
 	s.rect = map.rect(p_room)
 	s.cells = world.get_cells(s.rect)
 	for t in p_words.tiles():
-		if t is Word and not t.carried and t.is_inside_tree():
+		if t is Word and not t.carried and t.is_inside_tree() and s._inside(t.global_position):
 			if homing.is_homing(t):
 				s.words[t] = null
-			elif s._inside(t.global_position):
+			else:
 				s.words[t] = t.global_position
 				if t.flight > 0.0:
 					s.flying.append(t)
@@ -63,15 +63,14 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 		sl.gone = false
 	for e: Array in crates:
 		objects.put_crate(e[0], Vector2(e[1].position) + Vector2(e[1].size) / 2.0)
-	# Whatever is in hand is set down first, so every word below is loose in the world. Held words count
-	# as in the room wherever release puts them (at the edge, that can be the next room).
+	# Whatever is in hand is set down first, so every word below is loose in the world. Any word recorded
+	# in the room at entry, or carried in, comes back even if it left the room during the visit.
 	var held := player.carried
 	if not held.is_empty():
 		player.carried = []
 		p_words.release(held, player.position, Vector2.ZERO)
 	var here := func(w: Variant) -> bool:
-		return (is_instance_valid(w) and not homing.is_homing(w) and w.is_inside_tree()
-			and (w in held or _inside(w.global_position)))
+		return is_instance_valid(w) and not homing.is_homing(w) and w.is_inside_tree()
 	var homed: Array[Word] = []
 	for w in words:  # untyped: a freed key would error on a typed loop variable
 		if here.call(w):
@@ -100,14 +99,6 @@ func restore(world: PixelWorld, p_words: WordSystem, objects: ObjectSystem, play
 				put(p_words, w, p_words.free_spot([Vector2.ZERO], respawn - Vector2(0, 24)))
 				p_words.start_flight(w)
 	player.respawn(respawn)
-
-
-## From here on `w` was at home as the player entered, wherever it was before.
-func set_home(w: Word) -> void:
-	words[w] = null
-	flying.erase(w)
-	carried.erase(w)
-	layout.erase(w)
 
 
 ## The parts of `r` outside the room; a slider moves along one axis, so it can stick out at two ends.

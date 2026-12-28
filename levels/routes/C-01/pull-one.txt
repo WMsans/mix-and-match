@@ -11,9 +11,9 @@ jump
 expect near 160 148 5
 walk 440
 jump
-expect near 440 150 8
-walk 150
-throw left
+expect near 440 178 8
+walk 136
+throw up
 until live JUMP IS 1
 wait 10
 expect slot C-01/One C-01/Slot

@@ -1,0 +1,50 @@
+# Gate 2 (Top-open, x=420..427, y=124..149) is shut at DOOR IS DOWN after UP* is pulled out of C-07b's
+# crossing. Even carrying UP*, the player cannot climb on its top from the floor or from the y=106 ledge and
+# walk E past it into NE-01; the rock cheek E of its pocket stops both.
+start C-07b entry
+put C-02/Down CL-2b/Slot
+put C-04/Down C-07/Slot
+begin
+expect live DOOR IS UP
+expect live LIFT IS UP
+walk 196
+grab UP
+expect hands UP
+expect live DOOR IS DOWN
+until still C-07b/Gate1
+expect object C-07b/Gate1 224 150
+until still C-07b/Gate2
+expect object C-07b/Gate2 420 124
+never room NE-01
+never area NE-01 0 0 480 270
+# Cross open Gate 1 and swim/walk over the well to the east bank under the shut gate.
+walk 390
+until ground
+expect near 390 150 12
+# From the floor W of the shut gate, try jumping on to its top and walking E.
+walk 410
+keys jump+right 24
+wait 20
+keys right 40
+until ground
+walk right
+# Climb on to the y=106 ledge by the same route as solve.txt, then step/jump E off it towards the gate top.
+walk 414
+keys jump 16
+keys left 12
+until ground
+expect near 400 106 12
+keys right 40
+until ground
+keys right 20
+wait 20
+walk right
+# From the floor again, a running jump at the gate top.
+walk 400
+keys jump+right 24
+wait 20
+keys right 40
+until ground
+walk right
+expect room C-07b
+expect near 424 124 12

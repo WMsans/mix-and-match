@@ -11,6 +11,12 @@ extends PixelCharacter
 ## Slowing from above run_speed (a dash's carry) while still pushing that way.
 @export var run_reduce := 900.0
 @export var air_mult := 0.65
+@export_group("Zero G")
+## Gentle omnidirectional float-steering: the speed it steers toward, its acceleration, and the drag that
+## bleeds off perpendicular motion (and slow drifts with no direction held).
+@export var zero_g_speed := 60.0
+@export var zero_g_accel := 240.0
+@export var zero_g_drag := 120.0
 @export_group("Jump")
 ## With the world's body gravity (World in main.tscn) and the var-jump hold, a held jump rises about 53 cells
 ## and clears about 79 at run speed.
@@ -58,20 +64,14 @@ const NOUNS := {&"water": &"WATER", &"ice": &"ICE", &"sand": &"SAND", &"rock": &
 		MatterRules.ROCK_SEAL: &"ROCK", MatterRules.ICE_SEAL: &"ICE", MatterRules.WOOD_SEAL: &"WOOD"}
 @export_group("Carry and throw")
 @export var grab_reach := 20.0
-## Sideways throws leave along throw_side (Celeste's Theo throw, 22 degrees up) and fly like Theo (see
-## WordSystem.THROW_FLOAT): about 140 cells.
+## Thrown words fly like Theo (see WordSystem.THROW_FLOAT): about 140 cells.
 @export var throw_speed := 460.0
 ## A word underfoot faster than this is in flight, and nothing to stand on for good (see has_hold).
 @export var flying_speed := 10.0
 ## A body underfoot that the player rises from faster than this is no ground any more (see _has_footing).
 @export var leaving_speed := 60.0
-@export var throw_side := Vector2(1, -0.4)
-## A sideways throw pushes the player back this fast (Celeste's ThrowRecoil 80, scaled by 125/90).
-@export var throw_recoil := 111.0
 ## Picking up holds the player still this long while the piece swings overhead (Celeste's pickup).
 @export var lift_time := 0.16
-## Up-diagonal throws leave this far above horizontal (55 degrees: up and over a ledge, before the drag stops them).
-@export_range(0.0, 90.0, 0.1, "radians_as_degrees") var up_diagonal := deg_to_rad(55.0)
 @export_group("Dash and dig")
 ## A dash or dig: the player holds still dash_freeze (Celeste's 0.05 s freeze), then moves. A dash goes
 ## dash_len cells in dash_time (Celeste's DashSpeed 240 for DashTime .15, scaled by dash_scale: 52 cells), a
@@ -533,10 +533,24 @@ func _set_state(s: State) -> void:
 
 
 ## Walking along the walk axis: approach run_speed in the held direction (slower in the air), and bleed
-## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). Zero G has no
-## walking and no air control, so nothing slows a drift either.
+## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). In zero G the
+## direction keys steer gently in any direction without capping a wall jump or dash.
 func _run(v: Vector2, dir: float, delta: float) -> Vector2:
-	if gravity == Vector2i.ZERO or _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
+	if gravity == Vector2i.ZERO:
+		if _no_control > 0.0:
+			return v
+		var held := _held_dir()
+		if held == Vector2.ZERO:
+			if v.length() <= zero_g_speed:
+				return v.move_toward(Vector2.ZERO, zero_g_drag * delta)
+			return v
+		var d := held.normalized()
+		var along := v.dot(d)
+		if along < zero_g_speed:
+			along = move_toward(along, zero_g_speed, zero_g_accel * delta)
+		var perp := (v - d * v.dot(d)).move_toward(Vector2.ZERO, zero_g_drag * delta)
+		return d * along + perp
+	if _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
 		return v
 	var axis := _walk_axis()
 	var s := v.dot(axis)
@@ -1211,13 +1225,13 @@ func _grab_or_release() -> void:
 		return
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
-	var recoil := Vector2.ZERO
-	if aim.y == 0.0:
-		aim = Vector2(aim.x * throw_side.x, throw_side.y)
-		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
-			recoil = to_world(Vector2(aim.x, 0)) * throw_recoil
-	elif aim.y < 0.0 and aim.x != 0.0:
-		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
+	if aim.y == 0.0:  # neutral or sideways: set it down beside, never thrown
+		if held != Vector2.ZERO:
+			facing = int(signf(aim.x))
+		_set_down()
+		return
+	if aim.y < 0.0:  # up, up-left or up-right: straight away from the floor
+		aim = Vector2(0.0, -1.0)
 	# the word joins the world a tick later: with the player's rise till then it still leaves from over their head
 	var at := position + _carry_offset() + gravity_frame * minf(_fall_speed(), 0.0) * get_physics_process_delta_time()
 	# a word thrown down starts below the feet, not above the head (and
@@ -1226,8 +1240,7 @@ func _grab_or_release() -> void:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
 	# down, it goes beside the player or lies there: what is thrown at them would fly through them
-	if _release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0):
-		velocity -= recoil
+	_release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0)
 
 
 ## How far from the player's centre a word's centre sits flush against the hitbox along world axis `d`

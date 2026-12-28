@@ -14,9 +14,9 @@ walk 258
 until ground
 grab DOWN
 leap 208 164
-walk 138
-throw left
-until live DOOR IS DOWN
+walk 128
+throw up
+wait 30
 until still C-11/Gate
 expect object C-11/Gate 48 218
 walk 500

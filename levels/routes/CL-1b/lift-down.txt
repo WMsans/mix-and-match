@@ -55,7 +55,7 @@ jump 108
 expect near 108 106 8
 walk 112
 walk 110
-throw left
+throw down-left
 wait 30
 walk 206
 expect near 206 110 4
@@ -69,7 +69,7 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5

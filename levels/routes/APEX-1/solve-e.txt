@@ -55,18 +55,21 @@ keys left+grab 2
 wait 5
 throw up
 wait 30
+keys down 8
 grab UP
 wait 5
-throw up-left
+keys up 12
+keys left+up+grab 2
 wait 5
 wait 20
 wait 60
 wait 60
+grab LEFT
+wait 5
 keys jump+right 6
 keys right 24
 wait 30
-grab LEFT
-walk 264
+walk 260
 keys jump+left 11
 keys up+grab 2
 keys right 30
@@ -110,9 +113,11 @@ walk 182
 wait 10
 keys up+grab 2
 wait 5
-throw right
-wait 5
-wait 15
+walk 190
+throw down-right
+wait 40
+walk 181
+wait 10
 grab LEFT
 wait 5
 throw up

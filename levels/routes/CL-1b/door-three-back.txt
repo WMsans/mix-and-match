@@ -15,7 +15,7 @@ walk 116
 wait 5
 grab DOWN
 walk 60
-throw right
+setdown
 walk -20
 until room C-01
 walk 60
@@ -67,9 +67,18 @@ walk 112
 until ground
 walk 300
 until room C-16
-walk 232
-jump left
-jump left
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 10
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 30
 leap 186 232
 expect near 232 178 10
 jump 274
@@ -111,7 +120,7 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5

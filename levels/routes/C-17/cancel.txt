@@ -15,8 +15,8 @@ expect live JUMP IS UP
 walk 112
 expect room C-17
 grab DOWN
-walk 120
-throw right
+walk 124
+throw up
 until live JUMP IS DOWN
 expect live JUMP IS UP
 shot cancel

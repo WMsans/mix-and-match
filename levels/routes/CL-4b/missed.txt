@@ -16,11 +16,10 @@ begin
 walk 38
 grab 1
 walk 122
-throw right
+throw down-right
 wait 60
 keys right 40
 until ground
-walk left
 grab 1
 walk 72
 keys jump 12
@@ -46,11 +45,13 @@ keys right 78
 walk 262
 keys right 14
 wait 45
-throw right
+throw down-right
 until ground
 wait 100
 shot epit
-walk 366
+walk 344
+expect near 344 267 10
+expect word CL-4b/One 359 259 12
 grab 1
 walk 290
 walk 72

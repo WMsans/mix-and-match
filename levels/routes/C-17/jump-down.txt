@@ -14,8 +14,8 @@ never area C-16 0 0 190 270
 never area C-16 0 0 480 176
 walk 112
 grab DOWN
-walk 120
-throw right
+walk 124
+throw up
 until live JUMP IS DOWN
 walk left
 jump left

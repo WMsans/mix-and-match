@@ -1,38 +1,15 @@
-# The same with a restart after coming into CORE-2 from CORE-1: a push off the tooth in the W doorway
-# goes E under the sentence and through the corridor to CL-2b.
-# The stopper is in its bowl already: first-pull-* play the first pull, with it still in the corridor.
+# GRAVITY let go on CORE-2's W side: zero-G steering recovers it and returns it to the slot.
 start CORE-2 w
-set CORE-2/Stopper 516 216
+put CORE-2/Gravity 360 193
 begin
-walk 150
-wait 20
-keys right 34
-keys right+grab 3
+expect gone GRAVITY IS DOWN
+walk 344
+expect near 344 199 12
+grab GRAVITY
 expect hands GRAVITY
-expect gone GRAVITY IS DOWN
-until room CL-2b
-wait 100
-expect near 176 201 6
-throw left
-wait 60
-expect hands empty
-keys jump 3
-until room CORE-1
-wait 60
-keys jump 3
-until room CORE-2
-wait 30
-keys jump 3
-wait 90
-expect room CORE-2
-restart
-expect near 16 199 4
-expect gone GRAVITY IS DOWN
-keys jump 3
-until room CL-2b
-wait 100
-restart long
-until home CORE-2/Gravity
+walk 226
+expect near 226 199 12
+throw up
 until live GRAVITY IS DOWN
-expect room CL-2b
-until ground
+expect slot CORE-2/Gravity CORE-2/SlotW
+expect hands empty

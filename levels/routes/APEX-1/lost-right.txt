@@ -1,19 +1,17 @@
-# The sentence lies in the room, RIGHT: the long restart sends GRAVITY home and it pulls down again, and the player walks out
-# E to the foot of the NE doorway (rock until the NE is built).
-# Setup: GRAVITY and IS come from the Core, RIGHT from a region that isn't built; they lie as a column where they would land.
 start APEX-1 w
 add RIGHT C-09/Slot
 put CORE-2/Gravity 463 110
 put CL-2b/Is 463 126
 put APEX-1/Added1 463 142
 begin
-
 wait 60
 expect live GRAVITY IS RIGHT
-restart long
-until live GRAVITY IS DOWN
-until ground
-wait 60
-walk 420
-expect near 420 247 8
-expect deaths 0
+expect near 462 100 8
+keys right+grab 2
+wait 20
+expect hands GRAVITY
+expect gone GRAVITY IS RIGHT
+keys left 60
+wait 30
+expect near 403 100 30
+expect room APEX-1

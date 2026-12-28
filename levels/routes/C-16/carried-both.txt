@@ -30,8 +30,8 @@ until ground
 walk 389
 wait 5
 grab UP
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS UP
 walk 387
 keys jump+right 24
@@ -40,20 +40,26 @@ until ground
 expect near 400 114 14
 walk 366
 wait 30
-walk 340
-until ground
 walk left
-keys jump+left 14
-keys left 40
+expect room NW-15
+walk left
 until ground
-walk 215
+keys right 45
+walk 203
+walk 234
+walk 262
+keys right 12
 until ground
-walk 110
-keys jump+left 26
-wait 2
-until ground
-expect near 68 60 12
+walk 336
+expect near 336 200 10
+walk 112
+expect room C-17
+expect near 112 100 6
+jump 96
+jump 74
+expect near 74 60 6
 walk 42
 until ground
+expect near 80 148 60
 walk 466
 expect near 466 192 6

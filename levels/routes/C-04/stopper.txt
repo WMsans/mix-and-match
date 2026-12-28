@@ -8,7 +8,7 @@ keys jump 5
 grab DOWN
 until room C-05
 until still C-04/Piston
-throw left
+setdown
 keys right 100
 until still C-05/Stopper
 until ground

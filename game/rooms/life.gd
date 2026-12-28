@@ -1,16 +1,9 @@
 class_name Life
 extends Node
-## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room,
-## and holding it longer, standing still, sends the room's loose words home, and from anywhere those that gravity, the
-## jump or the lifts are missing.
+## Takes an entry snapshot each time the player enters a room; holding `reload` restarts the room.
 ## Lava, crushers and crushing doors kill: the player comes back at a safe entrance of the room.
 
-## After the restart these end the hold: nobody gets anywhere before the words go home.
-const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"look", &"jump", &"dash", &"grab"]
-
 @export var restart_hold := 0.5
-## Seconds to go on holding after the restart until the loose words go home.
-@export var home_hold := 1.0
 ## A room is arrived in once the player has stood, swum or climbed for `grip_time`, or been in it for `arrive_time`:
 ## before that the restart hold waits, or a jump that peeks over an edge could restart beyond it.
 @export var arrive_time := 1.5
@@ -32,8 +25,7 @@ var snapshot: RoomSnapshot
 ## Deaths since the game started (playtests count them).
 var deaths := 0
 
-var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player moved or left the room
-var _kept: Array[Word] = []  # what was in hand as the hold restarted the room
+var _hold := 0.0  # seconds `reload` has been held; INF once it restarted and the player left the room
 var _here := INF  # seconds since the crossing without arriving; INF once arrived, as after every respawn
 var _grip := 0.0  # seconds the player has stood, swum or climbed without a break
 var _touched := false  # whether they did at all since the crossing
@@ -176,44 +168,6 @@ func restart() -> void:
 		snapshot.restore(world, words, objects, player, homing)
 
 
-## Every loose word in the room goes home, and the room's entry state has them there: the rest of it stays.
-## What the player may need to get on goes home from any room and out of any sentence, unless it is in hand: while
-## gravity doesn't pull DOWN the words of the gravity sentence, with no number for `JUMP` those of its sentence (a `JUMP` that
-## has one but goes `DOWN` has all it can get), and while the lifts don't go up what holds them down or would raise them
-## at home. An `UP` that leaves a `JUMP` sentence takes a `DOWN` out of another along. Of all those, the ones the restart
-## put back into the hands go too: they were let go as the hold began, and a player who can't leave the room would never
-## be rid of them.
-func send_words_home() -> void:
-	var anywhere: Array[Word] = []
-	if player.gravity != Vector2i.DOWN:
-		anywhere = homing.home_sentence_words(&"GRAVITY")
-	if player.rules.button(&"JUMP").charges == 0:
-		anywhere.append_array(homing.home_sentence_words(&"JUMP"))
-	if ObjectRules.build(words.rules).lift_dir.y >= 0:
-		anywhere.append_array(homing.words_raising(&"LIFT"))
-	anywhere.append_array(homing.jump_downs_for(anywhere))
-	var piece := player.carried
-	if piece.any(func(w: Word) -> bool: return w in anywhere and w not in _kept):
-		player.carried = []
-		words.release(piece, player.position, Vector2.ZERO)
-		var rest := piece.filter(func(w: Word) -> bool: return w not in anywhere or w in _kept)
-		for w in piece:
-			if w not in rest:
-				homing.send_home(w)
-				snapshot.set_home(w)
-		if not rest.is_empty():
-			player.carried = words.grab(rest[0], true)
-			player.respawn(player.position + Vector2(0, 8))  # drawn in hand
-	var going: Array[Word] = []  # all picked before any goes: what hangs on one of `anywhere` in a slot isn't loose yet
-	for t in words.tiles():
-		if t is Word and t.is_inside_tree() and (not homing.is_at_home(t) if t in anywhere
-				else not homing.is_safe(t) and snapshot.rect.has_point(Vector2i(t.global_position.floor()))):
-			going.append(t)
-	for w in going:
-		homing.send_home(w)
-		snapshot.set_home(w)
-
-
 ## The entrance of `room` nearest `near` where the player's box would stand clear of terrain, lava and
 ## crushers; null when none.
 func respawn_point(room: StringName, near: Vector2) -> Variant:
@@ -289,15 +243,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if _here < INF:
 		return
-	if _hold >= restart_hold and MOVES.any(func(a: StringName) -> bool: return Input.is_action_pressed(a)):
-		_hold = INF
 	var before := _hold
 	_hold += delta
 	if before < restart_hold and _hold >= restart_hold:
-		_kept = player.carried.duplicate()
 		restart()
-	elif before < restart_hold + home_hold and _hold >= restart_hold + home_hold:
-		send_words_home()
 
 
 func _in_crusher() -> bool:

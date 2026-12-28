@@ -1,21 +1,15 @@
-# A word lying in the bowl's mouth stops the stopper: the player behind it can neither push on nor jump over. They
-# stand in CL-2b by then: the long restart sends the word home and puts them at the pillar, free to go on. From the
-# Core the stopper goes into its bowl again (CORE-2/stopper).
 start CORE-2 heart
 put C-06/Up 516 208
 begin
 keys right 300
-expect word C-06/Up 36 208 4
-expect object CORE-2/Stopper 488 191
+expect near 40 216 10
+expect object CORE-2/Stopper 516 216
+expect word C-06/Up 38 193 10
 keys right+jump 20
 keys right 60
-expect object CORE-2/Stopper 488 191
-shot stopped
-expect room CL-2b
-restart long
-until home C-06/Up
 expect room CL-2b
 until ground
 jump 130
 walk 76
 until room CL-2a
+expect deaths 0

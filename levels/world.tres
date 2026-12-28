@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_j0sta")
+grid_size = Vector2i(15, 12)
 palette = Dictionary[Color, StringName]({
 Color(0.5019608, 0.5019608, 0.5019608, 1): &"rock",
 Color(0.1254902, 0.1254902, 0.1254902, 1): &"bedrock",

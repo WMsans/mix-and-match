@@ -37,12 +37,12 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 wait 5
 grab 2
 walk 306
-throw left
+throw down-left
 walk 250
 wait 60
 until home CL-1b/Two

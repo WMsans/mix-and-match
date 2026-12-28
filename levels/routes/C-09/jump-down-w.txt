@@ -19,7 +19,7 @@ walk 74
 until ground
 grab DOWN
 walk 64
-throw right
+throw up
 wait 80
 expect hands empty
 expect gone JUMP IS DOWN

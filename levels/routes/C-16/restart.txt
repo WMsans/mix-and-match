@@ -17,8 +17,8 @@ until ground
 walk 389
 wait 5
 grab UP
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS UP
 walk 387
 keys jump+right 24
@@ -26,8 +26,8 @@ keys right 12
 until ground
 walk 341
 until ground
-restart long
-expect near 276 230 8
+restart
+expect near 108 200 8
 expect object C-16/Stopper 352 102
 expect gone JUMP IS UP
 expect home C-16/Up

@@ -18,4 +18,4 @@ keys right 45
 until ground
 expect room C-01
 expect deaths 0
-expect near 418 142 16
+expect near 422 162 10

@@ -279,6 +279,151 @@ func test_big_crate_pinned_stops_door() -> bool:
 		and _expect(door.rect.position.x >= 198, true, "door x %d" % door.rect.position.x))
 
 
+## A pushed crate moves a loose word in front of it up into open air, without homing it or leaving it in the way.
+func test_pushed_crate_displaces_blocking_word_in_open_air() -> bool:
+	_setup(Callable(), Vector2(80, FLOOR_Y - 8))
+	var c := _crate(100, FLOOR_Y - 16)
+	var w := Objects.add_word(words, &"ROCK", Vector2(120, FLOOR_Y - 16), &"A")
+	var homing := Homing.new()
+	homing.world = world
+	homing.words = words
+	tree.root.add_child(homing)
+	_rules([])
+	await Fixture.frames(tree, 10)
+	var x0 := c.global_position.x
+	var start := w.global_position
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 120)
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	var moved := c.global_position.x - x0
+	return (_expect(moved >= 24.0, true, "crate advanced %.1f" % moved)
+		and _expect(w.is_inside_tree() and not w.carried and w.slot == null and not w.paused, true, "word loose")
+		and _expect(homing.is_homing(w), false, "word not homing")
+		and _expect(w.global_position.distance_to(start) > 1.0, true, "word displaced")
+		and _expect(Rect2(0, 0, W, FLOOR_Y).has_point(w.global_position), true, "word stays in room")
+		and _expect(Rect2(c.rect()).intersects(w.rect()), false, "word clear of crate"))
+
+
+## A pushed crate drops into a recessed bowl containing a loose word, displacing it out and settling in.
+func test_pushed_crate_displaces_word_in_tight_bowl() -> bool:
+	var bowl := Rect2i(140, FLOOR_Y, 40, 16)
+	_setup(func(img: Image) -> void:
+		img.fill_rect(bowl, Color(0, 0, 0, 0)), Vector2(80, FLOOR_Y - 8))
+	var c := _crate(100, FLOOR_Y - 16)
+	var w := Objects.add_word(words, &"ROCK", Vector2(150, FLOOR_Y), &"A")
+	_rules([])
+	await Fixture.frames(tree, 10)
+	var start := w.global_position
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 80)
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	return (_expect(c.global_position.y > FLOOR_Y, true, "crate settled into bowl at y %.1f" % c.global_position.y)
+		and _expect(c.rect().end.y >= bowl.end.y - 1, true, "crate on bowl floor, bottom %d" % c.rect().end.y)
+		and _expect(w.is_inside_tree() and not w.carried, true, "word loose")
+		and _expect(w.global_position.distance_to(start) > 1.0, true, "word displaced")
+		and _expect(Rect2(bowl).intersects(w.rect()), false, "word out of bowl"))
+
+
+## A pushed crate moves a snapped loose pair intact when there is room above it.
+func test_pushed_crate_keeps_loose_group_intact_when_space_fits() -> bool:
+	_setup(Callable(), Vector2(80, FLOOR_Y - 8))
+	var c := _crate(100, FLOOR_Y - 16)
+	var a := Objects.add_word(words, &"JUMP", Vector2(120, FLOOR_Y - 16), &"A")
+	var b := Objects.add_word(words, &"IS", Vector2(136, FLOOR_Y - 16), &"A")
+	_rules([])
+	await Fixture.frames(tree, 20)
+	var linked: bool = a.links[Word.RIGHT] == b and b.links[Word.LEFT] == a
+	var ay := a.global_position.y
+	var by := b.global_position.y
+	var dx := b.global_position.x - a.global_position.x
+	var rise_a := 0.0
+	var rise_b := 0.0
+	Input.action_press(&"move_right")
+	for i in 60:
+		await tree.physics_frame
+		rise_a = maxf(rise_a, ay - a.global_position.y)
+		rise_b = maxf(rise_b, by - b.global_position.y)
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	return (_expect(linked, true, "pair snapped before push")
+		and _expect(a.links[Word.RIGHT] == b and b.links[Word.LEFT] == a, true, "pair links kept")
+		and _expect(a.links[Word.RIGHT] == b and not words.is_fixed_group(words.group_of(a)), true, "loose pair")
+		and _expect(minf(rise_a, rise_b) >= 8.0, true, "pair rose together %.1f/%.1f" % [rise_a, rise_b])
+		and _expect(absf((b.global_position.x - a.global_position.x) - dx) < 1.0, true, "pair spacing kept"))
+
+
+## With open air above, a pushed crate displaces a word beside a thin grate, staying crate-side.
+func test_crate_displacement_in_open_air_stays_crate_side() -> bool:
+	_setup(Callable(), Vector2(100, FLOOR_Y - 8))
+	var c := _crate(120, FLOOR_Y - 16)
+	var w := Objects.add_word(words, &"ROCK", Vector2(140, FLOOR_Y - 16), &"A")
+	var grate := Rect2i(158, 0, 4, FLOOR_Y)
+	Objects.add_grate(objects, grate, false, &"A")
+	_rules([])
+	await Fixture.frames(tree, 10)
+	var start := w.global_position
+	var crossed := false
+	var moved := false
+	Input.action_press(&"move_right")
+	for i in 60:
+		await tree.physics_frame
+		crossed = crossed or w.global_position.x >= grate.position.x or w.rect().end.x > grate.position.x + 0.01
+		moved = moved or w.global_position.distance_to(start) > 1.0
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	crossed = crossed or w.global_position.x >= grate.position.x or w.rect().end.x > grate.position.x + 0.01
+	return (_expect(crossed, false, "word crossed grate x %.1f (grate at %d)" % [w.global_position.x, grate.position.x])
+		and _expect(moved, true, "word displaced")
+		and _expect(w.global_position.x < grate.position.x, true, "word stays crate-side x %.1f" % w.global_position.x)
+		and _expect(w.is_inside_tree() and not w.carried, true, "word loose"))
+
+
+## A ceiling blocks upward spots, so a pushed crate can only displace a word to a reachable crate-side spot,
+## never across a thin grate (Review Focus #4).
+func test_crate_displacement_never_crosses_grate() -> bool:
+	_setup(func(img: Image) -> void:
+		img.fill_rect(Rect2i(0, 0, W, FLOOR_Y - 32), Fixture.ROCK), Vector2(100, FLOOR_Y - 8))
+	var c := _crate(120, FLOOR_Y - 16)
+	var w := Objects.add_word(words, &"ROCK", Vector2(140, FLOOR_Y - 16), &"A")
+	var grate := Rect2i(158, 0, 4, FLOOR_Y)
+	Objects.add_grate(objects, grate, false, &"A")
+	_rules([])
+	await Fixture.frames(tree, 10)
+	var start := w.global_position
+	var crossed := false
+	var moved := false
+	Input.action_press(&"move_right")
+	for i in 60:
+		await tree.physics_frame
+		crossed = crossed or w.global_position.x >= grate.position.x or w.rect().end.x > grate.position.x + 0.01
+		moved = moved or w.global_position.distance_to(start) > 1.0
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	crossed = crossed or w.global_position.x >= grate.position.x or w.rect().end.x > grate.position.x + 0.01
+	return (_expect(crossed, false, "word crossed grate x %.1f (grate at %d)" % [w.global_position.x, grate.position.x])
+		and _expect(moved, true, "word displaced")
+		and _expect(w.global_position.x < grate.position.x, true, "word stays crate-side x %.1f" % w.global_position.x)
+		and _expect(w.is_inside_tree() and not w.carried, true, "word loose"))
+
+
+## A homing word mid-fade is paused, so crate displacement must leave it alone.
+func test_crate_displacement_leaves_paused_word_alone() -> bool:
+	_setup(Callable(), Vector2(100, FLOOR_Y - 8))
+	var c := _crate(120, FLOOR_Y - 16)
+	var w := Objects.add_word(words, &"ROCK", Vector2(140, FLOOR_Y - 16), &"A")
+	_rules([])
+	await Fixture.frames(tree, 10)
+	w.paused = true
+	var start := w.global_position
+	Input.action_press(&"move_right")
+	await Fixture.frames(tree, 60)
+	Input.action_release(&"move_right")
+	await Fixture.frames(tree, 10)
+	return _expect(w.global_position.distance_to(start) < 0.5, true, "paused word stayed at %s" % w.global_position)
+
+
 ## A door pushes a crate along, and the crate pushes the word beyond it.
 func test_door_pushes_crate_and_word() -> bool:
 	_setup()

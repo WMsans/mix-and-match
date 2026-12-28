@@ -1,0 +1,83 @@
+start C-08 floor
+set C-07/Lift 56 144
+begin
+walk 210
+leap 206 160
+walk 96
+keys left 20
+wait 20
+keys left 2
+wait 60
+expect object C-08/Stopper 44 186
+expect near 72 142 12
+walk 56
+until ground
+expect near 56 186 10
+walk 28
+wait 5
+until ground
+expect near 28 202 10
+walk 38
+wait 5
+until ground
+expect near 38 245 10
+walk 20
+wait 5
+until ground
+expect room C-07
+expect near 20 18 10
+walk 38
+wait 5
+until ground
+expect near 38 61 10
+walk 20
+wait 5
+until ground
+expect near 20 104 10
+walk 38
+wait 5
+until ground
+expect near 38 147 10
+walk 16
+wait 5
+until ground
+expect near 16 188 10
+walk 20
+keys jump 10
+keys jump+right 12
+until ground
+expect near 35 147 10
+walk 37
+keys jump 12
+keys jump+left 12
+until ground
+expect near 22 104 10
+walk 20
+keys jump 12
+keys jump+right 12
+until ground
+expect near 35 61 10
+walk 37
+keys jump 12
+keys jump+left 12
+until ground
+expect near 22 18 10
+walk 20
+keys jump 12
+keys jump+right 12
+until ground
+expect room C-08
+expect near 35 245 10
+walk 35
+keys jump 14
+keys jump+left 12
+until ground
+expect near 28 202 10
+keys jump+right 14
+until ground
+expect near 50 186 12
+walk 60
+keys jump 14
+keys jump+right 12
+until ground
+expect near 84 142 16

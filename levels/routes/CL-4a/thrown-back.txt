@@ -1,4 +1,5 @@
-# Gate: a word thrown back or up on the run doesn't throw the player over the first gap (64) with COYOTE 1.
+# Gate: a word set down (or thrown straight up) on the run doesn't carry the player over the first gap (69) with COYOTE 1.
+# Sideways throw-recoil is gone: release is a zero-recoil setdown, or a straight-up throw.
 start CL-4a w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
@@ -18,7 +19,7 @@ never area CL-4a 142 0 338 84
 never room CL-4b
 walk 54
 keys right 8
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -27,7 +28,7 @@ restart
 expect hands SAND
 walk 54
 keys right 10
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -36,7 +37,7 @@ restart
 expect hands SAND
 walk 54
 keys right 12
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -45,7 +46,7 @@ restart
 expect hands SAND
 walk 54
 keys right 8
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty
@@ -54,7 +55,7 @@ restart
 expect hands SAND
 walk 54
 keys right 10
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty
@@ -63,7 +64,7 @@ restart
 expect hands SAND
 walk 54
 keys right 12
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty

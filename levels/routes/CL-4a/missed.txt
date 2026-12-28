@@ -24,7 +24,7 @@ until ground
 walk 146
 keys left 14
 wait 30
-throw left
+throw down-left
 until ground
 wait 100
 shot pit1
@@ -56,11 +56,11 @@ until ground
 walk 264
 keys right 14
 wait 45
-throw right
+throw down
 until ground
 wait 100
 shot pit2
-walk 366
+walk 296
 grab 1
 walk 208
 keys jump 12

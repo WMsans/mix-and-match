@@ -193,3 +193,66 @@ func test_freed_mid_fade_leaves_others_homing() -> bool:
 	gone.free()
 	await Fixture.frames(tree, 30)
 	return _home(other) and not other.paused and other.modulate.a == 1.0 and not homing.is_homing(other)
+
+
+func test_buildup_shimmer_progress_and_reset() -> bool:
+	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 56))
+	var w := _word(&"UP", Vector2(130, FLOOR_Y - 16))
+	await Fixture.frames(tree, 60)
+	var drowning: bool = homing.drown_progress(w) > 0.4 and w.modulate != Color.WHITE
+	w.teleport(Vector2(40, FLOOR_Y - 16))
+	w.linear_velocity = Vector2.ZERO
+	await Fixture.frames(tree, 1)
+	return drowning and homing.drown_progress(w) == 0.0 and w.modulate == Color.WHITE
+
+
+func test_send_home_spawns_trail_and_arrival_flash() -> bool:
+	_setup()
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
+	await Fixture.frames(tree, 10)
+	homing.send_home(w)
+	var trailing: bool = homing.active_trails() == 1
+	await Fixture.frames(tree, 14)
+	var flashing: bool = homing.active_flashes() >= 1 and _home(w)
+	await Fixture.frames(tree, 40)
+	return trailing and flashing and homing.active_trails() == 0 and homing.active_flashes() == 0 \
+		and w.modulate == Color.WHITE
+
+
+func test_grabbed_mid_fade_clears_vfx() -> bool:
+	_setup(func(img: Image) -> void: _pool(img, Fixture.WATER, 56))
+	var drowning := _word(&"UP", Vector2(130, FLOOR_Y - 16))
+	await Fixture.frames(tree, 60)
+	var shimmering: bool = homing.drown_progress(drowning) > 0.0 and drowning.modulate != Color.WHITE
+	words.grab(drowning, false)
+	await Fixture.frames(tree, 1)
+	var cleared_drown: bool = homing.active_trails() == 0 and drowning.modulate == Color.WHITE
+	var w := _word(&"IS", Vector2(250, FLOOR_Y - 16))
+	await Fixture.frames(tree, 2)
+	homing.send_home(w)
+	await Fixture.frames(tree, 3)
+	var trail: bool = homing.active_trails() == 1
+	words.grab(w, false)
+	await Fixture.frames(tree, 1)
+	var cleared: bool = homing.active_trails() == 0 and w.modulate == Color.WHITE
+	await Fixture.frames(tree, 30)
+	return shimmering and cleared_drown and trail and cleared and homing.active_flashes() == 0
+
+
+## VFX calls made before `_ready` are guarded and do not error.
+func test_vfx_calls_before_ready_are_safe() -> bool:
+	_setup()
+	var w := _word(&"UP", Vector2(250, FLOOR_Y - 16))
+	await Fixture.frames(tree, 10)
+	var bare := Homing.new()
+	bare.world = world
+	bare.words = words
+	bare.send_home(w)
+	var homing_before := bare._fades.has(w)
+	w.carried = true
+	bare._step_fades(0.1)
+	var cleared := not bare._fades.has(w)
+	w.carried = false
+	bare.place(w)
+	bare.free()
+	return homing_before and cleared and not w.paused and w.global_position.distance_to(HOME_CENTRE) < 3.0

@@ -1,5 +1,6 @@
 # From C-08 down over the ledges and the bridge, up the step W of the sentence, to C-10, and all the way back up.
-start C-08 gallery
+start C-08 floor
+set C-08/Stopper 44 186
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
 set C-04/Piston 214 -4
@@ -8,9 +9,16 @@ set C-02/Gate 452 116
 set C-05/Gate 28 106
 set C-11/Gate 48 190
 begin
-walk -20
+walk 210
+leap 206 160
+walk 70
+keys left 12
+until ground
+expect near 56 186 10
+keys jump+left 30
+until ground
 expect room C-09
-expect near 460 142
+expect near 468 142
 walk 306
 until ground
 expect near 306 180

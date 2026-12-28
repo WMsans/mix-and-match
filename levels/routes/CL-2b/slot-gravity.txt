@@ -1,20 +1,23 @@
-# GRAVITY thrown up into LIFT _ LIFT, where it says nothing. The player starts under the slot with it in hand, so the
-# restart hands it back, as it was carried in; held on, it goes home. CORE-2/slot-gravity takes it out of the slot itself.
+# GRAVITY resting in CL-2b's slot: zero-G steering reaches it, carries it through the corridor,
+# and snaps it back into CORE-2's SlotW, restoring GRAVITY IS DOWN.
 start CL-2b floor
-put CORE-2/Gravity hands
+set CORE-2/Stopper 516 216
+put CORE-2/Gravity CL-2b/Slot
 begin
 expect gone GRAVITY IS DOWN
+keys up 40
+grab GRAVITY
+expect hands GRAVITY
+keys down 20
+keys left 40
+keys up 40
+keys left 160
+keys down 14
+keys left 100
+expect room CORE-2
+walk 224
+expect near 224 200 6
 throw up
-wait 90
-expect slot CORE-2/Gravity CL-2b/Slot
-expect hands empty
-shot in-slot
-restart long
 until live GRAVITY IS DOWN
 expect slot CORE-2/Gravity CORE-2/SlotW
-until ground
-expect room CL-2b
-expect near 206 228 14
-walk 288
-grab IS
-expect hands IS
+expect hands empty

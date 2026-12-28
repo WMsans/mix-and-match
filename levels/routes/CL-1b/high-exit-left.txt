@@ -37,7 +37,7 @@ walk 303
 until ground
 expect near 303 196 10
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5

@@ -2,8 +2,8 @@
 start C-03 w
 put C-01/One hands
 begin
-walk 92
-throw left
+walk 76
+throw up
 wait 60
 expect slot C-01/One C-03/Slot
 # The table lists the two as two sentences of 1, which add; the slot check above is what tells them apart from the standing one.

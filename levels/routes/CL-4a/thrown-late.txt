@@ -1,5 +1,5 @@
-# Gate: the first gap (69) with COYOTE 1 and JUMP IS 1: a word thrown back or up on the run at the lip, with a jump at the end of the
-# air-walk, and without one.
+# Gate: the first gap (69) with COYOTE 1 and JUMP IS 1: a word set down or thrown straight up on the run at the lip, with a jump
+# at the end of the air-walk, and without one. Sideways throw-recoil is gone; setdown and straight-up throws have zero recoil.
 start CL-4a w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
@@ -17,7 +17,7 @@ never area CL-4a 142 0 338 84
 never room CL-4b
 walk 40
 keys right 18
-keys left+grab 1
+setdown
 keys right 10
 keys right+jump 16
 keys right 60
@@ -28,7 +28,7 @@ restart
 expect hands SAND
 walk 40
 keys right 22
-keys left+grab 1
+setdown
 keys right 6
 keys right+jump 16
 keys right 60
@@ -39,7 +39,7 @@ restart
 expect hands SAND
 walk 40
 keys right 27
-keys left+grab 1
+setdown
 keys right+jump 16
 keys right 60
 until ground
@@ -49,7 +49,7 @@ restart
 expect hands SAND
 walk 40
 keys right 25
-keys up+grab 1
+throw up
 keys right 3
 keys right+jump 16
 keys right 60
@@ -60,7 +60,7 @@ restart
 expect hands SAND
 walk 40
 keys right 20
-keys left+up+grab 1
+throw up
 keys right 9
 keys right+jump 16
 keys right 60
@@ -71,7 +71,7 @@ restart
 expect hands SAND
 walk 40
 keys right 19
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -80,7 +80,7 @@ restart
 expect hands SAND
 walk 40
 keys right 11
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -89,7 +89,7 @@ restart
 expect hands SAND
 walk 40
 keys right 16
-keys right+up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty

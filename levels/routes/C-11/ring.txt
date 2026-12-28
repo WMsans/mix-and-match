@@ -47,8 +47,8 @@ until ground
 walk 389
 wait 5
 grab UP
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS UP
 walk 387
 keys jump 20
@@ -59,7 +59,7 @@ walk 366
 wait 30
 walk 340
 until ground
-walk left
+walk 194
 keys jump+left 14
 keys left 40
 until ground
@@ -68,9 +68,18 @@ until ground
 walk 336
 grab UP
 expect gone JUMP IS UP
-walk 232
-jump left
-jump left
+walk 266
+keys jump 16
+keys jump+left 16
+until ground
+expect near 247 204 8
+walk 234
+walk 203
+expect near 203 235 10
+keys jump+left 14
+keys left 40
+until ground
+expect near 105 200 24
 leap 186 232
 expect near 232 178 10
 jump 274
@@ -81,12 +90,12 @@ walk 460
 walk 460
 walk 500
 until room CL-1a
-walk 60
-throw left
+keys left+grab 2
 wait 30
+walk 60
 walk 130
 until ground
-walk 172
+walk 174
 wait 2
 grab UP
 shot crossing
@@ -131,7 +140,7 @@ until ground
 expect near 303 196 10
 shot pit
 walk 306
-throw left
+throw down-left
 walk 355
 expect hands empty
 wait 5
@@ -217,8 +226,8 @@ walk 104
 walk 158
 grab 2
 walk 162
-walk 150
-throw left
+walk 136
+throw up
 wait 20
 expect live JUMP IS 2
 expect slot CL-1b/Two C-01/Slot

@@ -13,8 +13,8 @@ begin
 never area C-16 0 0 190 270
 never area C-16 0 0 480 170
 never area C-17 0 0 82 270
-walk 344
-throw left
+walk 336
+throw up
 until live JUMP IS DOWN
 walk right
 jump right

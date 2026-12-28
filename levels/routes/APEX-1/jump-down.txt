@@ -9,7 +9,7 @@ expect live JUMP IS DOWN
 wait 60
 walk 420
 expect near 420 247 8
-throw right
+setdown
 walk 136
 grab DOWN
 wait 5

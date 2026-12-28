@@ -84,8 +84,8 @@ func _expect(actual: Variant, expected: Variant, what: String) -> bool:
 	return false
 
 
-## The fastest the player goes sideways and up in the second and a half after letting go: no more than the recoil and two
-## ticks of the aim's own key, and up not at all.
+## The fastest the player goes sideways and up in the second and a half after letting go: no more than two ticks
+## of the aim's own key, and up not at all (in zero G the two ticks steer gently instead).
 func _still(place: String, floating: bool, above: int, count: int, step := Vector2(16, 0), ducked := false) -> bool:
 	var ok := true
 	for aim: Array in AIMS:
@@ -99,10 +99,15 @@ func _still(place: String, floating: bool, above: int, count: int, step := Vecto
 		for i in 90:
 			most = most.max(Vector2(absf(_player.velocity.x), -_player.velocity.y))
 			await Fixture.frames(tree, 1)
-		var limit := 1.0 if floating else _player.throw_recoil + 40.0
+		var limit := 1.0
+		if floating:
+			limit += 2.0 * _player.zero_g_accel / 60.0
+		else:
+			limit = (_player.run_speed if ducked else 2.0 * _player.run_accel / 60.0) + 0.5
+		var up_limit := limit if floating else 1.0
 		var what := "%s, %s, %d above, %d words, ducked %s, %s" % [place, "weightless" if floating else "heavy", above, count, ducked, aim]
 		ok = _expect(most.x <= limit, true, "%s: %.0f sideways" % [what, most.x]) and ok
-		ok = _expect(most.y <= 1.0, true, "%s: %.0f up" % [what, most.y]) and ok
+		ok = _expect(most.y <= up_limit, true, "%s: %.0f up" % [what, most.y]) and ok
 		if floating:
 			ok = _expect(_player.position.distance_to(from) < 1.0, true, "%s: moved %s" % [what, _player.position - from]) and ok
 		_clear()
@@ -144,7 +149,7 @@ func test_weightless() -> bool:
 	return ok
 
 
-## On the run in a low tunnel, thrown back: no faster than the run and the recoil.
+## On the run in a low tunnel, thrown back: no faster than the run.
 func test_running_under_a_low_roof() -> bool:
 	var ok := true
 	for aim: Array in AIMS:
@@ -157,7 +162,7 @@ func test_running_under_a_low_roof() -> bool:
 		for i in 40:
 			most = maxf(most, absf(_player.velocity.x))
 			await Fixture.frames(tree, 1)
-		ok = _expect(most <= 125.0 + _player.throw_recoil, true, "%.0f, thrown %s" % [most, aim]) and ok
+		ok = _expect(most <= _player.run_speed + 0.5, true, "%.0f, thrown %s" % [most, aim]) and ok
 		_clear()
 	return ok
 
@@ -198,11 +203,13 @@ func test_a_word_inside_carries_nobody() -> bool:
 ## Only the thrower passes through it: it pushes another word as ever, and can be taken in hand again in flight.
 func test_others_are_hit() -> bool:
 	await _setup("open")
-	var other := Objects.add_word(_words, &"ICE", Vector2(X + 30, FLOOR_Y - 44), &"A")
+	var other := Objects.add_word(_words, &"ICE", Vector2(X - 8, FLOOR_Y - 80), &"A")
 	other.gravity_direction = Vector2.ZERO
-	await _let_go([&"move_right"])
+	await Fixture.frames(tree, 2)
+	var y0 := other.global_position.y
+	await _let_go([&"move_up"])
 	await Fixture.frames(tree, 20)
-	var ok := _expect(other.global_position.x > X + 40.0, true, "the other word moved, to %.1f" % other.global_position.x)
+	var ok := _expect(other.global_position.y < y0 - 5.0, true, "the other word moved, to %.1f" % other.global_position.y)
 	_player.carried = _words.grab(_piece[0], false)
 	ok = _expect(_piece[0].unhindered, null, "the joint in hand") and ok
 	_clear()

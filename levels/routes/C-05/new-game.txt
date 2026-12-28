@@ -1,8 +1,13 @@
 # A new game, played from the start to the C-05 landing: C-01, C-02 (pull DOWN), C-03, C-04 (ride up).
 start C-01 start
 begin
-walk 486
-until room C-02
+walk 440
+expect near 440 178 8
+jump 466
+until ground
+expect near 466 150 8
+walk 500
+expect room C-02
 walk 120
 grab DOWN
 until still C-02/Gate
@@ -10,7 +15,7 @@ walk 150
 leap 152 236
 walk 384
 leap 386 450
-throw left
+setdown
 walk 494
 expect room C-03
 walk 494

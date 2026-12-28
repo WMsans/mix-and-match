@@ -3,6 +3,11 @@ extends Node
 ## Lost words go home: a loose word that sits in lava, deep liquid or buried, or leaves the world,
 ## fades out, reappears at its home and fades in. Words at home, in a slot or anchored are never lost.
 
+const HomingVfxScript := preload("res://game/homing_vfx.gd")
+const SHIMMER_LOW_HZ := 3.0
+const SHIMMER_HIGH_HZ := 10.0
+const SHIMMER_COLOR := Color(1.0, 0.88, 0.45)
+
 @export var lost_after := 2.0
 ## Liquid cells above a word that drown it.
 @export var drown_depth := 32
@@ -23,11 +28,15 @@ var room_rect := Rect2i()
 
 var _fades := {}  # Word -> seconds since send_home
 var _lost := {}  # Word -> seconds it has been drowned or buried
+var _shimmer := {}  # Word -> shimmer phase
+var _vfx
 var _class := {}  # material name -> PixelMaterial.CLASS_*
 var _held := {}  # liquid material name -> true while a rule holds it SOLID
 
 
 func _ready() -> void:
+	_vfx = HomingVfxScript.new()
+	add_child(_vfx)
 	for m: PixelMaterial in world.material_set.materials:
 		_class[m.get_material_name()] = m.material_class
 	words.rules_changed.connect(_on_rules)
@@ -46,6 +55,19 @@ static func home_centre(word: Word) -> Vector2:
 	return Vector2(word.home_pos) + Vector2(Word.SIZE) / 2
 
 
+## Zero to one as a word sits lost, reaching one when it homes.
+func drown_progress(word: Word) -> float:
+	return clampf(float(_lost.get(word, 0.0)) / lost_after, 0.0, 1.0)
+
+
+func active_trails() -> int:
+	return _vfx.trail_count() if _vfx else 0
+
+
+func active_flashes() -> int:
+	return _vfx.flash_count() if _vfx else 0
+
+
 ## True from `send_home` until the word is placed at home and unpaused.
 func is_homing(word: Word) -> bool:
 	return _fades.get(word, 2.0 * fade_time) < fade_time
@@ -60,84 +82,6 @@ func is_at_home(word: Word) -> bool:
 	return word.global_position.distance_to(home_centre(word)) <= home_radius
 
 
-## Every sentence there would be if every word were at home; their tiles are indices in `words.tiles()`.
-func _home_sentences() -> Array[Sentence]:
-	var tiles := words.tiles()
-	var at := {}  # centre -> index
-	var texts: Array[StringName] = []
-	for i in tiles.size():
-		at[Vector2i(home_centre(tiles[i]) if tiles[i] is Word else tiles[i].global_position)] = i
-		texts.append(tiles[i].text)
-	var right := PackedInt32Array()
-	var down := PackedInt32Array()
-	right.resize(tiles.size())
-	right.fill(-1)
-	down.resize(tiles.size())
-	down.fill(-1)
-	for centre: Vector2i in at:
-		right[at[centre]] = at.get(centre + Vector2i(Word.SIZE.x, 0), -1)
-		down[at[centre]] = at.get(centre + Vector2i(0, Word.SIZE.y), -1)
-	return RuleParser.parse(texts, right, down)
-
-
-func _slot_waits_for(word: Word) -> bool:
-	return words.slots().any(func(s: WordSlot) -> bool: return Vector2i(s.global_position) == Vector2i(home_centre(word)))
-
-
-## The words whose home is a slot of a live sentence about `subject`, read as if every word were at home.
-func home_sentence_words(subject: StringName) -> Array[Word]:
-	var tiles := words.tiles()
-	var out: Array[Word] = []
-	for s in _home_sentences():
-		if s.live and s.subject == subject:
-			for i in s.tiles:
-				if tiles[i] is Word and _slot_waits_for(tiles[i]) and tiles[i] not in out:
-					out.append(tiles[i])
-	return out
-
-
-## The words to send home when `subject` should go up, of those that aren't there: each that raises it at home, even one that raises
-## it as much where it is (the player may need it at home), and each that holds it down where it is, even one that weighs more at home.
-func words_raising(subject: StringName) -> Array[Word]:
-	var tiles := words.tiles()
-	var now := _pull(words.rules.active, subject)
-	var home := _pull(RuleTable.build(_home_sentences()).active, subject)
-	var out: Array[Word] = []
-	for i in tiles.size():
-		if tiles[i] is Word and not is_at_home(tiles[i]) and (now.get(i, 0) < 0 or home.get(i, 0) > 0):
-			out.append(tiles[i])
-	return out
-
-
-## Tile index -> the `UP`s less the `DOWN`s it gives `subject` in `sentences`.
-static func _pull(sentences: Array[Sentence], subject: StringName) -> Dictionary:
-	var out := {}
-	for s in sentences:
-		if s.subject == subject and not s.negated and RuleTable.DIRS.has(s.value):
-			for i in s.tiles:
-				out[i] = out.get(i, 0) - int(RuleTable.DIRS[s.value].y)
-	return out
-
-
-## Loose `DOWN`s out of `JUMP`'s sentences, one for each `UP` that `going` takes out of them: they cancelled, and the `DOWN`
-## alone would leave the player without a jump. First those whose home is no slot: no other sentence changes with them.
-func jump_downs_for(going: Array[Word]) -> Array[Word]:
-	var tiles := words.tiles()
-	var downs: Array[Word] = []
-	var owed := 0
-	for s in words.rules.active:
-		if s.subject != &"JUMP" or s.negated or s.value not in [&"UP", &"DOWN"]:
-			continue
-		var goes := Array(s.tiles).any(func(i: int) -> bool: return tiles[i] is Word and tiles[i] in going and not is_at_home(tiles[i]))
-		if goes:
-			owed += 1 if s.value == &"UP" else -1
-		elif s.value == &"DOWN" and tiles[s.tiles[-1]] is Word:
-			downs.append(tiles[s.tiles[-1]])
-	var free := downs.filter(func(w: Word) -> bool: return not _slot_waits_for(w))
-	free.append_array(downs.filter(_slot_waits_for))
-	return free.slice(0, maxi(owed, 0))
-
-
 ## The word must be in the tree.
 func send_home(word: Word) -> void:
 	if is_homing(word):
@@ -146,6 +90,9 @@ func send_home(word: Word) -> void:
 	word.paused = true
 	_fades[word] = 0.0
 	_lost.erase(word)
+	_stop_shimmer(word)
+	if _vfx:
+		_vfx.add_trail(word, word.global_position, home_centre(word), fade_time)
 
 
 func _physics_process(delta: float) -> void:
@@ -163,6 +110,35 @@ func _physics_process(delta: float) -> void:
 			_lost.erase(w)
 		elif _is_lost(w, delta):
 			send_home(w)
+		elif _lost.has(w):
+			_pulse_shimmer(w, delta)
+		if not _lost.has(w):
+			_stop_shimmer(w)
+	_prune_shimmer()
+
+
+func _pulse_shimmer(w: Word, delta: float) -> void:
+	var progress := drown_progress(w)
+	var freq := lerpf(SHIMMER_LOW_HZ, SHIMMER_HIGH_HZ, progress)
+	var phase: float = float(_shimmer.get(w, 0.0)) + TAU * freq * delta
+	_shimmer[w] = phase
+	var amount := 0.65 + 0.35 * sin(phase)
+	var tint := Color.WHITE.lerp(SHIMMER_COLOR, amount)
+	tint.a = w.modulate.a
+	w.modulate = tint
+
+
+func _stop_shimmer(w: Word) -> void:
+	if _shimmer.erase(w):
+		w.modulate = Color.WHITE
+
+
+func _prune_shimmer() -> void:
+	for k in _shimmer.keys():
+		if not is_instance_valid(k):
+			_shimmer.erase(k)
+		elif not _lost.has(k):
+			_stop_shimmer(k)
 
 
 func _in_room(w: Word) -> bool:
@@ -172,12 +148,16 @@ func _in_room(w: Word) -> bool:
 func _step_fades(delta: float) -> void:
 	for k in _fades.keys():  # untyped: a freed key would error on a typed loop variable
 		if not is_instance_valid(k):
+			if _vfx:
+				_vfx.cancel_trail(k)
 			_fades.erase(k)
 			continue
 		var w: Word = k
 		if w.carried or not w.is_inside_tree():  # grabbed mid-fade: leave it alone
-			w.modulate.a = 1.0
+			w.modulate = Color.WHITE
 			w.paused = false
+			if _vfx:
+				_vfx.cancel_trail(w)
 			_fades.erase(w)
 			continue
 		var before: float = _fades[w]
@@ -187,6 +167,7 @@ func _step_fades(delta: float) -> void:
 			place(w)
 		w.modulate.a = (1.0 - t / fade_time) if t < fade_time else minf((t - fade_time) / fade_time, 1.0)
 		if t >= 2.0 * fade_time:
+			w.modulate = Color.WHITE
 			_fades.erase(w)
 
 
@@ -205,6 +186,8 @@ func place(w: Word) -> void:
 	w.teleport(centre)
 	w.linear_velocity = Vector2.ZERO
 	w.paused = false
+	if _vfx:
+		_vfx.add_flash(centre)
 
 
 ## The nearest free spot at least 16 cells from `centre`, trying a word-and-a-gap to either side, then up.
