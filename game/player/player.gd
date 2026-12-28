@@ -1211,13 +1211,13 @@ func _grab_or_release() -> void:
 		return
 	# the held screen direction, shaped in the gravity frame
 	var aim := to_frame(held if held != Vector2.ZERO else _walk_axis() * facing)
-	var recoil := Vector2.ZERO
-	if aim.y == 0.0:
-		aim = Vector2(aim.x * throw_side.x, throw_side.y)
-		if gravity != Vector2i.ZERO:  # weightless, nothing would stop the push: no recoil
-			recoil = to_world(Vector2(aim.x, 0)) * throw_recoil
-	elif aim.y < 0.0 and aim.x != 0.0:
-		aim = Vector2(aim.x * cos(up_diagonal), -sin(up_diagonal))  # up-diagonals fly steeper
+	if aim.y == 0.0:  # neutral or sideways: set it down beside, never thrown
+		if held != Vector2.ZERO:
+			facing = int(signf(aim.x))
+		_set_down()
+		return
+	if aim.y < 0.0:  # up, up-left or up-right: straight away from the floor
+		aim = Vector2(0.0, -1.0)
 	# the word joins the world a tick later: with the player's rise till then it still leaves from over their head
 	var at := position + _carry_offset() + gravity_frame * minf(_fall_speed(), 0.0) * get_physics_process_delta_time()
 	# a word thrown down starts below the feet, not above the head (and
@@ -1226,8 +1226,7 @@ func _grab_or_release() -> void:
 		var side := to_world(Vector2(signf(aim.x), 0))
 		at = position + gravity_frame * _flush(gravity_frame) + side * _flush(side)
 	# down, it goes beside the player or lies there: what is thrown at them would fly through them
-	if _release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0):
-		velocity -= recoil
+	_release(at, to_world(aim.normalized()) * throw_speed, aim.y > 0.0)
 
 
 ## How far from the player's centre a word's centre sits flush against the hitbox along world axis `d`

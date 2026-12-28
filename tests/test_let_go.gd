@@ -198,11 +198,13 @@ func test_a_word_inside_carries_nobody() -> bool:
 ## Only the thrower passes through it: it pushes another word as ever, and can be taken in hand again in flight.
 func test_others_are_hit() -> bool:
 	await _setup("open")
-	var other := Objects.add_word(_words, &"ICE", Vector2(X + 30, FLOOR_Y - 44), &"A")
+	var other := Objects.add_word(_words, &"ICE", Vector2(X - 8, FLOOR_Y - 80), &"A")
 	other.gravity_direction = Vector2.ZERO
-	await _let_go([&"move_right"])
+	await Fixture.frames(tree, 2)
+	var y0 := other.global_position.y
+	await _let_go([&"move_up"])
 	await Fixture.frames(tree, 20)
-	var ok := _expect(other.global_position.x > X + 40.0, true, "the other word moved, to %.1f" % other.global_position.x)
+	var ok := _expect(other.global_position.y < y0 - 5.0, true, "the other word moved, to %.1f" % other.global_position.y)
 	_player.carried = _words.grab(_piece[0], false)
 	ok = _expect(_piece[0].unhindered, null, "the joint in hand") and ok
 	_clear()

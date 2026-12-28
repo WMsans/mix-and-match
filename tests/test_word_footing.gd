@@ -203,13 +203,13 @@ func test_a_word_thrown_up_carries_nobody_up() -> bool:
 	return ok
 
 
-## A word thrown sideways off the head of a player who jumps under it touches the head, which is no rest.
+## A word thrown up off the head of a player who jumps under it touches the head, which is no rest.
 func test_a_word_leaving_the_head_is_in_flight() -> bool:
 	await _setup(["JUMP IS 1", "JUMP IS UP", "JUMP NEED GROUND"])
 	var word: Word = _words()[0]
-	_press([&"move_left", &"grab"])
+	_press([&"move_up", &"grab"])
 	await Fixture.frames(tree, 2)
-	_free([&"move_left", &"grab"])
+	_free([&"move_up", &"grab"])
 	_press([&"jump"])
 	await Fixture.frames(tree, 10)
 	var ok := _c._expect(word.flight > 0.0, true, "in flight, at %s" % word.linear_velocity)
@@ -317,9 +317,9 @@ func test_ground_under_the_thrower_stays() -> bool:
 		if on != "floor":
 			_player.respawn(Vector2(X, FLOOR_Y - 17))
 		await Fixture.frames(tree, 20)
-		_press([&"grab"])
+		_press([&"move_up", &"grab"])
 		await Fixture.frames(tree, 2)
-		_free([&"grab"])
+		_free([&"move_up", &"grab"])
 		var ground := 0
 		for i in 20:
 			await Fixture.frames(tree, 1)

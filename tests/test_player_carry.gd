@@ -79,29 +79,35 @@ func test_drop_faces_left() -> bool:
 			and w.linear_velocity.length() < 20.0)
 
 
-## Walks left, then right, so a stale `facing` would show; the throw goes right.
-func test_throw_forward_lands_ahead() -> bool:
-	var s := await _carrying(200.0)
-	var player: Player = s[0]
-	var w: Word = s[2]
-	await _face(&"move_left", &"move_right")
-	var x0 := player.position.x
-	await _tap(&"grab")
-	await Fixture.frames(tree, 90)
-	var dx := w.global_position.x - x0
-	return player.carried.is_empty() and dx >= 80.0 and dx <= 200.0
-
-
-func test_throw_forward_faces_left() -> bool:
-	var s := await _carrying(300.0)
-	var player: Player = s[0]
-	var w: Word = s[2]
-	await _face(&"move_right", &"move_left")
-	var x0 := player.position.x
-	await _tap(&"grab")
-	await Fixture.frames(tree, 90)
-	var dx := w.global_position.x - x0
-	return player.carried.is_empty() and dx >= -200.0 and dx <= -80.0
+## Neutral, right and left release set the piece down on the facing side: no throw and no recoil.
+func test_neutral_and_side_release_sets_down_without_recoil() -> bool:
+	var cases: Array = [
+		[&"move_left", &"move_right", [], 1],  # face right, neutral grab
+		[&"move_left", &"move_right", [&"move_right"], 1],
+		[&"move_right", &"move_left", [&"move_left"], -1],
+	]
+	for c: Array in cases:
+		var s := await _carrying(200.0)
+		var player: Player = s[0]
+		var w: Word = s[2]
+		var first: StringName = c[0]
+		var second: StringName = c[1]
+		var actions: Array = c[2]
+		var facing: int = c[3]
+		await _face(first, second)
+		await _hold(actions + [&"grab"], 2)
+		var thrown := w.thrown
+		var vx := player.velocity.x
+		var no_recoil: bool = absf(vx) < 0.5 if actions.is_empty() else vx * facing >= 0.0
+		await Fixture.frames(tree, 30)
+		var dx := w.global_position.x - player.position.x
+		var ok: bool = (player.carried.is_empty() and w.is_inside_tree() and not w.carried and not thrown
+				and absf(dx) <= 16.0 and dx * facing > 0.0 and no_recoil)
+		for child: Node in tree.root.get_children():
+			child.free()
+		if not ok:
+			return false
+	return true
 
 
 ## Picks a word up, throws it holding `actions` and returns what happened: dx from the player
@@ -112,13 +118,15 @@ func _throw_held(actions: Array[StringName]) -> Dictionary:
 	var w: Word = s[2]
 	await _hold(actions + [&"grab" as StringName], 2)
 	var flying := w.thrown  # a drop is never `thrown`
+	var vx := player.velocity.x
+	var run := player.run_speed
 	var x0 := player.position.x
 	var y0 := player.position.y - 12.0
 	var top := y0
 	for i in 90:
 		await Fixture.frames(tree, 1)
 		top = minf(top, w.global_position.y)
-	return {"dx": w.global_position.x - x0, "rise": y0 - top, "thrown": flying and w.is_inside_tree() and player.carried.is_empty(), "player_y": player.position.y}
+	return {"dx": w.global_position.x - x0, "rise": y0 - top, "thrown": flying and w.is_inside_tree() and player.carried.is_empty(), "player_y": player.position.y, "player_vx": vx, "run_speed": run}
 
 
 func test_throw_up_goes_straight_up() -> bool:
@@ -126,11 +134,18 @@ func test_throw_up_goes_straight_up() -> bool:
 	return r.thrown and r.rise > 55.0 and absf(r.dx) < 12.0
 
 
-func test_throw_up_diagonal_is_steeper_and_shorter() -> bool:
-	var flat := await _throw_held([&"move_right"])
-	var diag := await _throw_held([&"move_right", &"move_up"])
-	return (flat.thrown and diag.thrown and flat.dx > 80.0 and diag.dx > 40.0
-			and diag.dx < flat.dx - 25.0 and diag.rise > flat.rise + 15.0)
+## Up-left and up-right throw straight up: no horizontal velocity and zero recoil.
+func test_throw_up_diagonal_goes_straight_up() -> bool:
+	for side: StringName in [&"move_right", &"move_left"]:
+		var r := await _throw_held([side, &"move_up"])
+		var facing := 1.0 if side == &"move_right" else -1.0
+		var no_recoil: bool = r.player_vx * facing >= 0.0 and absf(r.player_vx) <= r.run_speed
+		var ok: bool = r.thrown and r.rise > 55.0 and absf(r.dx) < 4.0 and no_recoil
+		for child: Node in tree.root.get_children():
+			child.free()
+		if not ok:
+			return false
+	return true
 
 
 ## Drop needs standing still on the floor; moving and holding down throws.
@@ -220,26 +235,6 @@ func test_grab_while_moving_takes_group() -> bool:
 	var outlined: bool = player._target.size() == 3 and player._target[0] == s[3]
 	await _hold([&"move_right", &"grab"], 2)
 	return outlined and player.carried.size() == 3 and player.carried[0] == s[3] and player._target.is_empty()
-
-
-## A sideways throw flies flat (Celeste's Theo), comes to rest about 140 cells out after hopping once off
-## the floor, and pushes the player back.
-func test_throw_recoils_and_hops() -> bool:
-	var s := await _carrying(100.0)
-	var player: Player = s[0]
-	var w: Word = s[2]
-	await _face(&"move_left", &"move_right")
-	var x0 := player.position.x
-	await _hold([&"grab"], 2)
-	var recoil := player.velocity.x < -100.0
-	var landed := false
-	var hopped := false
-	for i in 70:
-		await Fixture.frames(tree, 1)
-		landed = landed or w.global_position.y > 91.0
-		hopped = hopped or (landed and w.linear_velocity.y < -100.0)
-	var dx := w.global_position.x - x0
-	return recoil and hopped and player.position.x < x0 and dx > 130.0 and dx < 156.0
 
 
 ## Picking up holds the player still while the piece swings overhead, then the run carries on.
