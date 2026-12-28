@@ -146,14 +146,44 @@ func test_gravity_left_throw_away_and_set_down_along_wall() -> bool:
 	return set_down
 
 
-## No GRAVITY sentence: the player hangs where it is and the walking keys do nothing.
+## No GRAVITY sentence: the player hangs still with no keys, gently floats in each direction with a
+## direction held, and a wall push-off still launches faster than the steering cap.
 func test_no_gravity_floats() -> bool:
 	var player := await _setup(["JUMP IS 1"], _floor, Vector2(240, 100))
 	var p0 := player.position
 	await Fixture.frames(tree, 30)
-	await _hold([&"move_right"], 15)
-	await _hold([&"move_up"], 15)
-	return player.position.distance_to(p0) < 1.0 and not player.is_on_floor()
+	if player.position.distance_to(p0) >= 1.0 or player.is_on_floor():
+		return false
+	var directions := {
+		&"move_right": Vector2(1, 0),
+		&"move_left": Vector2(-1, 0),
+		&"move_up": Vector2(0, -1),
+		&"move_down": Vector2(0, 1),
+	}
+	for action: StringName in directions:
+		var expected: Vector2 = directions[action]
+		player.teleport(Vector2(240, 100))
+		player.velocity = Vector2.ZERO
+		await Fixture.frames(tree, 2)
+		var start := player.position
+		var fastest := 0.0
+		Input.action_press(action)
+		for i in 45:
+			await Fixture.frames(tree, 1)
+			fastest = maxf(fastest, player.velocity.length())
+		Input.action_release(action)
+		var moved := player.position - start
+		await Fixture.frames(tree, 1)
+		if moved.dot(expected) < 15.0 or fastest > 70.0:
+			return false
+	player.teleport(Vector2(476, 100))
+	player.velocity = Vector2.ZERO
+	await Fixture.frames(tree, 2)
+	var wall_x := player.position.x
+	var touched := player._touched_side()
+	await _hold([&"jump"], 2)
+	return (touched == Vector2(1, 0) and player.velocity.x < -120.0
+		and player.position.x < wall_x and not player.is_on_floor())
 
 
 ## Zero G: jumping off the floor drifts up in a straight line, still moving a second later.

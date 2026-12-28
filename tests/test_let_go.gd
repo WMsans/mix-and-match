@@ -85,7 +85,7 @@ func _expect(actual: Variant, expected: Variant, what: String) -> bool:
 
 
 ## The fastest the player goes sideways and up in the second and a half after letting go: no more than the recoil and two
-## ticks of the aim's own key, and up not at all.
+## ticks of the aim's own key, and up not at all (in zero G the two ticks steer gently instead).
 func _still(place: String, floating: bool, above: int, count: int, step := Vector2(16, 0), ducked := false) -> bool:
 	var ok := true
 	for aim: Array in AIMS:
@@ -99,10 +99,15 @@ func _still(place: String, floating: bool, above: int, count: int, step := Vecto
 		for i in 90:
 			most = most.max(Vector2(absf(_player.velocity.x), -_player.velocity.y))
 			await Fixture.frames(tree, 1)
-		var limit := 1.0 if floating else _player.throw_recoil + 40.0
+		var limit := 1.0
+		if floating:
+			limit += 2.0 * _player.zero_g_accel / 60.0
+		else:
+			limit = _player.throw_recoil + 40.0
+		var up_limit := limit if floating else 1.0
 		var what := "%s, %s, %d above, %d words, ducked %s, %s" % [place, "weightless" if floating else "heavy", above, count, ducked, aim]
 		ok = _expect(most.x <= limit, true, "%s: %.0f sideways" % [what, most.x]) and ok
-		ok = _expect(most.y <= 1.0, true, "%s: %.0f up" % [what, most.y]) and ok
+		ok = _expect(most.y <= up_limit, true, "%s: %.0f up" % [what, most.y]) and ok
 		if floating:
 			ok = _expect(_player.position.distance_to(from) < 1.0, true, "%s: moved %s" % [what, _player.position - from]) and ok
 		_clear()

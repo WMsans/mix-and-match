@@ -11,6 +11,12 @@ extends PixelCharacter
 ## Slowing from above run_speed (a dash's carry) while still pushing that way.
 @export var run_reduce := 900.0
 @export var air_mult := 0.65
+@export_group("Zero G")
+## Gentle omnidirectional float-steering: the speed it steers toward, its acceleration, and the drag that
+## bleeds off perpendicular motion (and slow drifts with no direction held).
+@export var zero_g_speed := 60.0
+@export var zero_g_accel := 240.0
+@export var zero_g_drag := 120.0
 @export_group("Jump")
 ## With the world's body gravity (World in main.tscn) and the var-jump hold, a held jump rises about 53 cells
 ## and clears about 79 at run speed.
@@ -533,10 +539,24 @@ func _set_state(s: State) -> void:
 
 
 ## Walking along the walk axis: approach run_speed in the held direction (slower in the air), and bleed
-## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). Zero G has no
-## walking and no air control, so nothing slows a drift either.
+## off speed above it more gently while still pushing that way (Celeste's NormalUpdate). In zero G the
+## direction keys steer gently in any direction without capping a wall jump or dash.
 func _run(v: Vector2, dir: float, delta: float) -> Vector2:
-	if gravity == Vector2i.ZERO or _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
+	if gravity == Vector2i.ZERO:
+		if _no_control > 0.0:
+			return v
+		var held := _held_dir()
+		if held == Vector2.ZERO:
+			if v.length() <= zero_g_speed:
+				return v.move_toward(Vector2.ZERO, zero_g_drag * delta)
+			return v
+		var d := held.normalized()
+		var along := v.dot(d)
+		if along < zero_g_speed:
+			along = move_toward(along, zero_g_speed, zero_g_accel * delta)
+		var perp := (v - d * v.dot(d)).move_toward(Vector2.ZERO, zero_g_drag * delta)
+		return d * along + perp
+	if _no_control > 0.0 or (_directed and _fall_speed() < 0.0):
 		return v
 	var axis := _walk_axis()
 	var s := v.dot(axis)
