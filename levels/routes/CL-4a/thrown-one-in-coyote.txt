@@ -1,4 +1,5 @@
-# Gate: the same with 1* in C-03 (COYOTE 2, no jump): throws alone.
+# Gate: the same with 1* in C-03 (COYOTE 2, no jump): setting down or throwing straight up alone has no sideways recoil to
+# carry the player over the first gap.
 start CL-4a w
 put C-04/Down CL-2b/Slot
 put C-02/Down C-07/Slot
@@ -17,7 +18,7 @@ never area CL-4a 142 0 338 84
 never room CL-4b
 walk 40
 keys right 11
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -26,7 +27,7 @@ restart
 expect hands SAND
 walk 40
 keys right 11
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty
@@ -35,7 +36,7 @@ restart
 expect hands SAND
 walk 40
 keys right 19
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -44,7 +45,7 @@ restart
 expect hands SAND
 walk 40
 keys right 19
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty
@@ -53,7 +54,7 @@ restart
 expect hands SAND
 walk 40
 keys right 25
-keys left+grab 1
+setdown
 keys right 60
 until ground
 expect hands empty
@@ -62,7 +63,7 @@ restart
 expect hands SAND
 walk 40
 keys right 25
-keys up+grab 1
+throw up
 keys right 60
 until ground
 expect hands empty

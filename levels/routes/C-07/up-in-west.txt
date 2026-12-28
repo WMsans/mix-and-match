@@ -1,6 +1,7 @@
-# UP* misplaced so LIFT stays <=0 and the lift stays at the landing: C-08's pushed stopper (stepped shaft x=16..43)
-# still keeps C-07 and C-08 passable both ways.
+# CL-1a's UP* is left dry in CL-4c (where it makes no rule), so LIFT stays at -1 and C-07's lift stays down:
+# C-08's pushed stopper keeps C-07 and C-08 passable both ways at LIFT <= 0.
 start C-08 floor
+put CL-1a/Up CL-4c/Slot
 set C-08/Stopper 44 186
 set C-07/Lift 56 144
 begin

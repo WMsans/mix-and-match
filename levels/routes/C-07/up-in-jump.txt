@@ -1,9 +1,13 @@
-# UP* misplaced and JUMP cancelled in C-16/C-12: the lift stays down and C-08's pushed stopper
-# keeps C-07 and C-08 passable both ways.
+# CL-1a's UP* stands in C-16's JUMP IS _ and C-12's DOWN* in its JUMP IS _: LIFT stays down and
+# C-08's pushed stopper keeps C-07 and C-08 passable both ways at LIFT <= 0.
 start C-08 floor
+put CL-1a/Up C-16/Slot
+put C-12/Down C-12/Slot
 set C-08/Stopper 44 186
 set C-07/Lift 56 144
 begin
+expect live JUMP IS UP
+expect live JUMP IS DOWN
 wait 30
 expect object C-07/Lift 56 144
 walk 210
