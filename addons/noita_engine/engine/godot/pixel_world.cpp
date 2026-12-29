@@ -787,6 +787,13 @@ void PixelWorld::reset_light_stats() {
 // texels of chunks that changed since the last lit frame are rebuilt into the base, and only the
 // texels the last frame's spots wrote are restored from it. --headless has no RenderingDevice:
 // lighting is then a no-op with zeroed stats, not an error.
+// Compatibility builds (web) have no RenderingDevice and do not bind the method; calling the
+// null method bind would abort. Ask the object first.
+static RenderingDevice *rendering_device_or_null(RenderingServer *rs) {
+	if (!rs || !rs->has_method("get_rendering_device")) return nullptr;
+	return rs->get_rendering_device();
+}
+
 void PixelWorld::build_light_frame() {
 	// Drained before any early return: a return that leaves the coords queued would grow the grid's
 	// vector without bound (the area cap's zoom-out path returns on most frames). Every path below
@@ -794,7 +801,7 @@ void PixelWorld::build_light_frame() {
 	const std::vector<ChunkCoord> unloaded = grid->take_light_unloaded();
 	RenderingServer *rs = RenderingServer::get_singleton();
 	Rect2 visible;
-	if (!lighting_enabled || !rs || !rs->get_rendering_device() || !visible_rect(visible)) {
+	if (!lighting_enabled || !rendering_device_or_null(rs) || !visible_rect(visible)) {
 		reset_light_stats();
 		hide_light_backdrop();
 		hide_light_overlay();

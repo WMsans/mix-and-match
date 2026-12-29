@@ -58,21 +58,26 @@ static func load_levels(dir: String, material_names: PackedStringArray) -> Resul
 
 	var entries: Array[_Entry] = []
 	var rooms_dir := dir.path_join("rooms")
+	# Exported builds list scene remaps (C-01.tscn.remap); the editor lists C-01.tscn.
 	var files := Array(DirAccess.get_files_at(rooms_dir)).filter(
-			func(f: String) -> bool: return f.ends_with(".tscn"))
+			func(f: String) -> bool: return f.trim_suffix(".remap").ends_with(".tscn"))
 	files.sort_custom(func(a: String, b: String) -> bool: return a.get_basename() < b.get_basename())  # by id, not by file name
 	for file: String in files:
 		var entry := _Entry.new()
-		entry.base = file.get_basename()
-		var loaded := _read_room(rooms_dir.path_join(file))
+		entry.base = file.trim_suffix(".remap").get_basename()
+		var loaded := _read_room(rooms_dir.path_join(entry.base + ".tscn"))
 		var room: Room = loaded["room"]
 		if room == null:
 			result.errors.append("%s: %s" % [entry.base, loaded["error"]])
 			continue
 		entry.room = room
 		var png := rooms_dir.path_join(entry.base + ".png")
-		if FileAccess.file_exists(png):
-			entry.image = Image.load_from_file(ProjectSettings.globalize_path(png))
+		if ResourceLoader.exists(png):
+			# Load the imported texture, not the raw file: exported builds pack the
+			# .ctex, and the source PNG is not in the PCK.
+			var texture := load(png) as Texture2D
+			if texture:
+				entry.image = texture.get_image()
 		if entry.image == null or entry.image.is_empty():
 			entry.image = null
 		else:
@@ -104,7 +109,7 @@ static func load_room_scene(path: String) -> Room:
 
 
 static func _read_room(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return {"room": null, "error": "room file unreadable"}
 	var packed := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if packed == null:
@@ -121,7 +126,7 @@ static func _read_room(path: String) -> Dictionary:
 
 
 static func _load_resource(path: String) -> Resource:
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return null
 	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 

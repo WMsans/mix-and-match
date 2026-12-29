@@ -21,9 +21,15 @@ JobPool::~JobPool() {
 // Efficiency cores count too: on the M1 (4P + 4E) bench_world's tick measured 3.70 ms with 4
 // workers and 3.12 ms with 7. The cap bounds the wake-up handshake on wide machines.
 int JobPool::default_workers() {
+#ifdef __EMSCRIPTEN__
+	// The browser main thread cannot block on a condition variable (Atomics.wait is not
+	// allowed there), so parallel_for's handshake would hang it. Run jobs inline instead.
+	return 1;
+#else
 	const int hw = (int)std::thread::hardware_concurrency();
 	const int spare = hw > 0 ? hw - 1 : 1;  // hardware_concurrency() may report 0
 	return std::max(1, std::min(8, spare));
+#endif
 }
 
 // The generation handshake is the wake/sleep scheme: the caller bumps `generation_` and

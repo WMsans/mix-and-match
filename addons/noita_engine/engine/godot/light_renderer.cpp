@@ -483,6 +483,13 @@ void LightRenderer::destroy_textures() {
 	input_h = 0;
 }
 
+// Compatibility builds (web) have no RenderingDevice and do not bind the method; calling the
+// null method bind would abort. Ask the object first.
+static RenderingDevice *rendering_device_or_null(RenderingServer *rs) {
+	if (!rs || !rs->has_method("get_rendering_device")) return nullptr;
+	return rs->get_rendering_device();
+}
+
 void LightRenderer::render(const PackedByteArray &p_texels, const PackedByteArray &p_reach,
                            const LightArea &p_area, float p_bloom_threshold, int p_surface_radius,
                            int p_cascade_count) {
@@ -490,7 +497,7 @@ void LightRenderer::render(const PackedByteArray &p_texels, const PackedByteArra
 		// First frame: compile the shaders here, on the render thread, like every other call.
 		RenderingServer *rs = RenderingServer::get_singleton();
 		String error;
-		if (!init(rs ? rs->get_rendering_device() : nullptr, error)) {
+		if (!init(rendering_device_or_null(rs), error)) {
 			UtilityFunctions::push_error("PixelWorld: the light pass is disabled: " + error);
 			return;
 		}

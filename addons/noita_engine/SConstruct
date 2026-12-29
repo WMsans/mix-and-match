@@ -42,6 +42,12 @@ SConscript(
 # No SIMD defines: it picks SSE2 / NEON itself.
 box2d_sources = Glob(os.path.join(THIRDPARTY, "box2d", "src", "*.c"))
 
+if ARGUMENTS.get("platform") == "web":
+    # Box2D maps wasm to its SSE2 path, which needs -msse2; the scalar path is fine
+    # and keeps the side module free of extra wasm CPU features.
+    env.Append(CPPDEFINES=["BOX2D_DISABLE_SIMD"])
+    # Emscripten's timer.c calls clock_gettime without defining _GNU_SOURCE.
+    env.Append(CFLAGS=["-D_POSIX_C_SOURCE=200809L"])
 env.Append(CPPPATH=[str(ADDON.abspath) + "/engine", str(ADDON.abspath) + "/engine/core", str(ADDON.abspath) + "/rules", THIRDPARTY, os.path.join(THIRDPARTY, "box2d", "include")])
 env.Append(CFLAGS=["-std=c17"])
 # Objects go to build/obj/, not next to the sources, so the addon folder stays clean;
@@ -57,23 +63,27 @@ library = env.SharedLibrary(
 )
 Default(library)
 
-# Core unit tests: host toolchain only, no godot-cpp flags (engine/core has no Godot dependency).
-tests_env = Environment()
-tests_env.Append(CPPPATH=[str(ADDON.abspath) + "/engine", str(ADDON.abspath) + "/engine/core", str(ADDON.abspath) + "/rules", THIRDPARTY, os.path.join(THIRDPARTY, "box2d", "include")])
-tests_env.Append(CFLAGS=["-std=c17", "-O2", "-g", "-pthread"])
-tests_env.Append(
-    CXXFLAGS=["-O2", "-g", "-pthread", "-std=c++17"],
-    LINKFLAGS=["-pthread"],
-)
-# scons tests tsan=yes — ThreadSanitizer for the test binary only; the extension build and
-# its env are untouched, so a shipped library never carries the sanitizer runtime. -g above
-# keeps the reports pointing at source lines.
-if ARGUMENTS.get("tsan") == "yes":
-    tests_env.Append(CXXFLAGS=["-fsanitize=thread"], LINKFLAGS=["-fsanitize=thread"])
-tests_env.VariantDir("build/obj", ".", duplicate=0)
-tests_dir = Dir(ARGUMENTS.get("tests_dir") or os.path.join(_repo, "tests", "core"))
-tests = tests_env.Program(
-    "build/tests/run_tests",
-    source=Glob("build/obj/engine/core/*.cpp") + Glob("build/obj/rules/*.cpp") + Glob(os.path.join(str(tests_dir), "*.cpp")) + box2d_sources,
-)
-Alias("tests", tests)
+# Tests are a host-toolchain target; skip them for web builds, where the emscripten
+# toolchain emits unsuffixed .o objects that collide with the test objects.
+if ARGUMENTS.get("platform") != "web":
+    tests_env = Environment()
+    tests_env.Append(CPPPATH=[str(ADDON.abspath) + "/engine", str(ADDON.abspath) + "/engine/core", str(ADDON.abspath) + "/rules", THIRDPARTY, os.path.join(THIRDPARTY, "box2d", "include")])
+    tests_env.Append(CFLAGS=["-std=c17", "-O2", "-g", "-pthread"])
+    tests_env.Append(
+        CXXFLAGS=["-O2", "-g", "-pthread", "-std=c++17"],
+        LINKFLAGS=["-pthread"],
+    )
+    # scons tests tsan=yes — ThreadSanitizer for the test binary only; the extension build and
+    # its env are untouched, so a shipped library never carries the sanitizer runtime. -g above
+    # keeps the reports pointing at source lines.
+    if ARGUMENTS.get("tsan") == "yes":
+        tests_env.Append(CXXFLAGS=["-fsanitize=thread"], LINKFLAGS=["-fsanitize=thread"])
+    # Its own variant dir: the web toolchain emits unsuffixed .o objects for the
+    # extension, which would collide with the host test binary's objects.
+    tests_env.VariantDir("build/tests_obj", ".", duplicate=0)
+    tests_dir = Dir(ARGUMENTS.get("tests_dir") or os.path.join(_repo, "tests", "core"))
+    tests = tests_env.Program(
+        "build/tests/run_tests",
+        source=Glob("build/tests_obj/engine/core/*.cpp") + Glob("build/tests_obj/rules/*.cpp") + Glob(os.path.join(str(tests_dir), "*.cpp")) + box2d_sources,
+    )
+    Alias("tests", tests)

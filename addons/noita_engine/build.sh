@@ -12,6 +12,8 @@
 #   ./build.sh                build the shared library (template_debug, the one
 #                             the editor loads)
 #   ./build.sh --release      also build the template_release library
+#   ./build.sh --web          build the web library (wasm32, threads) instead;
+#                             needs emscripten (emcc) on PATH
 #   ./build.sh --test         also build & run the core C++ test suite (doctest)
 #   ./build.sh --tsan         build the core tests with ThreadSanitizer (implies --test)
 #   ./build.sh --verify       also run the Godot-side tests headless
@@ -50,6 +52,7 @@ else
 	JOBS=4
 fi
 BUILD_RELEASE=0
+BUILD_WEB=0
 RUN_TESTS=0
 TSAN=0
 RUN_VERIFY=0
@@ -62,6 +65,7 @@ while [ $i -lt ${#args[@]} ]; do
 	arg="${args[$i]}"
 	case "$arg" in
 		--release) BUILD_RELEASE=1 ;;
+		--web) BUILD_WEB=1 ;;
 		--test) RUN_TESTS=1 ;;
 		--tsan) RUN_TESTS=1; TSAN=1 ;;
 		--verify) RUN_VERIFY=1 ;;
@@ -85,17 +89,32 @@ done
 # Pass platform and arch explicitly: on macOS godot-cpp defaults to a universal
 # build, and the SConstruct strips ".universal" from the suffix, which would
 # leave a library name that bin/noita_engine.gdextension does not list.
-case "$(uname -s)" in
-	Darwin) PLATFORM=macos; LIBEXT=dylib ;;
-	Linux)  PLATFORM=linux; LIBEXT=so ;;
-	*) echo "build.sh: unsupported host OS: $(uname -s)" >&2; exit 1 ;;
-esac
-case "$(uname -m)" in
-	x86_64|amd64)  ARCH=x86_64 ;;
-	arm64|aarch64) ARCH=arm64 ;;
-	*) echo "build.sh: unsupported host architecture: $(uname -m)" >&2; exit 1 ;;
-esac
-if ! grep -q "^$PLATFORM\.debug\.$ARCH " "$ADDON/noita_engine.gdextension"; then
+if [ "$BUILD_WEB" -eq 1 ]; then
+	PLATFORM=web
+	ARCH=wasm32
+	LIBEXT=wasm
+	if [ "$RUN_TESTS" -eq 1 ] || [ "$RUN_VERIFY" -eq 1 ]; then
+		echo "build.sh: --test/--verify build and run native tests; drop --web" >&2
+		exit 2
+	fi
+else
+	case "$(uname -s)" in
+		Darwin) PLATFORM=macos; LIBEXT=dylib ;;
+		Linux)  PLATFORM=linux; LIBEXT=so ;;
+		*) echo "build.sh: unsupported host OS: $(uname -s)" >&2; exit 1 ;;
+	esac
+	case "$(uname -m)" in
+		x86_64|amd64)  ARCH=x86_64 ;;
+		arm64|aarch64) ARCH=arm64 ;;
+		*) echo "build.sh: unsupported host architecture: $(uname -m)" >&2; exit 1 ;;
+	esac
+fi
+if [ "$PLATFORM" = web ]; then
+	if ! grep -q "^web\..*\.$ARCH " "$ADDON/noita_engine.gdextension"; then
+		echo "build.sh: warning: noita_engine.gdextension has no web.$ARCH entry;" >&2
+		echo "          Godot will not load the library this host builds." >&2
+	fi
+elif ! grep -q "^$PLATFORM\.debug\.$ARCH " "$ADDON/noita_engine.gdextension"; then
 	echo "build.sh: warning: noita_engine.gdextension has no $PLATFORM.debug.$ARCH entry;" >&2
 	echo "          Godot will not load the library this host builds." >&2
 fi
@@ -105,8 +124,14 @@ missing=()
 for tool in git scons; do
 	command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
 done
-# any C++ compiler (godot-cpp picks its own from the environment)
-if ! command -v g++ >/dev/null 2>&1 && ! command -v clang++ >/dev/null 2>&1; then
+if [ "$PLATFORM" = web ]; then
+	# emsdk puts emcc/em++/emar on PATH; the version should match the Godot
+	# web export template's (4.8 ships Emscripten 6.0.12).
+	for tool in emcc em++ emar; do
+		command -v "$tool" >/dev/null 2>&1 || missing+=("emscripten ($tool not on PATH; install emsdk and source emsdk_env.sh)")
+	done
+elif ! command -v g++ >/dev/null 2>&1 && ! command -v clang++ >/dev/null 2>&1; then
+	# any C++ compiler (godot-cpp picks its own from the environment)
 	missing+=("a C++ compiler (g++ or clang++)")
 fi
 if [ "$RUN_VERIFY" -eq 1 ] && ! command -v "$GODOT" >/dev/null 2>&1; then

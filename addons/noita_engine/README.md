@@ -42,11 +42,18 @@ network-access case.
 ```sh
 ./build.sh                        # template_debug library (what the editor loads)
 ./build.sh --release              # also template_release
+./build.sh --web --release        # web (wasm32, threads) release library for export
 ./build.sh --thirdparty ../deps   # use an existing godot-cpp + box2d checkout
 ./build.sh --clean                # remove build/ and bin/libnoita_engine.*
 ./build.sh -j 4                   # job count
 ./build.sh --help
 ```
+
+Web libraries are built threaded (`web.threads.wasm32`), matching a web export
+preset with `variant/thread_support=true`. They need Emscripten (`emcc`, `em++`,
+`emar`) on `PATH`; use the version the installed Godot web export template was
+built with (4.8: Emscripten 6.0.12). Web exports also need the dlink export
+templates (`web_dlink_debug.zip` / `web_dlink_release.zip`).
 
 `--test` (core C++ doctest suite) and `--verify` (headless Godot tests) only work in
 the noita-engine development repo: `tests/` is not part of the addon, so a copied

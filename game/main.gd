@@ -119,9 +119,9 @@ func build(dir: String) -> bool:
 		room.position = Vector2(data.room_origin(room))
 		rooms.add_child(room)
 		var back := dir.path_join("rooms/%s.back.png" % room.room_id())
-		if FileAccess.file_exists(back):
+		if ResourceLoader.exists(back):
 			var wall: Sprite2D = ROOM_BACK.instantiate()
-			wall.texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(back)))
+			wall.texture = load(back)
 			room.add_child(wall)
 	return true
 
