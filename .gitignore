@@ -8,3 +8,5 @@
 # Brainstorm mockups
 .superpowers/
 /build/web
+/docs/superpowers
+/AGENTS.md
